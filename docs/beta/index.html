@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 4:15 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 4:21 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -460,6 +460,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Add an item from another section (11i) */.ifsbtn{margin-top:10px}.ifslist{flex:1 1 auto!important;min-height:140px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}.ifslist details+details{border-top:1px solid var(--line)}.ifslist summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;cursor:pointer;font-weight:650;list-style:none}.ifslist summary::-webkit-details-marker{display:none}.ifslist summary::after{content:'\25B8';color:var(--ink-2)}.ifslist details[open]>summary::after{content:'\25BE'}.ifsit{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px 4px 20px;cursor:pointer;overflow-wrap:anywhere}.ifsit input{width:24px;height:24px;flex:none}.ifsit[hidden]{display:none}.ifslist [data-none]{padding:14px}.overlay>.ifsdlg{overflow:hidden;max-height:min(100%,760px)}
 .foldrow{flex-wrap:nowrap}.foldrow>:is([data-a="ifoldall"],[data-a="pkfoldall"]){white-space:nowrap}
 @media (max-width:640px){.foldrow:has([data-a="pkfoldall"]){flex-wrap:wrap}.foldrow:has([data-a="pkfoldall"])>.btn{flex:1 1 auto;min-width:0;white-space:normal}.foldrow:has([data-a="pkfoldall"])>[data-a="dupsec"]{flex-basis:100%}}
+.tszbox{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.tszrow{display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:center;min-height:44px;font-weight:400}.tszrow>span{min-width:0}.tszrow small{display:block;font-size:12.5px}.tszrow select{flex:0 0 auto;width:170px;max-width:50%;min-height:44px}
 .foldopt{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.foldopt>span{flex:1 1 170px;font-size:14px}.foldbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--surface)}.foldbox>b{font-size:13px}
 .xtbox{display:flex;flex-direction:column;gap:10px}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
@@ -950,7 +951,7 @@ const hlWord=h=>{h=hlKey(h);return !h?{}:isHex(h)?{shading:{type:'clear',fill:h.
 /* Comment text size, relative to the report's text size */
 const SZ={'':{l:'Normal',k:1},S:{l:'Small',k:.85},L:{l:'Large',k:1.2},XL:{l:'Extra large',k:1.45}};
 const szKey=v=>SZ[v]&&v?v:'';
-const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
+const styleCSS=x=>`${x.font?`font-family:'${x.font}',sans-serif;`:''}${x.pt?TSZ.css(x.pt):szKey(x.sz)?`font-size:${SZ[x.sz].k}em;`:''}color:${colOf(x.color).v};${hlKey(x.hl)?`background:${hlCss(x.hl)};`:''}${x.b?'font-weight:700;':''}${x.u?'text-decoration:underline;':''}`;
 /* Style a template gives all its ★ default comments (t.defStyle), so 'no defects' comments stand out (Jacob, 2026-12-06). */
 const defSty=x=>({color:x.color||'',hl:hlKey(x.hl)||'',b:!!x.b,u:!!x.u,...(szKey(x.sz)?{sz:x.sz}:{})});
 const sty=x=>({color:x.color||'',hl:hlKey(x.hl),b:!!x.b,u:!!x.u,sz:szKey(x.sz)});
@@ -1027,7 +1028,7 @@ async function autoLabelDlg(){const t=S.tpl;if(!t)return;if(t.locked){toast('Thi
     const x=e.target.closest('[data-x]');if(!x)return;o.remove();if(x.dataset.x!=='1')return res(false);
     let n=0;for(const r of rows){if(!r.g)continue;const l=L.find(z=>z.k===r.g),list=t.sections[r.si].items[r.ii].comments;if(!l)continue;list[r.ci]=cm(list[r.ci]);Object.assign(list[r.ci],sty(l));list[r.ci].label=l.k;n++}
     await rerender();toast(`${n} comment${n===1?'':'s'} labeled. Tap Save template to keep it.`);res(true)})})}
-const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
+const wordRun=(text,x,extra={})=>({text,...(x.font?{font:x.font}:{}),...(x.pt?TSZ.w(x.pt):szKey(x.sz)&&x.base?{size:Math.round(x.base*SZ[x.sz].k)}:{}),color:colOf(x.color).hex,...hlWord(x.hl),bold:x.b||undefined,underline:x.u?{}:undefined,...extra});
 /* Library comments may be plain strings (older) or {t,color,hl,uses} */
 const cm=c=>typeof c==='string'?{t:c,color:'',hl:'',uses:0}:c;
 const styledHTML=it=>pkJoin(it).map(p=>`<div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML(p)}`).join('')+(it.notes?`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`:'');
@@ -3033,7 +3034,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1719 test","t":1798838146969};
+const APP_BUILD={"v":"1.1726 test","t":1798838474137};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4708,7 +4709,7 @@ const hpGapOf=D=>HPGAP[D.hpGap||'S']||HPGAP.S;
 const SPI={S:{l:'Tight',i:3,ln:2,c:1,w:.3},M:{l:'Normal',i:10,ln:4,c:3,w:1},L:{l:'Roomy',i:20,ln:8,c:7,w:2}};
 const SPR={S:{l:'Tight',r:1,m:0,t:0,w:.25},M:{l:'Normal',r:4,m:6,t:3,w:1},L:{l:'Roomy',r:6,m:9,t:8,w:2}};
 const spI=D=>SPI[D.spI]||SPI.M,spR=D=>SPR[D.spR]||SPR.M;
-const spCSS=D=>{const i=spI(D),r=spR(D);return `--sp-i:${i.i}px;--sp-l:${i.ln}px;--sp-c:${i.c}px;--sp-r:${r.r}px;--sp-m:${r.m}px;--sp-t:${r.t}px;`};
+const spCSS=(D,u='1.18px')=>{/* u = one point of the report (TSZ) */const i=spI(D),r=spR(D);return `--u:${u};--sp-i:${i.i}px;--sp-l:${i.ln}px;--sp-c:${i.c}px;--sp-r:${r.r}px;--sp-m:${r.m}px;--sp-t:${r.t}px;`};
 /* One header photo across the full page width (Jacob 2026-12-23), set per section in Edit template. s.hpW = which spot's photo is used (hpL / hphoto / hpR);
    s.hpH = its height in inches ('' = the whole photo); a shorter height trims the top and bottom, and s.hpY (top / bottom, '' = middle) picks the part kept. */
 const HPWH=['1','1.5','2','2.5','3','3.5','4','5'],HPWMAX=7.5,PAGEIN=7;
@@ -4719,7 +4720,7 @@ const wideHPHTML=(u,o,gap)=>{const h=parseFloat(o.h)||0,q=x=>(x/PAGEIN*100).toFi
 /* Heading styles: color ('' = automatic), highlight, bold, underline, size, font */
 const FONTS=['','Calibri','Arial','Cambria','Georgia','Times New Roman','Verdana','Tahoma'];
 const H0={b:true};
-const hsCSS=(h,auto)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto};`:''}${hlKey(h.hl)?`background:${hlCss(h.hl)};padding:0 3px;`:''}font-weight:${h.b===false?400:700};${h.u?'text-decoration:underline;':''}${szKey(h.sz)?`font-size:${SZ[h.sz].k}em;`:''}${h.font?`font-family:'${h.font}',sans-serif;`:''}`;
+const hsCSS=(h,auto,pt)=>`${h.color?`color:${colOf(h.color).v};`:auto?`color:${auto};`:''}${hlKey(h.hl)?`background:${hlCss(h.hl)};padding:0 3px;`:''}font-weight:${h.b===false?400:700};${h.u?'text-decoration:underline;':''}${pt?TSZ.css(pt):szKey(h.sz)?`font-size:${SZ[h.sz].k}em;`:''}${h.font?`font-family:'${h.font}',sans-serif;`:''}`;
 const hsRun=(text,h,autoHex,size)=>({text,bold:h.b!==false,color:h.color?colOf(h.color).hex:autoHex,...hlWord(h.hl),underline:h.u?{}:undefined,size:Math.round(size*SZ[szKey(h.sz)].k),font:h.font||undefined});
 const secHS=(s,D)=>(D.sh&&D.sh[baseName(s)])||D.secHead||H0;
 const itemHS=(s,D)=>(D.ih&&D.ih[baseName(s)])||D.itemHead||H0;
@@ -4791,26 +4792,27 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===u
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
-const runsHTML=R=>R.map(p=>`<div${LAL.of(p)?` style="${LAL.css(LAL.of(p))}"`:''}>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`).join('');
+/* ed: for a box to type in. Elsewhere a line in one size also gets that size itself, so its height fits (a small line doesn't keep the room of a normal one) */
+const runsHTML=(R,ed)=>R.map(p=>{const pt=!ed&&p.length&&p.every(r=>r.pt===p[0].pt)?p[0].pt:0,st=LAL.css(LAL.of(p))+(pt?';'+TSZ.css(pt):'');return `<div${st?` style="${st}"`:''}>${p.length?p.map(r=>`<span style="${styleCSS(r)}">${esc(r.t)}</span>`).join(''):'<br>'}</div>`}).join('');
 const rgbHex=c=>{const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||(m[4]!==undefined&&+m[4]===0))return null;return [m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase()};
 function rteParse(root){const P=[[]],AL=LAL.has(root.dataset.rteed||''),side=[];
   const styleAt=el=>{const cs=getComputedStyle(el),hex=rgbHex(cs.color);const c=CCOL.find(x=>x.hex===hex);const ccol=c?c.k:(hex&&hex!=='1B2530'?'#'+hex.toLowerCase():'');let hl='',u=false;
     for(let a=el;a&&a!==root.parentElement;a=a.parentElement){const s=getComputedStyle(a);if(!u&&/underline/.test(s.textDecorationLine))u=true;if(!hl&&a!==root){const h=rgbHex(s.backgroundColor);if(h)hl=Object.keys(HLHEX).find(k=>HLHEX[k]===h)||('#'+h.toLowerCase())}}
     const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();const font=FONTS.includes(fam)&&fam!=='Calibri'?fam:'';
-    return {color:ccol,hl,b:+cs.fontWeight>=600,u,font}};
+    return {color:ccol,hl,b:+cs.fontWeight>=600,u,font,pt:TSZ.has(root.dataset.rteed)?TSZ.read(el,root):0}};
   const walk=n=>{for(const c of n.childNodes){
     if(c.nodeType===3){const t=c.data.replace(/\u00a0/g,' ');if(t){P[P.length-1].push({t,...styleAt(c.parentElement)});if(AL&&!side[P.length-1]){const a=getComputedStyle(c.parentElement).textAlign;side[P.length-1]=/center/.test(a)?'c':/right/.test(a)?'r':'l'}}}
     else if(c.nodeName==='BR'){P.push([])}
     else if(c.nodeType===1){const blk=/^(DIV|P)$/.test(c.nodeName);if(blk&&P[P.length-1].length)P.push([]);walk(c);if(blk&&P[P.length-1].length)P.push([])}}};
   walk(root);while(P.length>1&&!P[P.length-1].length)P.pop();
-  return P.map((p,pi)=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||''))l.t+=r.t;else a.push({...r});return a},[]).map((r,ri)=>{const o={t:r.t};if(!ri&&/[cr]/.test(side[pi]||''))o.al=side[pi];if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;return o}))}
+  return P.map((p,pi)=>p.reduce((a,r)=>{const l=a[a.length-1];if(l&&l.color===r.color&&l.hl===r.hl&&!!l.b===!!r.b&&!!l.u===!!r.u&&(l.font||'')===(r.font||'')&&(l.pt||0)===(r.pt||0))l.t+=r.t;else a.push({...r});return a},[]).map((r,ri)=>{const o={t:r.t};if(!ri&&/[cr]/.test(side[pi]||''))o.al=side[pi];if(r.color)o.color=r.color;if(r.hl)o.hl=r.hl;if(r.b)o.b=true;if(r.u)o.u=true;if(r.font)o.font=r.font;if(r.pt)o.pt=r.pt;return o}))}
 function rteHTML(key,R,barStyle=''){return `<div data-rtewrap="${key}" style="display:flex;flex-direction:column;gap:4px;${barStyle}"><div class="rtebar">
    <select data-rtefont="${key}" aria-label="Font for selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Font…</option>${FONTS.map(f=>`<option value="${esc(f||'Calibri')}">${f||'Report default (Calibri)'}</option>`).join('')}</select>
-   <button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
+   ${TSZ.bar(key)}<button type="button" class="hlbtn" data-rte="bold" style="font-weight:800">B</button><button type="button" class="hlbtn" data-rte="underline" style="text-decoration:underline">U</button>
    </div><div class="muted" style="font-size:12px">Text color</div>${palRow('text','rtefore','',`<button type="button" class="sw" data-rte="fore" data-v="#1B2530" style="background:#1b2530" title="Default" aria-label="Default text color"></button>`)}
    <div class="muted" style="font-size:12px">Highlight</div>${palRow('hl','rtehili','',`<button type="button" class="hlbtn" data-rte="hili" data-v="transparent">None</button>`)}<div class="rtebar">
-   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>${LAL.has(key)?LAL.bar(key):''}
-   <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R)}</div>`}
+   <button type="button" class="hlbtn" data-rte="clear">Clear style</button></div></div>${TSZ.hint(key)}${LAL.has(key)?LAL.bar(key):''}
+   <div class="paper rte" contenteditable="true" data-rteed="${key}" spellcheck="true">${runsHTML(R,1)}</div>`}
 const ovFrom=t=>{const o=(t&&t.overview)||{};const intro=o.intro!=null?o.intro:REP.intro,walkthrough=o.walkthrough!=null?o.walkthrough:REP.walkthrough;
   return {intro,walkthrough,introR:o.intro!=null?o.introR||plainRuns(intro):LAL.rich(intro,REP.introR),walkR:o.walkthrough!=null?o.walkthroughR||plainRuns(walkthrough):LAL.rich(walkthrough,REP.walkthroughR),refs:(o.refs||[]).filter(r=>r.pid||(r.caption||'').trim())}};
 /* Overviews for inspection types, per template (Edit template > Inspection overview page; 05f): TRS.types(t) [{id,name,svcs:[service ids],title,intro,walkthrough}].
@@ -4828,7 +4830,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=1;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
+const withSecOpts=(d,t)=>{d._lsz=TSZ.lsz(t);d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=1;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs}return d};
 /* Always-in-report items above (top) or below the section's comments: set in each section only (Jacob 2026-12-31 removed the template-wide choice).
    design.refsPos is what a template saved with that old choice: a section never set by hand keeps printing where it did. Nothing changes it any more. */
 const refsPosOf=(sec,d)=>sec.refsPos||((d&&d.refsPos)==='top'?'top':'bottom');
@@ -4867,12 +4869,12 @@ const hpBtns=(pid,open)=>open.length?`<span class="hpbs">${open.map(([,f,l])=>`<
 /* Take a photo out of every header spot (it was deleted or moved to another item) */
 const hpUnlink=pid=>{for(const s of S.insp.sections)for(const [,f] of HPK)if(s[f]===pid)delete s[f]};
 const ALIGNS=[['left','Left'],['center','Center'],['right','Right']];
-const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),base:2*TEXT[D.text].pt});
+const effStyle=(p,D)=>({color:p.color||D.cmtColor,hl:hlKey(p.hl)||D.cmtHl,b:p.b||D.cmtB,u:p.u||D.cmtU,sz:szKey(p.sz)||szKey(D.cmtSz),pt:TSZ.cmt(p,D),base:2*TEXT[D.text].pt});
 /* Section photos together (Jacob 2026-12-13, template setting D.secPh, off by default): item photos print in one grid after the
    section's text instead of under each item. With the Summary on, photos of items in the Summary stay under their own comments. */
 const keepPh=(it,D)=>!D.secPh||!!(D.summary&&!D._re&&['D','M'].includes(kindOf(it))&&inSum(it,D));
 const hasContent=it=>it.rating||(it.picked||[]).length||it.notes||(it.photos||[]).length||it._ph||anyMat(it);
-function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=al==='c'||al==='r'?';'+LAL.css(al):'';if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
+function bandHTML(text,D,h,sec,al){h=h||D.secHead||H0;al=(al==='c'||al==='r'?';'+LAL.css(al):'')+(TSZ.of(D,'sec')?';'+TSZ.css(TSZ.of(D,'sec')):'');if(sec&&isBlankH(h))return '';const a='#'+D.accent,bg=barOf(h,D);
   if(D.headStyle==='bar')return bg?`<div class="rband" style="background:#${bg}${al}"><span style="${hsCSS(h,isLight(bg)?'#1b2530':'#fff')}">${esc(text)}</span></div>`:`<div class="rband" style="background:none;padding-left:0${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`;
   const line=bg?'#'+bg:a;return `<div class="rband text" style="border-color:${line}${al}"><span style="${hsCSS(h,a)}">${esc(text)}</span></div>`}
 /* D.runin (Jacob 2026-12-08, 2026-12-27): "Comment beside the heading" starts on the heading line, right after the item name, and wraps under it,
@@ -4890,12 +4892,12 @@ function besideHead(it,D){const M=matBlocks(it,pkJoin(it)),blocks=M.blocks.map(b
   bits.forEach((x,i)=>{if(i<bits.length-1&&!x.cm&&x.val)x.sep=/[.!?]$/.test(x.val)?' ':'. '});
   o.on=bits.length>0;return o}
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id),SB=SBS.plan(BH.blocks,D,D._sbs,{head:D._sbs&&SBS.head(it,D,BH)}),
-    row=R=>`${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;
+    row=R=>`${R.label?TSZ.span(TSZ.of(D,'row'),`<b>${esc(R.label)}:</b> `):''}${TSZ.span(TSZ.of(D,'opt'),esc(R.val)+R.sep)}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;
   const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
-  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}>${SB.hd?`<div class="sbs"><div style="min-width:calc(${(SB.hd.at*100).toFixed(2)}% - ${SBS.GAP}px)">`:''}<span style="${hsCSS(D.itemHead||H0,'')}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?`<b>${esc(x.label)}:</b> `:''}${esc(x.val)}${x.sep}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}${SB.hd?`</div><div class="ctext">${row(SB.hd.R2)}</div></div>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}>${SB.hd?`<div class="sbs"><div style="min-width:calc(${(SB.hd.at*100).toFixed(2)}% - ${SBS.GAP}px)">`:''}<span style="${hsCSS(D.itemHead||H0,'',TSZ.head(D,'item',D.itemHead))}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?TSZ.span(TSZ.of(D,'row'),`<b>${esc(x.label)}:</b> `):''}${TSZ.span(TSZ.of(D,'opt'),esc(x.val)+x.sep)}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}${SB.hd?`</div><div class="ctext">${row(SB.hd.R2)}</div></div>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
     mat:SB.rows.map(({R,R2,at})=>{return (R2?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${SBS.html(row(R),row(R2),at)}</div>`:R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${row(R)}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
     cmt:BH.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
-    notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
+    notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap;${TSZ.css(TSZ.of(D,'cmt'))}">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
     return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
   return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
@@ -4903,12 +4905,12 @@ const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):HU.w?wideHPHTML(HU.w,HU.wo||{},hpGapOf(D).px):'';
   if(isTbl(s,D)){let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;const row=R=>`${R.label?`<b>${esc(R.label)}:</b> `:''}${esc(R.val)}${R.sep}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;return SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows.map(({R,R2,at})=>{return (R2?SBS.html(row(R),row(R2),at):R.label||R.val||R.first?`<div>${row(R)}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th${TSZ.of(D,'item')?` style="${TSZ.css(TSZ.of(D,'item'))}"`:''}>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;const row=R=>`${R.label?TSZ.span(TSZ.of(D,'row'),`<b>${esc(R.label)}:</b> `):''}${TSZ.span(TSZ.of(D,'opt'),esc(R.val)+R.sep)}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;return SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows.map(({R,R2,at})=>{return (R2?SBS.html(row(R),row(R2),at):R.label||R.val||R.first?`<div>${row(R)}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
     if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
     return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+(ph?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${ph}</div>`:'')+more}
-  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(x.capR||plainRuns(x.caption))}</div>`).join('')}
+  const G=refGroups(s,D);const mk=async on=>{if(!on||!on.length)return '';const alp=on.filter(x=>x.pid&&x.align);on=on.filter(x=>!(x.pid&&x.align));return `<div class="ritem">${on.filter(x=>!x.pid&&x.caption).map(x=>`<div style="margin:4px 0;text-align:${x.align||'left'}">${runsHTML(TSZ.runs(x,D))}</div>`).join('')}
     ${on.some(x=>x.pid)?`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr))">${(await Promise.all(on.filter(x=>x.pid).map(async x=>`<figure style="margin:0"><img src="${await photoURL(x.pid)}" alt=""><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure>`))).join('')}</div>`:''}${(await Promise.all(alp.map(async x=>`<div style="text-align:${x.align};margin:6px 0"><figure style="display:inline-block;margin:0;max-width:${Math.round(100/PHOTO[D.photo].per)}%;text-align:center"><img src="${await photoURL(x.pid)}" alt="" style="max-width:100%"><figcaption class="muted">${esc(x.caption||'')}</figcaption></figure></div>`))).join('')}</div>`}
   const take=async k=>{const l=G[k];delete G[k];return mk(l)};
   const DI={...D,itemHead:itemHS(s,D),_sbs:SBS.on(s,D)};
@@ -4931,8 +4933,9 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${String(D[k])===String(v)?'on':''}" data-a="dz" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const sample={name:'Roof covering',rating:'',mat:['Architectural shingle'],picked:[{text:'Lifted, creased or missing shingles noted. Recommend repair by a licensed roofer.',color:'red',hl:''},{text:'Recommend further evaluation by a qualified roofing contractor.',color:'red',hl:'yellow',b:true}],notes:'South slope, above the garage.',photos:[]};
   const sample2={name:'Gutters & downspouts',rating:'',mat:['Aluminum'],picked:[{text:'Functional at the time of inspection.',color:'green',hl:''}],notes:'',photos:[]};
-  const refs=`<div class="ritem"><p style="margin:4px 0">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
+  const refs=`<div class="ritem"><p style="margin:4px 0;${TSZ.css(TSZ.of(D,'ref'))}">Having exterior lights on at night helps to prevent trip hazards, improves security, and helps to brighten up the home.</p></div>`;
   const items=D.secPh?itemHTML(sample,D,[])+itemHTML(sample2,D,[])+`<div class="rgrid" style="grid-template-columns:repeat(${PHOTO[D.photo].per},minmax(0,1fr));margin-top:10px">${[1,2,3,4].map(()=>`<img src="${SAMPLE_PH}" alt="">`).join('')}</div>`:itemHTML(sample,D,[SAMPLE_PH,SAMPLE_PH,SAMPLE_PH])+itemHTML(sample2,D,[SAMPLE_PH]);
+  const rowsS=itemHTML(TSZ.sample(t),{...D,_lsz:TSZ.lsz(t)},[]);
   return topbar('Report design & layout',t.name)+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Applies to every report made from this template, including inspections already started. Changes show in the preview right away.</div>
   <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow wtxt">Example report with sample data, to check the design (not added to your inspections)</span><div class="row exbtns"><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button></div></div></div>
@@ -4970,9 +4973,10 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
        if(g.pic)a.push(`<div style="${ln&&!a.length?L:''}"><img src="${g.pic.jpg}" alt="Full-width picture" style="display:block;width:100%;height:auto"></div>`);return `<div style="display:flex;flex-direction:column;gap:4px">${(top?a.reverse():a).join('')}</div>`};
      return row('head','Header')+HFW.fields('head',H)+row('foot','Footer')+HFW.fields('foot',H)+`<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="line" ${H.line?'checked':''}> Line under header</label><label class="row" style="gap:6px;align-items:center"><input type="checkbox" data-hfo="cover" ${H.cover?'checked':''}> Also on cover page</label><select data-hfo="sz" aria-label="Header and footer text size" style="width:auto;padding:5px 6px;font-size:13px">${[['7','Text 7 pt'],['8','Text 8 pt'],['9','Text 9 pt'],['10','Text 10 pt']].map(([v,l])=>`<option value="${v}" ${String(H.sz)===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-a="hfreset">Reset to default</button></div>
      <div class="muted" style="margin-top:8px">Preview (page 2)</div><div style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px">${pv(H.head,true)}<div style="height:34px"></div>${pv(H.foot,false)}</div>`})()}</div>
-  <div class="card"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments, notes and the cover grow or shrink together</div>
+  <div class="card" id="dz-text"><b>Text size</b><div class="muted">Size of all text in the report: headings, comments and notes grow or shrink together</div>
    ${seg('text',Object.entries(TEXT).map(([k,v])=>[k,`${v.l}<small>${v.sub}</small>`]))}
-   <div class="muted">Each comment can also have its own size: tap Aa on a comment.</div></div>
+   ${TSZ.card(D,t)}
+   <div class="muted">One comment can also be smaller or larger than the rest: tap Aa on it.</div></div>
   <div class="card" id="dz-spacing"><b>Row spacing</b><div class="muted">How much space the report leaves, in the PDF and in Word. Tight fits more on a page.</div>
    <div class="muted">Between items (Roof covering, then Gutters)</div>${seg('spI',Object.entries(SPI).map(([k,v])=>[k,v.l]))}
    <div class="muted">Between the rows inside an item (material, comments, notes)</div>${seg('spR',Object.entries(SPR).map(([k,v])=>[k,v.l]))}</div>
@@ -4996,7 +5000,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
    <div class="muted">Receipt (from the scheduled job)</div><select data-dzsel="rcptPos" aria-label="Where the receipt goes in the report">${RCPOS(t).map(([v,l])=>`<option value="${esc(v)}" ${D.rcptPos===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
    <div class="muted">Prints the job's receipt on its own page at that spot. On each job, under Payment, you choose which receipts go in. <button class="linkbtn" data-a="o-rcset">Receipt design</button></div></div>
   <button class="btn" data-a="dzreset">Reset to default</button></div>
-  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${HPM.html(HPM.size({l:SAMPLE_DIM,c:SAMPLE_DIM,r:SAMPLE_DIM},()=>false,D),{l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items:items+refs}</div></div></div></main>
+  <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${HPM.html(HPM.size({l:SAMPLE_DIM,c:SAMPLE_DIM,r:SAMPLE_DIM},()=>false,D),{l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items+rowsS:items+rowsS+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
   const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
@@ -5010,7 +5014,7 @@ async function vReport(){
     const rows=(it.picked||[]).map((p,pi)=>isSub(it,p)?'':isStdPick(it,p)?`<div class="sumpick off std"><span class="stdmark" title="Standard comment">&#9733;</span><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div></div>`:sumRow(a+':'+pi,sumOn(it,p,D),`<div><div class="ctext" style="${styleCSS(p)}">${esc(p.text)}</div>${subsHTML({subs:subsOf(it,p)})}</div>`)).join('')+((it.notes||'').trim()?sumRow(a+':n',!it.nosumN,`<div style="white-space:pre-wrap">${esc(it.notes)}</div>`):'');
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
-  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(TSZ.runs(r,D))}</div>`;
   return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
   ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
@@ -5140,13 +5144,13 @@ function hpTplHTML(s,si){const W=s.hpW,inp=(k,l,has)=>`<label class="btn small" 
      ${s.hpH?`<div class="muted">The photo keeps the full width, so a shorter height trims it. Part to keep:</div>${seg('hpY',s.hpY||'',[['top','Top'],['','Middle'],['bottom','Bottom']],'Part of the photo to keep')}`:''}</div>`}
 /* Live report preview for the template being edited: overview page, then each section with the first comment of each item as a sample */
 async function tplPreviewHTML(t){const D=withSecOpts(designFrom(t),t),ov=ovFrom(t);D.unrated=true;
-  let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  let ovr='';for(const r of ov.refs)ovr+=r.pid?`<figure style="margin:8px 0;text-align:center"><img alt="" src="${await photoURL(r.pid)}" style="max-width:70%;border-radius:4px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(TSZ.runs(r,D))}</div>`;
   const wk=D.walk&&ov.walkthrough.trim()?`<div style="margin:10px 0;padding:8px;border:1px solid #A86A00;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(ov.walkR)}</div>`:'';
   let h=(await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,D,{sample:true}))+'<hr style="border:0;border-top:2px dashed #d5dbe2;margin:14px 0">'+bandHTML(D.ovTitle||'Inspection Overview',D,null,false,D.ovTitleAl)+`<div>${runsHTML(ov.introR)}</div>${ovr}${D.propAt==='own'?'':wk}`;
   if(D.propAt==='own')h+=bandHTML('Property Information',D)+'<div style="color:#5f6b77">Address, client, age, style, weather and times are listed here, on their own page.</div>'+wk;
   if(D.summary)h+=bandHTML('Summary',D)+'<div style="color:#5f6b77">Defects and maintenance items are listed here.</div>';
   for(const x of t.sections){const sample={name:x.name,base:x.name,hphoto:x.hphoto,refs:(x.refs||[]).map(r=>({...r,off:false})),
-    items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c)}]:[]}})};
+    items:x.items.filter(i=>i.name.trim()).map(i=>{const c=(i.comments||[]).map(cm).find(c=>c.t.trim());return {name:i.name,rating:'',mat:[],notes:'',photos:[],picked:c?[{text:c.t,...sty(c),label:c.label}]:[]}})};
     h+=await sectionHTML(sample,D)}
   return `<div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${h}</div>`}
 let tplPrevTimer=null;
@@ -5358,7 +5362,8 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${(()=>{const n=alCount(t);return n&&!t.locked?`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">${n} comment${n===1?' has':'s have'} no label</span><button class="btn small" data-a="autolbl">Fill in missing labels</button></div>`:''})()}
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow wtxt">Example report with sample data, to check the design (not added to your inspections)</span><div class="row exbtns"><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button><button class="btn small" data-a="tsttpl">&#9654; Test inspection</button></div></div>
    <div class="muted" style="margin-top:4px">Heading styles for the whole template (each section can have its own below)</div>
-   <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background${isBlankH(designFrom(t).secHead)?' (Blank)':''}</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div></div>
+   <div class="row"><button class="stylebtn grow" data-a="hsedit" data-k="secHead" style="${(()=>{const D=designFrom(t),bg=barOf(D.secHead,D);return hsCSS(D.secHead,bg&&!isLight(bg)?'#fff':'')+(bg?`background:#${bg};`:'')})()}">Aa Section headings &amp; background${isBlankH(designFrom(t).secHead)?' (Blank)':''}</button><button class="stylebtn grow" data-a="hsedit" data-k="itemHead" style="${hsCSS(designFrom(t).itemHead,'')}">Aa Item headings</button></div>
+   <button class="btn" data-a="design" data-to="dz-text">Text sizes (section, item, row, comment, label, always in report)</button></div>
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment styles &amp; labels (${labelsOf(t).length} label${labelsOf(t).length===1?'':'s'})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">&#9733; Default comments</b><button class="stylebtn" style="${styleCSS(t.defStyle||{})}" data-a="tdefsty">Aa ${t.defStyle?'Change':'Pick a color'}</button></div>
    <div class="muted">Every &#9733; default comment (no defects found) in this template uses this color and style, in the app and in the report.${t.defStyle&&KCOL[t.defStyle.color]==='S'?' Green also counts the item as Satisfactory.':''}</div>
@@ -5809,9 +5814,9 @@ const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's
   /* Width of [[text, {b, sz, font}]...] with base letters of px pixels */
   cx:null,
   w(runs,px){const c=this.cx||(this.cx=document.createElement('canvas').getContext('2d')),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px Calibri,Carlito,sans-serif';const k=CALIBRI_W/c.measureText(T).width;let w=0;
-    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*px*SZ[szKey(o.sz)].k*(own?1:k)}return w*1.02},
+    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*(o.pt?o.pt*96/72:px*SZ[szKey(o.sz)].k)*(own?1:k)}return w*1.02},
   px:D=>TEXT[D.text].pt*96/72,
-  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',{b:1}],[R.val+R.sep],[R.first?R.first.text:'',{...e}]]},
+  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',{b:1,pt:TSZ.of(D,'row')}],[R.val+R.sep,{pt:TSZ.of(D,'opt')}],[R.first?R.first.text:'',{...e}]]},
   can:R=>!!(R&&R.label&&(R.val||R.first)&&!R.rest.length&&!/\n/.test(R.first?R.first.text:'')),
   /* Where the second row starts (px from the left): the middle of the line, so pairs line up under each other, or right after a longer first row. 0 = no room */
   x(a,b,W){const G=this.GAP,at=a+G<=W/2&&b<=W/2?W/2:a+G;return at+b<=W?at:0},
@@ -5823,11 +5828,73 @@ const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's
   /* Width of the heading line, when its only row is a named one and the rows print right under it; else 0 */
   head(it,D,BH){const b=BH.bits[0],o=D.order||[];if(BH.bits.length!==1||!b.label||!(b.val||b.cm)||/\n/.test(b.cm?b.cm.text:'')||o.indexOf('mat')!==o.indexOf('head')+1)return 0;
     const h=D.itemHead||H0,px=this.px(D),r=RMAP[it.rating];
-    return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
+    return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font,pt:TSZ.head(D,'item',h)/(12/11)}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
   /* Screen and PDF: two boxes that wrap under each other when they don't fit after all */
   html:(a,b,at)=>`<div class="sbs"><div style="min-width:calc(${(at*100).toFixed(2)}% - ${SBS.GAP}px)">${a}</div><div>${b}</div></div>`,
   /* Edit template */
   opt(s,si){const d=S.tpl.sections.filter(x=>x!==s&&!!x.sbs!==!!s.sbs).length;return `<div class="foldopt"><span>Short rows side by side in the report</span>${foldSeg('tsbs',s.sbs?1:0,si,[[0,'Off'],[1,'On']])}</div><div class="muted" style="font-size:13px">On: two short rows of the same item print on one line when both fit.</div>${d?`<button type="button" class="btn small" data-a="tsbsall" data-si="${si}" style="align-self:flex-start">Turn it ${s.sbs?'on':'off'} in the other ${d===1?'section':d+' sections'} too</button>`:''}`}};
+/* ---------- Text size of each part of the report (Jacob 2027-01-01) ----------
+   Per template, in Report design & layout > Text size: design.tsz = {sec, item, row, opt, cmt, ref, 'l:<label key>'} in points; a part that isn't there
+   follows the overall text size (design.text), as before. Row = the row's name, opt = what is picked in it, ref = always-in-report comments.
+   Lines or words of one always-in-report comment can have their own size: pt on the styled run (capR), set with Size in the box's buttons.
+   The screen and the PDF use --u = one report point (spCSS), so sizes never multiply each other; Word gets the points themselves. */
+const TSZ={PT:[7,8,9,10,11,12,13,14,15,16,18,20,22,24,28,32],U:1.18,/* px per point in an app preview; the same number is the fallback in css() */
+  of:(D,k)=>+((D&&D.tsz||{})[k])||0,
+  css:pt=>pt?`font-size:calc(${Math.round(pt*100)/100} * var(--u,1.18px));`:'',
+  span(pt,h){return pt&&h?`<span style="${this.css(pt)}">${h}</span>`:h},
+  w:pt=>pt?{size:Math.round(pt*2)}:{},
+  /* A heading with its own Small / Large (a section's Aa Section heading) is that much smaller or larger than the size set here */
+  head(D,k,h){const p=this.of(D,k);return p?p*SZ[szKey(h&&h.sz)].k:0},
+  /* A comment: its label's size, else the comment size. One made Small or Large by hand stays that much smaller or larger;
+     the size that came with the label (D._lsz) doesn't count twice. 0 = nothing set */
+  cmt(p,D){const l=p.label?this.of(D,'l:'+p.label):0,own=szKey(p.sz);if(l)return own&&own!==(D._lsz||{})[p.label]?l*SZ[own].k:l;
+    const c=this.of(D,'cmt');return c?c*SZ[own||szKey(D.cmtSz)].k:0},
+  lsz:t=>Object.fromEntries(labelsOf(t).map(l=>[l.k,szKey(l.sz)])),
+  /* Always-in-report lines: their own size, else the one for all of them */
+  runs(r,D){const b=this.of(D,'ref'),R=r.capR||plainRuns(r.caption);return b?R.map(p=>p.map(x=>x.pt?x:{...x,pt:b})):R},
+  /* What a part prints at while it follows the overall size, in points */
+  auto(D,k,L){const K=TEXT[D.text].pt/11,z=h=>SZ[szKey(h&&h.sz)].k;const v=k==='sec'?(D.headStyle==='bar'&&barOf(D.secHead,D)?15:16)*K*z(D.secHead):k==='item'?12*K*z(D.itemHead)
+      :k==='cmt'?11*K*SZ[szKey(D.cmtSz)].k:L?(this.of(D,'cmt')||11*K)*SZ[szKey(L.sz)||szKey(D.cmtSz)].k:11*K;return Math.round(v*2)/2},
+  sel(D,k,n,ex,L){const v=this.of(D,k),P=v&&!this.PT.includes(v)?[...this.PT,v].sort((a,b)=>a-b):this.PT;
+    return `<label class="tszrow"><span class="grow"><b${L?` style="${styleCSS({...L,sz:''})}"`:''}>${esc(n)}</b>${ex?`<small class="muted">${esc(ex)}</small>`:''}</span><select data-tsz="${esc(k)}" aria-label="Text size: ${esc(n)}"><option value="">Auto (${this.auto(D,k,L)} pt)</option>${P.map(p=>`<option value="${p}"${p===v?' selected':''}>${p} pt</option>`).join('')}</select></label>`},
+  card(D,t){const own=(t.sections||[]).filter(s=>this.of(D,'sec')&&s.hs&&szKey(s.hs.sz)||this.of(D,'item')&&s.ihs&&szKey(s.ihs.sz)).map(s=>s.name);
+    return `<div id="dz-sizes" class="tszbox"><b>Size of each part</b><div class="muted">Auto follows the size picked above. A part with its own size keeps it.</div>
+   ${this.sel(D,'sec','Section','Roof')}${this.sel(D,'item','Item','Electric')}${this.sel(D,'row','Row','Outlets:')}${this.sel(D,'opt','Row options','Aluminum, Concrete')}${this.sel(D,'cmt','Comment','Comments without a label size, and extra notes')}
+   <div class="muted">Labels (comments with that label)</div>${labelsOf(t).map(l=>this.sel(D,'l:'+l.k,l.name,'',l)).join('')}
+   <div class="muted">Comments that are always in the report</div>${this.sel(D,'ref','Always in report','To give one line its own size, tap the line in Edit template and pick Size')}
+   ${own.length?`<div class="muted">${esc(own.join(', '))} ${own.length===1?'has its':'have their'} own Small or Large heading (Aa in the section), so ${own.length===1?'it prints':'they print'} a little smaller or larger than this.</div>`:''}</div>`},
+  /* Sample for the design preview: an item with two rows, and one comment for each label */
+  sample(t){const L=labelsOf(t);return {name:'Electric',rating:'',mat:[],mrows:[{id:'o',name:'Outlets'},{id:'l',name:'Lights'}],msel:{o:['Three-prong'],l:['LED']},
+    picked:[{text:'Operated normally.',color:'green',mg:'o|*'},...L.map(l=>({text:`Comment with the label ${l.name}.`,...sty(l),label:l.k}))],comments:[],notes:'',photos:[]}},
+  /* ---- Size in the box of an always-in-report comment ---- */
+  has:key=>/^(sr|or):/.test(key||''),at:null,
+  bar(key){return this.has(key)?`<select data-rtesize="${key}" aria-label="Text size of this line or the selected words" style="width:auto;padding:4px 6px;font-size:13px;min-height:30px"><option value="">Size: normal</option>${this.PT.map(p=>`<option value="${p}">${p} pt</option>`).join('')}</select>`:''},
+  hint(key){return this.has(key)?'<div class="muted" style="font-size:12px">Tap a line, then pick its size. Select words to size only those.</div>':''},
+  /* The size of a piece of text in the box, read from how it looks: the browser makes its own spans when you type or press Enter. Only sizes from the list count, so pasted text stays normal. */
+  read(el,root){const px=parseFloat(getComputedStyle(el).fontSize),base=parseFloat(getComputedStyle(root).fontSize);if(!px||Math.abs(px-base)<.05)return 0;return this.PT.find(p=>Math.abs(px/this.U-p)<.06)||0},
+  /* Text nodes of each line: a new line starts at a <br> and at every block */
+  lines(ed){const L=[[]],nl=()=>{if(L[L.length-1].length)L.push([])},go=n=>{for(const c of n.childNodes){if(c.nodeType===3)L[L.length-1].push(c);else if(c.nodeName==='BR')nl();else if(c.nodeType===1){const b=/^(DIV|P|LI)$/.test(c.nodeName);if(b)nl();go(c);if(b)nl()}}};go(ed);return L.filter(x=>x.length)},
+  range(ed){const r=this.at;if(!r||!ed.contains(r.startContainer)||!ed.contains(r.endContainer))return null;if(!r.collapsed)return r;
+    let n=r.startContainer;if(n.nodeType===1){n=n.childNodes[Math.min(r.startOffset,n.childNodes.length-1)]||n}
+    const L=this.lines(ed).find(l=>l.some(x=>x===n||n.contains(x)));if(!L)return null;const o=document.createRange();o.setStart(L[0],0);const e=L[L.length-1];o.setEnd(e,e.length);return o},
+  paint(ed){const s=ed.parentElement.querySelector('[data-rtesize]'),r=this.at;if(!s||!r||!ed.contains(r.startContainer))return;let n=r.startContainer;if(n.nodeType===1)n=n.childNodes[r.startOffset]||n;const e=n.nodeType===1?n:n.parentElement;s.value=String(this.read(ed.contains(e)?e:ed,ed)||'')},
+  apply(ed,pt){const r=this.range(ed);if(!r){toast('Tap a line in the box first, then pick its size');this.paint(ed);return}
+    const s=getSelection(),c=r.cloneRange();ed.focus({preventScroll:true});s.removeAllRanges();s.addRange(c);
+    try{document.execCommand('styleWithCSS',false,true)}catch(x){}
+    /* The browser only knows seven sizes: mark the words with the biggest one, then give the marked pieces the real size */
+    document.execCommand('fontSize',false,'7');
+    for(const x of ed.querySelectorAll('span,font')){if(x.style.fontSize==='xxx-large'||x.getAttribute('size')==='7'){x.removeAttribute('size');x.style.fontSize=pt?`calc(${pt} * var(--u,1.18px))`:getComputedStyle(ed).fontSize}}
+    rteSave(ed);const q=ed.parentElement.querySelector('[data-rtesize]');if(q)q.value=String(pt||'')}};
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s.rangeCount)return;const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement),ed=el&&el.closest('[data-rteed]');
+  if(ed&&TSZ.has(ed.dataset.rteed)){TSZ.at=s.getRangeAt(0).cloneRange();TSZ.paint(ed)}});
+$app.addEventListener('change',async e=>{const d=e.target.dataset;
+  if(d.rtesize!==undefined){e.stopPropagation();const ed=document.querySelector(`[data-rteed="${CSS.escape(d.rtesize)}"]`);if(ed)TSZ.apply(ed,+e.target.value||0);return}
+  if(d.tsz===undefined)return;const D=designFrom(S.tpl),k=d.tsz,v=+e.target.value||0;D.tsz={...(D.tsz||{})};if(v)D.tsz[k]=v;else delete D.tsz[k];if(!Object.keys(D.tsz).length)delete D.tsz;
+  /* Small / Large picked earlier for all headings or plain comments gives way: what is picked last is what prints */
+  if(v&&k==='sec')D.secHead={...D.secHead,sz:''};if(v&&k==='item')D.itemHead={...D.itemHead,sz:''};if(v&&k==='cmt')D.cmtSz='';
+  S.tpl.design=D;await rerender()});
+/* ...and the other way round: a new Small / Large in an Aa box takes the place of the points */
+const tszDrop=(D,k,was,now)=>{if(D.tsz&&D.tsz[k]&&szKey(was)!==szKey(now)){D.tsz={...D.tsz};delete D.tsz[k]}};
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -13612,7 +13679,7 @@ async function exportWord(insp){insp=prnInsp(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
   /* Row spacing (SPI / SPR). An empty spacing paragraph is a whole line high; with Tight it shrinks to almost nothing */
   /* One row of an item, and the tab before a second row on the same line (SBS) */
-  const rowRuns=R=>[...(R.label?[new TextRun({text:R.label+': ',bold:true})]:[]),...(R.val?[new TextRun({text:R.val+R.sep})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
+  const rowRuns=R=>[...(R.label?[new TextRun({text:R.label+': ',bold:true,...TSZ.w(TSZ.of(D,'row'))})]:[]),...(R.val?[new TextRun({text:R.val+R.sep,...TSZ.w(TSZ.of(D,'opt'))})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
     sbTab=(at,W=SBS.W)=>({tabStops:[{type:window.docx.TabStopType.LEFT,position:Math.round(at*W*15)}]}),tabRun=()=>new TextRun({children:[new window.docx.Tab()]});
   const IG=n=>Math.round(n*spI(D).w),RG=n=>Math.round(n*spR(D).w),spacer=s=>new Paragraph(D.spI==='S'?{spacing:{before:IG(s.before||0),after:IG(s.after||0),line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}:{spacing:{before:IG(s.before||0),after:IG(s.after||0)},children:[]});
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
@@ -13631,10 +13698,10 @@ async function exportWord(insp){insp=prnInsp(insp);
     let src=blob;try{const bm=await createImageBitmap(blob),ch=Math.round(bm.width*h/PAGEIN);if(ch<bm.height){const c=document.createElement('canvas');c.width=bm.width;c.height=ch;
       c.getContext('2d').drawImage(bm,0,-Math.round((bm.height-ch)*(HPY[o.y||'']??.5)));src=await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9))}}catch(e){}
     return fit(src,PW,HPWMAX*96)};
-  const band=(text,o={},h=D.secHead||H0)=>{const bg=barOf(h,D);
-    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun(o.alignment===AlignmentType.CENTER?text:o.alignment===AlignmentType.RIGHT?text+'\u00a0\u00a0':'  '+text,h,isLight(bg)?INK:'FFFFFF',Z(30)))]});
-    if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]});
-    return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:bg||NAVY,space:2}},...o,children:[new TextRun(hsRun(text,h,NAVY,Z(32)))]})};
+  const band=(text,o={},h=D.secHead||H0)=>{const SP=TSZ.of(D,'sec')*2;const bg=barOf(h,D);
+    if(D.headStyle==='bar'&&bg)return new Paragraph({spacing:{before:0,after:200},shading:{type:ShadingType.CLEAR,fill:bg,color:'auto'},...o,children:[new TextRun(hsRun(o.alignment===AlignmentType.CENTER?text:o.alignment===AlignmentType.RIGHT?text+'\u00a0\u00a0':'  '+text,h,isLight(bg)?INK:'FFFFFF',SP||Z(30)))]});
+    if(D.headStyle==='bar')return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},...o,children:[new TextRun(hsRun(text,h,NAVY,SP||Z(32)))]});
+    return new Paragraph({spacing:{before:o.pageBreakBefore?0:240,after:200},border:{bottom:{style:BorderStyle.SINGLE,size:18,color:bg||NAVY,space:2}},...o,children:[new TextRun(hsRun(text,h,NAVY,SP||Z(32)))]})};
   const kvTable=(rows,w=38,sz)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:[w,100-w].map(x=>Math.round(x*100.8)),borders:{...NOB,insideHorizontal:HAIR,bottom:HAIR,top:HAIR},
     rows:rows.map(([k,v])=>new TableRow({children:[
       new TableCell({width:{size:w,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:'auto'},margins:{top:60,bottom:60,left:120,right:120},children:[new Paragraph({children:[new TextRun({text:k,bold:true,color:NAVY,...(sz?{size:Z(sz)}:{})})]})]}),
@@ -13710,9 +13777,9 @@ async function exportWord(insp){insp=prnInsp(insp);
     if(!list.length)continue;
     body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100},children:[new TextRun({text:`${title} (${list.length})`,color:COL[rk]})]}));
     for(const [s,it] of list){const SP=sumPicked(it,D),k=SP.findIndex(p=>(p.subs||[]).length),A=k<0?SP:SP.slice(0,k+1),R=k<0?[]:SP.slice(k+1);
-      body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun(sumNotes(it).replace(/\n/g,' '))]:[])]}));
+      body.push(new Paragraph({bullet:{level:0},spacing:{after:k<0?80:20},children:[new TextRun({text:`${s.name}: ${it.name}${locTxt(it)}. `,bold:true}),...A.map(p=>new TextRun(wordRun(p.text+' ',effStyle(p,D)))),...(k<0?[new TextRun({text:sumNotes(it).replace(/\n/g,' '),...TSZ.w(TSZ.of(D,'cmt'))})]:[])]}));
       if(k>=0){for(const x of SP[k].subs)body.push(new Paragraph({bullet:{level:1},spacing:{after:20},children:[new TextRun(wordRun(x.text,effStyle(x,D)))]}));
-        const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun(sumNotes(it).replace(/\n/g,' '))];
+        const tail=[...R.flatMap(p=>[new TextRun(wordRun(p.text+' ',effStyle(p,D))),...(p.subs||[]).map(x=>new TextRun(wordRun('• '+x.text+' ',effStyle(x,D))))]),new TextRun({text:sumNotes(it).replace(/\n/g,' '),...TSZ.w(TSZ.of(D,'cmt'))})];
         if(R.length||sumNotes(it).trim())body.push(new Paragraph({indent:{left:720},spacing:{after:80},children:tail}))}}
   }
   }
@@ -13730,7 +13797,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     children:[...(gi?[]:[new TextRun({text:'Final walk-through: ',bold:true,...KS(k,22)})]),...g.L.flatMap((p,i)=>[...(i?[new TextRun({text:'',break:1})]:[]),...p.map(r=>new TextRun(wordRun(r.t,r,KS(k,22))))])]}));
   const body=[];const ovBlock=async()=>{if(D.ovOn){{const al=OV.titleAl||D.ovTitleAl||'';body.push(band(OV.title||D.ovTitle||'Inspection Overview',{pageBreakBefore:body.length>0,...LAL.word(al)}))};if(D.ovIntro)body.push(...OV.introR.map(p=>new Paragraph({...LAL.word(LAL.of(p)),spacing:{after:p.length?100:0},children:p.map(r=>new TextRun(wordRun(r.t,r,KS(ONE.ov,22))))})));
   for(const r of OV.refs){if(r.pid){const ph=await DB.get('photos',r.pid);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:60},children:[await fit(ph.blob,420,300)]}))
-    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(r.capR||plainRuns(r.caption)))}
+    if(r.caption)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:120},children:[new TextRun({text:r.caption,italics:true,size:Z(18),color:MUTED})]}))}else body.push(...richParas(TSZ.runs(r,D)))}
   /* Word's table maker stops on a table without rows, so leave out what is not filled in yet */
   if(D.propAt==='ov'){const a=[['Address',addr],['Client',inf.client]].filter(x=>x[1]),b=[['Inspection date',fmtDate(inf.date)],['Inspector',inspectorName],...homeKV(inf)].filter(x=>x[1]);
     if(a.length||b.length)body.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:120},children:[new TextRun({text:'Property information',color:NAVY})]}));
@@ -13782,7 +13849,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     const G=refGroups(s,D);
     const refBlock=async(list=[])=>{const rph=list.filter(x=>x.pid),rtx=list.filter(x=>!x.pid&&(x.caption||'').trim());if(!rph.length&&!rtx.length)return [];const out=[spacer({before:120})];
       const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT},grid=rph.filter(x=>!x.align);
-      for(const x of rtx)out.push(...richParas(x.capR||plainRuns(x.caption),AL[x.align]));out.push(...await photoGrid(grid.map(x=>x.pid),grid.map(x=>x.caption)));
+      for(const x of rtx)out.push(...richParas(TSZ.runs(x,D),AL[x.align]));out.push(...await photoGrid(grid.map(x=>x.pid),grid.map(x=>x.caption)));
       for(const x of rph.filter(x=>x.align)){const ph=await DB.get('photos',x.pid);if(!ph)continue;out.push(new Paragraph({alignment:AL[x.align],spacing:{before:80,after:40},children:[await fit(ph.blob,PH.w,PH.h)]}));
         if((x.caption||'').trim())out.push(new Paragraph({alignment:AL[x.align],spacing:{after:100},children:[new TextRun({text:x.caption,size:Z(18),color:MUTED})]}))}
       return out};
@@ -13792,7 +13859,7 @@ async function exportWord(insp){insp=prnInsp(insp);
         for(const {R,R2,at} of SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows){if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},...(R2?sbTab(at,SBS.TD):{}),children:[...rowRuns(R),...(R2?[tabRun(),...rowRuns(R2)]:[])]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
-        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0}})]}),
+        rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0},run:TSZ.w(TSZ.of(D,'item'))})]}),
           new TableCell({width:{size:73,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:right.length?right:[new Paragraph('')]})]}));
         phs.push(...(it.photos||[]))}
       phs.push(...(s.photos||[]));
@@ -13806,14 +13873,14 @@ async function exportWord(insp){insp=prnInsp(insp);
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
       const B={
-        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...(SB.hd?sbTab(SB.hd.at):{}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,Z(24))),
+        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...(SB.hd?sbTab(SB.hd.at):{}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':'')})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2)]:[])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?[new TextRun({text:x.label+': ',bold:true,...TSZ.w(TSZ.of(D,'row'))})]:[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':''),...TSZ.w(TSZ.of(D,'opt'))})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2)]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
         mat:()=>SB.rows.flatMap(({R,R2,at})=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,...(R2?sbTab(at):{}),children:[...rowRuns(R),...(R2?[tabRun(),...rowRuns(R2)]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
         cmt:()=>BH.rest.flatMap(p=>wSubs(p,D,RG(80))),
-        notes:()=>lines(it.notes,{spacing:{after:RG(100)}}),
+        notes:()=>lines(it.notes,{spacing:{after:RG(100)},run:TSZ.w(TSZ.of(D,'cmt'))}),
         photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
       if(D.beside&&iph.length){
         for(const k of D.order)if(k==='head'||k==='mat')body.push(...B[k]());
@@ -13962,7 +14029,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
   try{const S1=[...box.querySelectorAll('section.pone')];await Promise.all(S1.flatMap(s=>[...s.querySelectorAll('img')]).map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,8000)})));
     const c=document.createElement('canvas').getContext('2d'),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px '+getComputedStyle(box.querySelector('.paper')).fontFamily;const wide=c.measureText(T).width/CALIBRI_W;
     /* 30 px spare: the bar's space above it, and a little for how each printer rounds lines */
-    const PH=PHL.PH-HFW.px(D)-30,fit=(s,PH_=PH)=>{for(let k=100;k>=80;k-=2){s.style.fontSize=k===100?'':k+'%';if(s.offsetHeight<=PH_)return k/100}s.style.fontSize='';return 1};
+    const PH=PHL.PH-HFW.px(D)-30,fit=(s,PH_=PH)=>{for(let k=100;k>=80;k-=2){s.style.fontSize=k===100?'':k+'%';if(k===100)s.style.removeProperty('--u');else s.style.setProperty('--u',k/100+'pt');if(s.offsetHeight<=PH_)return k/100}s.style.fontSize='';s.style.removeProperty('--u');return 1};
     /* Word's page starts its text lower: 30 px more spare */
     box.style.width=PHL.W*wide+'px';for(const s of S1)word[s.dataset.one]=fit(s,PH-30);box.style.width=PHL.W+'px';for(const s of S1)fit(s);
     return {html:box.innerHTML,word}}finally{box.remove()}}
@@ -13977,14 +14044,14 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   let h=D.coverOn&&!only?await coverHTML(inf,insp.cover,D):'';const RC=await reportRcpts(insp,D),SA=sumAt(insp,D);
   const sumH=async()=>{let h='';
   if(D.summary){let sm='';for(const [rk,title] of [['D','Defects / repairs'],['M','Maintenance items']]){const list=[];for(const s of insp.sections)for(const it of s.items)if(kindOf(it)===rk&&inSum(it,D))list.push([s,it]);if(!list.length)continue;
-      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it,D).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${esc(sumNotes(it).replace(/\n/g,' '))}</li>`).join('')}</ul>`}
+      sm+=`<h3 class="ph2" style="color:${RCOL[rk]}">${title} (${list.length})</h3><ul class="psum">${list.map(([s,it])=>`<li><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}.</b> ${sumPicked(it,D).map(p=>`<span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span>${subsHTML(p,D)}`).join(' ')} ${TSZ.span(TSZ.of(D,'cmt'),esc(sumNotes(it).replace(/\n/g,' ')))}</li>`).join('')}</ul>`}
     h+=`<section class="pbreak">${bandHTML('Summary',D)}<div class="pmuted">${RSHOW(st).map(r=>`${r.label}: ${st.c[r.k]}`).join('&nbsp;&nbsp;&nbsp;&nbsp; ')}</div>${sm}
       ${insp.notes?h2('General notes')+`<div style="white-space:pre-wrap">${esc(insp.notes)}</div>`:''}</section>`}
   else if(insp.notes)h+=`<section>${h2('General notes')}<div style="white-space:pre-wrap">${esc(insp.notes)}</div></section>`;
   if(RC&&RC.pos==='summary')h+=await rcH();
   return h};
   const rcH=async()=>{let x='';for(const id of RC.ids)x+=`<section class="pbreak rcpt">${await receiptHTML(RC.j,id,{inner:true})}</section>`;return x};
-  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(r.capR||plainRuns(r.caption))}</div>`;
+  let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure class="pfig"><img src="${await photoURL(r.pid)}" alt="">${r.caption?`<figcaption>${esc(r.caption)}</figcaption>`:''}</figure>`:`<div class="prich">${runsHTML(TSZ.runs(r,D))}</div>`;
   const PG=D.propAt==='own'?propGroups(inf,addr,insp_):[],WALK=!D.ovOn||!D.walk||!OV.walkthrough.trim()?'':PG.length?'prop':'ov',walkH=`<div class="pwalk">${LAL.of(OV.walkR[0])?`<div style="${LAL.css(LAL.of(OV.walkR[0]))}"><b>Final walk-through:</b></div>`:'<b>Final walk-through:</b> '}${runsHTML(OV.walkR)}</div>`;
   const ovH=async()=>{let h='';if(D.ovOn)h+=`<section class="pbreak${PG.length?' pone':''}" data-one="ov">${bandHTML(OV.title||D.ovTitle||'Inspection Overview',D,null,false,OV.titleAl||D.ovTitleAl)}${D.ovIntro?`<div class="prich">${runsHTML(OV.introR)}</div>`:''}${ovr}
     ${D.propAt==='ov'?`${h2('Property information')}${kv([['Address',addr],['Client',inf.client]].filter(x=>x[1]))}${kv4([['Inspection date',fmtDate(inf.date)],['Inspector',insp_],...homeKV(inf)].filter(x=>x[1]))}`:''}
@@ -14001,7 +14068,7 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
-  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D)}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
+  const FT=await PHL.fit(`<div class="paper pdfdoc${insp.split?' pfsplit':''}" style="${D._hw?`--hfx:${HFW.px(D)}px;`:''}${spCSS(D,'1pt')}font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}pt">${h}</div>`,D);
   if(only)return {fit:FT};
   const O=await onePage(FT.html,D);
   return {html:O.html,one:O.word,fit:FT,addr,company:REP.company||'',hf:{...hfResolved(D,inf),...(D.coverOn?{}:{cover:true}),bd:PBDR.of(D),wide:D._hw}}}
@@ -15951,7 +16018,7 @@ $app.addEventListener('click',async e=>{
   case 'coverfrom':{const pid=b.dataset.pid;const r=await DB.get('photos',pid);if(!r)break;const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});
     if(S.insp.cover)await DB.del('photos',S.insp.cover);S.insp.cover=id;await saveInsp();toast('Set as the report cover photo');break}
   case 'repset':S.logoURL=REP.logo?await photoURL(REP.logo):'';if(MGID[b.dataset.st])mgOpen(MGID[b.dataset.st],null,1);else go('templates');break;
-  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}go('design');break;
+  case 'design':S.logoURL=REP.logo?await photoURL(REP.logo):'';{const ti=designFrom(S.tpl).cvTitleImg;S.cvTitleURL=ti?await photoURL(ti):''}{const to=b.dataset.to;await go('design');if(to)document.getElementById(to)?.scrollIntoView({block:'start'})}break;
   case 'cvtimgdel':{const D=designFrom(S.tpl);delete D.cvTitleImg;S.tpl.design=D;S.cvTitleURL='';await rerender();toast('Title uses the typed text');break}
   case 'hfpicdel':{const D=designFrom(S.tpl),H=hfOf(D);delete H[b.dataset.k].wp;delete H[b.dataset.k].wh;D.hf=H;S.tpl.design=D;await rerender();toast('Picture removed');break}
   case 'hfreset':{if(!(await askReset('The page header and footer go back to the default text and size. Your own text and full-width pictures in them are removed.','Nothing is saved until you tap Save design.')))break;const D=designFrom(S.tpl);delete D.hf;S.tpl.design=D;await rerender();toast('Header and footer reset');break}
@@ -15960,7 +16027,7 @@ $app.addEventListener('click',async e=>{
   case 'dz':{const D=designFrom(S.tpl);let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;D[b.dataset.k]=v;S.tpl.design=D;await rerender();break}
   case 'dzup':{const D=designFrom(S.tpl),k=+b.dataset.ix;if(k>0)[D.order[k-1],D.order[k]]=[D.order[k],D.order[k-1]];S.tpl.design=D;await rerender();break}
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
-    if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
+    if(r){tszDrop(D,'cmt',D.cmtSz,r.sz);Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
   case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order],refsPos:(S.tpl.design||{}).refsPos||'bottom'};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
@@ -16156,7 +16223,7 @@ $app.addEventListener('click',async e=>{
     await rerender();break}
   case 'thpdel':{const sec=S.tpl.sections[+b.dataset.si];delete sec[b.dataset.k||'hphoto'];await rerender();break}
   case 'hsedit':{const D=designFrom(S.tpl),k=b.dataset.k;const r=await styleDialog(D[k]||H0,{fonts:true,bg:k==='secHead'?D.accent:false,title:k==='secHead'?'Section headings':'Item headings',text:k==='secHead'?'Grounds & Site':'Driveway'});
-    if(r){const {save,...h}=r;D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
+    if(r){const {save,...h}=r;tszDrop(D,k==='secHead'?'sec':'item',(D[k]||H0).sz,h.sz);D[k]=h;S.tpl.design=D;await rerender();toast('Heading style changed. Tap Save template to keep it.')}break}
   case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
     if(r){const {save,...h}=r;sec[k]=h;await rerender()}break}
   case 'shsreset':{delete S.tpl.sections[+b.dataset.si][b.dataset.k];await rerender();break}
@@ -16197,7 +16264,7 @@ $app.addEventListener('click',async e=>{
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
     else if(a==='tldel')L.splice(li,1)
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
-    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
+    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;if(S.tpl.design)tszDrop(S.tpl.design,'l:'+L[li].k,L[li].sz,r.sz);Object.assign(L[li],sty(r))}
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
@@ -17202,4 +17269,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mydhsddx';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mydhzdtt';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
