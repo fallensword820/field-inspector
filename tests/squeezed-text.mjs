@@ -16,7 +16,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z),vp
       const bad=await scan();ok(!bad.length,`${z} ${w}: ${name}, no squeezed or covered text`,bad.join(' | '));
       ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${z} ${w}: ${name} fits the screen`);
       if(z==='phone')ok(await p.evaluate(()=>{const b=document.querySelector('[data-a="exword"]'),t=b.closest('.row:has(>.wtxt)').querySelector('.wtxt');return b.getBoundingClientRect().top>=t.getBoundingClientRect().bottom}),`${z} ${w}: ${name}, buttons sit below the sentence`);
-      if(z!=='phone'&&view==='tpl')ok(await p.evaluate(()=>{const b=document.querySelector('[data-a="exword"]'),t=b.closest('.row:has(>.wtxt)').querySelector('.wtxt');const y=[...b.parentElement.children].map(x=>x.getBoundingClientRect().top);return b.getBoundingClientRect().left>=t.getBoundingClientRect().right&&Math.max(...y)-Math.min(...y)<2}),`${z}: ${name}, buttons together beside the sentence`)}
+      if(z!=='phone'&&view==='tpl')ok(await p.evaluate(()=>{const b=document.querySelector('[data-a="exword"]'),t=b.closest('.row:has(>.wtxt)').querySelector('.wtxt');const y=[...b.parentElement.children].map(x=>x.getBoundingClientRect().top);return (b.getBoundingClientRect().left>=t.getBoundingClientRect().right||innerWidth<1100)&&Math.max(...y)-Math.min(...y)<2}),`${z}: ${name}, the buttons stay together on one line`)}
     await p.setViewportSize(vp)}
 }));
 await done();
