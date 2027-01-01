@@ -592,6 +592,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     <div class="grid2" id="xrbf"><label class="f">On<input type="date" name="rbd" value="${esc((rb0&&rb0.at)||today())}"></label><label class="f">How<select name="rbm">${REIMBM.map(x=>`<option ${(rb0&&rb0.method)===x?'selected':''}>${x}</option>`).join('')}</select></label></div></div>
    <div class="f"><span style="font-weight:600">Receipt photos${k0?` for ${esc(fmtDate(k0))}`:''}</span>${k0?'<div class="muted">Each month keeps its own receipt. Open that month in the list to add its photo.</div>':''}<div class="rcthumbs" id="xrc"></div>
     <label class="btn" style="display:inline-flex;gap:6px;cursor:pointer">&#128247; Add receipt photo<input type="file" accept="image/*" multiple hidden id="xrcin"></label></div>
+   <div id="xdup" class="xdup" role="status" hidden></div>
    <div class="muted" id="xerr" style="color:var(--bad)"></div>
    <div class="row">${e0?`<button type="button" class="btn danger" data-x="del">Delete</button>`:''}<button type="button" class="btn grow" data-x="no">Cancel</button><button class="btn grow primary">Save</button></div></form>`;
   document.body.appendChild(o);const F=o.querySelector('form'),v=n=>F.elements[n]?F.elements[n].value:'';
@@ -603,17 +604,18 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     const n=rp?expOcc({date:v('date'),rep:rp,repUntil:v('repUntil')},'0000-01-01','9999-12-31').length:0;
     o.querySelector('#xrepn').textContent=rp?`Pick a past date and the earlier ${rp==='yearly'?'years':'months'} fill in. ${n} so far, through today.`:'';
     const rate=mileRate(v('date'));const ln=expLn(v('cat'));o.querySelector('#xline').textContent=(v('cat')==='dist'?'Not an expense: money the owners take out (Schedule K line 16d). Doesn\'t lower profit.':ln?`${TF().short} line ${ln}`:`Not a deduction on ${TF().short}`)+(m?` · ${has(v('miles'))?v('miles'):0} mi × $${rate} = ${money(r2((+v('miles')||0)*rate))}`:v('cat')==='meals'?' · half counts as a deduction':'')};
-  const RX={o,isNew:!e0,v0:v('date')};
+  const RX={o,isNew:!e0,v0:v('date')},DUP=e0?null:XDUP.bind({o,F,added,done:res});/* 08g */
   thumbs();draw();F.addEventListener('input',draw);F.addEventListener('change',draw);if(kind==='snap')o.querySelector('#xrcin').click();else setTimeout(()=>F.elements[kind==='oop'&&!e.oopBy?'oop':e.cat==='mile'?'miles':'amt'].focus(),50);
-  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();RCPR.into(fs[0],RX)});
+  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();if(DUP)DUP.look();RCPR.into(fs[0],RX)});
   o.addEventListener('click',async ev=>{const rv=ev.target.closest('[data-rv]');if(rv){rcptView(rv.src);return}
-    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();return}
+    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();if(DUP)DUP.look();return}
     const b=ev.target.closest('[data-x]');if(!b)return;
     if(b.dataset.x==='no'){o.remove();res(null);return}
     if(b.dataset.x==='del'){o.remove();if(await ask(e.rep?'Delete this repeating expense? Every time it came due comes out. To stop it from now on instead, set an end date.':'Delete this expense?','Delete')){for(const id of allR(e))await delO('receipts',id);await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
   F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile',err=t=>{o.querySelector('#xerr').textContent=t};if(!v('date'))return err('Pick a date.');
     if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');if(m&&!v('insp')&&OFF.inspectors.length)return err('Pick whose miles these are. Each person has their own mileage log.');
     const rp=v('rep'),un=rp?v('repUntil'):'';if(un&&un<v('date'))return err('The end date is before the start.');
+    if(DUP&&await DUP.stop())return;
     const vals={cont:v('cat')==='labor'?v('cont'):'',payM:v('cat')==='labor'?v('payM'):'',cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),rep:rp,repUntil:un,oopBy:v('oop')};
     const rbNow=v('oop')&&F.elements.rbk.checked?{at:v('rbd')||today(),method:v('rbm')}:null,rbK=k0||v('date'),rbBy={...(e.reimbBy||{})};if(rp){if(rbNow)rbBy[rbK]=rbNow;else delete rbBy[rbK]}
     for(const r of added)await putO('receipts',r);for(const id of dropped)await delO('receipts',id);
