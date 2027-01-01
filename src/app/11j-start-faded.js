@@ -25,7 +25,8 @@ const FADE={
   WHAT:{item:'Start this item faded',row:'Start row faded',cmt:'Start comments faded'},
   chip(si,ii,it,row,kind){const on=this.get(it,row,kind),P=this.places(it,row,kind),n=P.length>1?P.filter(x=>this.get(x.it,x.row,kind)).length:0;
     return `<button type="button" class="qchip snac${on?' on':''}" data-a="tisna" data-k="${si}:${ii}" data-r="${esc(row)}" data-kind="${kind}" aria-pressed="${on}"${P.length>1?' aria-haspopup="dialog"':''}>${on?'&#10003; ':'&#10005; '}${this.WHAT[kind]}${n?` <span class="snan">(${n} of ${P.length})</span>`:''}</button>`},
-  rowChip(si,ii,it,row){const o=row==='m'?matsOf(it):(mrowsOf(it).find(r=>r.id===row)||{}).opts||[];return S.tpl.id===RE_TPL||(!o.length&&!this.get(it,row,'row'))?'':this.chip(si,ii,it,row,'row')},
+  /* On every row, also one with only comments (Adequate Flow) or still empty */
+  rowChip:(si,ii,it,row)=>S.tpl.id===RE_TPL?'':FADE.chip(si,ii,it,row,'row'),
   rowHint(it,row){if(S.tpl.id===RE_TPL||!this.get(it,row,'row'))return '';return `<div class="muted snah">The whole row starts faded: no ?, and nothing from it prints${(it.comments||[]).some(c=>{c=cm(c);return c.def&&slotAll(c.mg)&&cRow(it,c)===row})?', not even its &#9733; default':''}. Picking something in it${(it.comments||[]).some(c=>cRow(it,cm(c))===row)?' or a double tap on its X':''} brings it back.</div>`},
   itemHTML(si,ii,it){return S.tpl.id===RE_TPL||it.npma?'':`<div class="foldbox"><div class="shchips">${this.chip(si,ii,it,'','item')}</div><div class="muted" style="font-size:13px">On new inspections it is one faded line and not in the report, until you tap its &times; twice.</div></div>`},
   /* Shown on the item's own line while it is on (on a phone the small part name in the box says it) */
