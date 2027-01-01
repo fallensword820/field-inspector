@@ -350,10 +350,10 @@ async function shRowGo(k){shFlush();const [a,b,rid]=k.split(':'),si=+a,ii=+b,T=S
   for(const x of r.drop){const q=row.rk?shRows(x.it).find(y=>y.rk===row.rk):shFindRow(x.it,row);if(q)shRowOwn(x.it,q)}
   if(r.pick.length)shRowLink(T.sections,s,it,rid,r.pick,r.fix,r.mode);else shPrune(T.sections);
   await rerender();toast(r.n?`The “${nm}” row is in ${r.n+1} sections. Tap Save template to keep it.`:'Sharing stopped. Each one keeps its row and comments. Tap Save template to keep it.')}
-/* Remove a row: here or in every section that shares it, with or without its comments */
+/* Remove a row: here or in every section that shares it, with or without its comments. Asks only when there is one of those to choose */
 async function shRowDel(k){shFlush();const [si,ii,ri]=k.split(':').map(Number),T=S.tpl,s=T.sections[si],it=s.items[ii],r=mrowsOf(it)[ri];if(!r)return;it.comments=(it.comments||[]).map(cm);
   const P=shRowSecs(it,r),n=shRowC(it,r).filter(c=>c.t.trim()).length,nm=shRowNm(it,r);
-  const w=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  const w=!n&&!P.length?{h:'one',c:false}:await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Delete the “${esc(nm)}” row?</b>${n?`<label class="mvck"><input type="checkbox" data-wc><span style="display:block">Delete its ${n} comment${n===1?'':'s'} too<span class="muted shinfo">If not ticked, they move to General comments.</span></span></label>`:''}
      ${P.length?`<button type="button" class="btn block danger" data-x="all">Delete it in ${P.length===1?`both`:`all ${P.length+1}`} sections</button><button type="button" class="btn block" data-x="one">Delete it only in ${esc(s.name)}</button>`:'<button type="button" class="btn block danger" data-x="one">Delete the row</button>'}<button type="button" class="btn block" data-x="">Cancel</button></div>`;
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){const c=o.querySelector('[data-wc]');o.remove();res(b&&b.dataset.x?{h:b.dataset.x,c:!!(c&&c.checked)}:null)}});document.body.appendChild(o)});
