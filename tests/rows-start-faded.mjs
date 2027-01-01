@@ -53,5 +53,18 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   ok(await p.T(`(()=>{const k=addCopy('Living Room'),s=S.insp.sections[k];const a=s.items[1].off===1&&roOn(s.items[0],'fan0');const it=S.insp.sections[0].items[0],q=rowDup(it,'fan0');return a&&!roOn(it,q.id)})()`),z+': Living Room 2 starts faded too, a duplicated row does not');
   ok(await p.T(`(()=>{const s=S.insp.sections[2],ti=S.insp.library[0].items[1];return ti.soff===1&&!IFS.add(s,ti,'Living Room').off})()`),z+': an item he adds himself from another section is not faded');
   ok(await p.T(`(()=>{const E={id:'z',name:'Z',mats:['a'],comments:[]},T={items:[{...E,msro:1}]};S.insp.sections[2].items.push(E);S.insp.library[2].items.push(T.items[0]);const t=T;return itDone(E,{name:'Office',items:T.items})})()`),z+': an item with only faded rows is done');
+  /* rows with only comments, no choices (Bathroom: Adequate Flow; Jacob's picture) */
+  await p.T(`(async()=>{const C=(t,mg,x)=>({t,color:'blue',hl:'',uses:0,mg,...x});await DB.put('templates',{id:'rstp2',name:'Bath test',sections:[{id:'ba',name:'Bathroom',items:[{id:'tub',name:'Tub and Shower',mats:['Ceramic tile','Fiberglass'],
+     mrows:[{id:'flo',name:'Adequate Flow',opts:[]},{id:'dra',name:'Adequate Drainage',opts:[]},{id:'whi',name:'Whirlpool Tub',opts:[]},{id:'emp',name:'New row',opts:[]}],
+     comments:[C('Water flow was adequate.','flo|*',{def:true}),C('Water flow was low.','flo|*'),C('Drained normally.','dra|*',{def:true}),C('The whirlpool tub operated.','whi|*',{def:true}),C('The whirlpool tub did not operate.','whi|*')]}]}]});
+    S.tpl=await DB.get('templates','rstp2');S.openCmt='0:0';S.stack=[{view:'home',sec:0}];S.view='tpl';await render()})()`);await wait();
+  ok((await Promise.all(['m','flo','dra','whi','emp'].map(r=>chip(r).isVisible()))).every(Boolean),z+': every row has the button, with or without choices or comments');
+  await chip('whi').click();await wait();ok(await p.T(`S.tpl.sections[0].items[0].mrows[2].sro===1`)&&await fits(),z+': on for a row with only comments');await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await p.shot('6-only-comments-template','.tmrow');
+  await p.locator('[data-a="tplsave"]').first().click();await p.waitForTimeout(600);
+  await p.T(`(async()=>{const t=await DB.get('templates','rstp2'),i=S.insp=await DB.get('inspections','demo-insp-2');i.templateName=t.name;i.library=JSON.parse(JSON.stringify(t.sections));const n=newSection(t.sections[0]);n.id='s0';n.photos=['x'];n.items[0].id='i00';i.sections=[n];await DB.put('inspections',i);await __sec(0)})()`);await wait();
+  const W=p.locator('[data-a="cmtna"][data-item="i00"][data-row="whi"]'),picks=()=>p.T(`S.insp.sections[0].items[0].picked.map(x=>x.text).join('/')`);
+  ok(await off('Whirlpool')&&!await off('Adequate Flow')&&await picks()==='Water flow was adequate./Drained normally.'&&!/hirlpool/.test(await left()),z+': Whirlpool Tub starts faded without its ★ default, the others are normal',await picks());await p.shot('7-only-comments-inspection','#it_i00');
+  await W.click();await W.click();await wait();ok(!await off('Whirlpool')&&/whirlpool tub operated/.test(await picks()),z+': a double tap on the X brings it and its ★ default back');
+  await W.click();await W.click();await wait();await p.locator('#it_i00 .cmthead:has([data-row="whi"]) .cmtbtn').click();await p.waitForTimeout(200);await p.locator('#it_i00 .chip',{hasText:'did not operate'}).click();await wait();ok(!await off('Whirlpool')&&/did not operate/.test(await picks()),z+': picking a comment in it brings it back too');
   await p.context().close()}));
 await done();
