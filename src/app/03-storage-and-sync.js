@@ -48,9 +48,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   /* bg=true: saved by the app on its own (calendar sync, a signed agreement coming in), so it is not an undo step (LHIST) */
-  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
-  async put0(s,v,keep){this.w=Date.now();if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
-    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=byTag();Sync.soon();Sync.countSoon()}
+  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
+  async put0(s,v,keep,bg){this.w=Date.now();const by0=bg&&s==='templates'?byKeep(v):null;if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
+    if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=by0||byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
     if(!keep&&OM.S.has(s))try{const r=await OM.save(s,v);SAVEERR.ok();return r}catch(e){SAVEERR.hit(e);throw e}
     /* A failed save is never silent: a red bar says so (SAVEERR) */
@@ -131,7 +131,15 @@ function devLabel(){const n=localGet('devname');if(n)return n;const u=navigator.
   return /iPad/.test(u)?'iPad':/Android|iPhone/.test(u)?(/Mobile|iPhone/.test(u)?'phone':'tablet'):/Windows/.test(u)?(navigator.maxTouchPoints>0?'Surface / tablet':'Windows PC'):/Mac/.test(u)?'Mac':'computer'}
 function byTag(){let p='';try{p=WHO()}catch(e){}return {p:p&&p!=='Unnamed device'?p:'',d:devLabel()}}
 const byText=b=>b?[b.p,b.d].filter(Boolean).join(' · '):'';
-function byLine(r){if(!r||!r._by)return '';let w='';try{w=whenText(r._u||r.updatedAt)}catch(e){}
+/* _by.t is only there when the record was saved later than the person's change: a template the app touched up on its own (bg), or two devices'
+   copies combined (TPM.merge). Without it the save stamp is the time. */
+const byAt=r=>+((r._by||{}).t??(r._u||r.updatedAt))||0,byKeep=r=>({p:'',d:'',...(r._by||{}),t:byAt(r)});
+/* Templates list (Jacob 2026-12-31): when a template was last updated, and by whom. The person, or the device when nobody is picked on it.
+   Built-in templates start with stamp 1, so one nobody has changed yet has no date. */
+function byShort(r){const t=byAt(r);if(t<1e12)return 'Not changed yet';const d=new Date(t),n=new Date(),b=r._by||{},who=b.p||b.d;
+  const w=d.getFullYear()===n.getFullYear()||n-d<7*864e5?whenText(t).replace(/^(Today|Yesterday)/,x=>x.toLowerCase()):d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+  return `Updated ${esc(w.replace(/ ([AP]M)$/,'\u00a0$1'))}${who?` <span style="display:inline-block">by <b>${esc(who)}</b></span>`:''}`}
+function byLine(r){if(!r||!byText(r._by))return '';let w='';try{w=whenText(byAt(r))}catch(e){}
   return `<div class="muted byline" style="font-size:13px">Last changed by <b>${esc(byText(r._by))}</b>${w?', '+esc(w):''}</div>`}
 /* SHA-256 fingerprint of a file, as hex (sync fix 3) */
 async function sha256hex(x){const buf=typeof x==='string'?new TextEncoder().encode(x):new Uint8Array(await x.arrayBuffer());

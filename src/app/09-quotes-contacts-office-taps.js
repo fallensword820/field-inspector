@@ -25,7 +25,7 @@ const qWhen=q=>{const s=qState(q),e=qExp(q);if(s==='draft')return 'Started '+qAg
 const qFill=(t,q)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>({first:((q.client||{}).name||'').trim().split(' ')[0]||'there',client:(q.client||{}).name||'',address:addrOf(q)||'the property',total:money(jobTotal(q)),
   expires:qExp(q)?fmtDate(qExp(q)):fmtDate(ymd(new Date(Date.now()+(+q.validDays||qsOf().validDays)*864e5))),phone:REP.phone||'',company:REP.company||'',inspector:REP.inspectorName||''}[k]??m));
 async function qNextNo(){const n=(await DB.all('quotes')).reduce((m,x)=>Math.max(m,+(String(x.no||'').replace(/\D/g,''))||0),1000);return 'Q-'+(n+1)}
-async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),address:'',city:'',yearBuilt:'',sqft:'',miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),
+async function newQuote(){return {id:'q-'+uid(),kind:'quote',no:await qNextNo(),address:'',city:'',yearBuilt:'',sqft:'',miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),...(OFF.ageOff?{noAge:true}:{}),
   client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],discounts:[],
   note:'',validDays:qsOf().validDays,status:'open',follows:[],createdAt:Date.now(),by:WHO()}}
 const qWorth=q=>!!(((q.client||{}).name||'').trim()||((q.client||{}).email||'').trim()||((q.client||{}).phone||'').trim()||(q.address||'').trim());
@@ -150,7 +150,7 @@ async function vQTrack(){const Qs=qsOf(),rk=S.qRange||'12m',[from,to]=qRange(rk)
 
 async function qOpenId(id){const q=await DB.get('quotes',id);if(!q){toast('That quote is gone');return}S.job=qClone(q);S.jobNew=false;S.jobDirty=false;S.qLostPick=false;go('quote')}
 async function qBook(q){await qSave(q);const n=newJob(today());Object.assign(n,{address:q.address||'',city:q.city||'',yearBuilt:q.yearBuilt||'',sqft:q.sqft||'',miles:q.miles||'',mins:q.mins||0,milesFor:q.milesFor||'',
-  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});if(q.src)n.src=q.src;if(noTrav(q))n.noTravel=true;else delete n.noTravel;
+  client:qClone(q.client||{}),realtor:qClone(q.realtor||{}),clients2:qClone(q.clients2||[]),realtors2:qClone(q.realtors2||[]),services:qClone(q.services||[]),discounts:qClone(q.discounts||[]),travelManual:q.travelManual??'',priceManual:q.priceManual??'',notes:[q.loan&&'Buying with: '+WSL.lbl(q,'loan'),q.note].filter(Boolean).join('\n'),loan:q.loan||'',fromQuote:q.id});if(q.src)n.src=q.src;if(noTrav(q))n.noTravel=true;else delete n.noTravel;if(q.noAge||OFF.ageOff&&!ageAdd(q))n.noAge=true;else delete n.noAge;
   if(q.clientId)n.clientId=q.clientId;if(q.realtorId)n.realtorId=q.realtorId;
   S.accNote=false;S.job=n;S.jobNew=true;S.jobDirty=true;go('job');if(S.view==='job')S.stack[S.stack.length-1].job=q;toast('Quote filled in. Pick the date and time, then tap Book it.')}
 /* Quote emails (first send, resend, follow-up) go to the client only, never the agent (Jacob 2026-12-29) */
@@ -627,6 +627,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-sdel':OFF.services.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
   case 'o-sup':{const i=+b.dataset.ix,x=OFF.services;[x[i-1],x[i]]=[x[i],x[i-1]];await saveOff();await rerender();break}
   case 'o-travon':OFF.travelOff=!b.dataset.v;await saveOff();await rerender();toast(OFF.travelOff?'Travel fee by distance is off':'Travel fee by distance is on');break;
+  case 'o-ageon':OFF.ageOff=!b.dataset.v;await saveOff();await rerender();toast(OFF.ageOff?'Home age add-on is off':'Home age add-on is on');break;
   case 'o-tadd':{const last=OFF.tiers[OFF.tiers.length-1];OFF.tiers.push({miles:last?(+last.miles||0)+15:25,fee:last?(+last.fee||0)+25:0});await saveOff();await rerender();break}
   case 'o-tdel':OFF.tiers.splice(+b.dataset.ix,1);await saveOff();await rerender();break;
   case 'o-aadd':{const L=OFF.ageTiers=OFF.ageTiers||[],last=L[L.length-1];L.push({age:last?(+last.age||0)+20:30,fee:last?(+last.fee||0)+25:25});await saveOff();await rerender();break}
@@ -665,7 +666,7 @@ $app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
     if(v===''||(+v===lnCalc(j,i)&&svcOf(x)))delete x.manual;else if(!svcOf(x)){x.price=+v;delete x.manual}else x.manual=+v;
     t.classList.toggle('lnman',lnManual(x));S.jobDirty=true;priceRefresh(j);return}
   if(d.j!==undefined&&S.job){const j=S.job;let v=t.value;if(d.num!==undefined||(t.type==='number'&&!d.j.startsWith('services.')))v=v===''?'':+v;if(d.j==='dur')v=+v;
-    if(d.j.endsWith('.price'))v=v===''?'':+v;if(d.j==='miles')setMiles(j,v);else setPath(j,d.j,v);S.jobDirty=true;
+    if(d.j.endsWith('.price'))v=v===''?'':+v;if(d.j==='miles')setMiles(j,v);else if(d.j==='yearBuilt')setYear(j,v);else setPath(j,d.j,v);S.jobDirty=true;
     if(['address','city'].includes(d.j)&&j.milesFor&&j.milesFor!==addrOf(j)){j.miles='';j.mins=0;j.milesFor='';const m=document.querySelector('[data-j="miles"]');if(m)m.value=''}
     {const m=d.j.match(/^(clients2|realtors2)\.(\d+)\.name$/);if(m&&j[m[1]]&&j[m[1]][+m[2]])delete j[m[1]][+m[2]].id}
     if(d.j==='client.name'){if(j.clientId)delete j.clientId;DB.all('clients').then(l=>{const el=document.getElementById('csugg');if(el)el.innerHTML=sugg(l,t.value,'o-csel')})}

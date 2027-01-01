@@ -148,7 +148,7 @@ function setupCard(){if(!can('office'))return '';const {L,left}=stList(),n=L.len
 function setupNudge(){if(!can('office'))return '';const {left}=stList();if(!left.length)return '';
   return `<div class="banner">Setup to-do list: <b>${left.length} step${left.length===1?'':'s'} left</b>. <button class="linkbtn" data-a="st-list" style="font-size:13px">Show the list</button></div>`}
 /* "Open" goes to the right screen, then scrolls to the card and flashes it */
-function stJump(id){if(!id)return;let n=0;const f=()=>{const el=document.getElementById(id);if(el&&el.offsetParent){el.scrollIntoView({block:"start"});scrollBy(0,-110);el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300);return}if(++n<30)setTimeout(f,80)};setTimeout(f,60)}
+function stJump(id){if(!id)return;let n=0;const f=()=>{const el=document.getElementById(id);MGF.show(el);if(el&&el.offsetParent){el.scrollIntoView({block:"start"});scrollBy(0,-110);el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300);return}if(++n<30)setTimeout(f,80)};setTimeout(f,60)}
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-st],[data-a^="st-"]');if(!b)return;const a=b.dataset.a;
   if(b.dataset.st!==undefined&&!a.startsWith('st-')){stJump(b.dataset.st);return}
   const M=stMarks(),id=b.dataset.id;
@@ -498,7 +498,7 @@ $app.addEventListener('click',async e=>{
   case 'plrowdel':{const it=findItem(b.dataset.item),rid=b.dataset.r;if(!it)break;it.mrows=mrowsOf(it).filter(x=>x.id!==rid);if(it.msel)delete it.msel[rid];if(it.plate&&String(rid).startsWith('pl_'))delete it.plate[rid.slice(3)];await saveInsp();const y=scrollY;await render();scrollTo(0,y);break}
   case 'mseladd':{const it=findItem(b.dataset.item),rid=b.dataset.r,row=mrowsOf(it).find(x=>x.id===rid);if(!row)break;const v=((await promptText('Add an option to '+(row.name||'this row'),'e.g. 200 amp','Saved to this item in the template too.'))||'').trim();if(!v)break;const was=optSnap(it);
     if(!(row.opts||[]).includes(v))row.opts=[...(row.opts||[]),v];it.msel=it.msel||{};it.msel[rid]=[...new Set([...(it.msel[rid]||[]),v])];optSync(it,was);
-    const base=baseName(S.insp.sections.find(s=>s.items.includes(it))||{name:''});const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const to=row.of&&ti&&!mrowsOf(ti).some(x=>x.id===rid)?row.of:rid;if(ti&&to==='m'){if(matsOf(ti).includes(v))return false;ti.mats=[...matsOf(ti),v];return true}const tr=ti&&mrowsOf(ti).find(x=>x.id===to);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
+    const base=srcSec(it);const inSecs=secs=>{const ts=(secs||[]).find(x=>x.name===base);const ti=ts&&ts.items.find(x=>x.name===itemBase(it));const to=row.of&&ti&&!mrowsOf(ti).some(x=>x.id===rid)?row.of:rid;if(ti&&to==='m'){if(matsOf(ti).includes(v))return false;ti.mats=[...matsOf(ti),v];return true}const tr=ti&&mrowsOf(ti).find(x=>x.id===to);if(tr&&!(tr.opts||[]).includes(v)){tr.opts=[...(tr.opts||[]),v];return true}};
     inSecs(S.insp.library);const t=(await DB.all('templates')).find(x=>x.name===S.insp.templateName);if(t&&!t.locked&&inSecs(t.sections)){HIST.tpl=true;await DB.put('templates',t)}
     await saveInsp();await rerender();toast(`"${v}" added`);break}
   case 'matedit':{const prev=S.matEdit;S.matEdit=prev===b.dataset.item?null:b.dataset.item;for(const id of new Set([prev,b.dataset.item]))if(id&&document.getElementById('mt_'+id))document.getElementById('mt_'+id).innerHTML=matChips(findItem(id));break}
@@ -521,11 +521,12 @@ $app.addEventListener('click',async e=>{
   case 'secdel':{const x=S.insp.sections,k=+b.dataset.ix,s=x[k];if(!s)break;/* the × has its own double tap; the Delete button in the list asks */
     if(!('x2' in b.dataset)&&!(await ask(`Delete "${s.name}" and its ratings, comments and photos from this inspection?`)))break;
     for(const f of ['hphoto','hpL','hpR'])if(typeof s[f]==='string')await DB.del('photos',s[f]);for(const p of s.photos||[])await DB.del('photos',p);for(const it of s.items)for(const p of it.photos||[])await DB.del('photos',p);x.splice(k,1);await saveInsp();await rerender();break}/* no toast: it would cover the Undo button */
+  case 'itfrom':IFS.open();break;/* 11i */
   case 'dupitem':{const s=S.insp.sections[S.sec];const it=s.items.find(x=>x.id===b.dataset.item);const base=itemBase(it);
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
@@ -545,11 +546,12 @@ $app.addEventListener('click',async e=>{
   case 'secmenu':{const s=S.insp.sections[S.sec],hOff=hpOff(s),hT=Object.values(tplHP({...s,hpOff:false,hphoto:null},await designOf(S.insp))).some(Boolean);const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><label class="f">Section name<input type="text" id="secrename" value="${esc(s.name)}"></label>
     <button type="button" class="btn" data-dup>+ Add another ${esc(baseName(s))}</button>
+    ${IFS.secs().length?'<button type="button" class="btn" data-itfrom>+ Add an item from another section</button>':''}
     ${hT?`<button type="button" class="btn" data-hp>${hOff?'Show the template header pictures again':'Hide the template header pictures in this report'}</button>`:''}
     <button type="button" class="btn danger" data-del>Remove this section</button>
     <button type="button" class="btn" data-more>More (settings)</button>
     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Save name</button></div></form>`;
-    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};
+    document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>o.remove();o.querySelector('[data-more]').onclick=()=>{o.remove();openMore()};{const f=o.querySelector('[data-itfrom]');if(f)f.onclick=()=>{o.remove();IFS.open()}}
     /* Leave the template's header pictures out of this report, or bring them back */
     if(hT)o.querySelector('[data-hp]').onclick=async()=>{o.remove();
       if(!hOff)s.hpOff=true;
@@ -632,7 +634,7 @@ $app.addEventListener('click',async e=>{
   case 'dzstyle':{const D=designFrom(S.tpl);OPEN.add('tlbl');const r=await styleDialog({color:D.cmtColor,hl:D.cmtHl,b:D.cmtB,u:D.cmtU,sz:D.cmtSz},{title:'Default comment style',text:'Comments without their own color print like this.'});
     if(r){Object.assign(D,{cmtColor:r.color,cmtHl:r.hl,cmtB:r.b,cmtU:r.u,cmtSz:r.sz});S.tpl.design=D;await rerender()}break}
   case 'dzjump':document.getElementById('dzprev').scrollIntoView({behavior:'smooth'});break;
-  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order]};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
+  case 'dzreset':if(!(await askReset('Every report design choice for this template goes back to the default: cover, header and footer, colors, text size, photos, page border and layout.','Nothing is saved until you tap Save design.')))break;S.tpl.design={...DESIGN0,order:[...DESIGN0.order],refsPos:(S.tpl.design||{}).refsPos||'bottom'};await rerender();toast('Back to the default design. Tap Save design to keep it.');break;
   case 'dzsave':{const cur=await DB.get('templates',S.tpl.id);if(cur){cur.design=S.tpl.design;const ord=S.tpl.sections.map(x=>x.id);if(cur.sections.every(x=>ord.includes(x.id)))cur.sections.sort((p,q)=>ord.indexOf(p.id)-ord.indexOf(q.id));await DB.put('templates',cur)}else await DB.put('templates',S.tpl);toast('Design saved');back();break}
   case 'sync':Sync.loadGIS().catch(()=>{});go('sync');break;
   case 'cmtc':{localSet('cmttrue',b.dataset.v);applyTheme();await rerender();break}
@@ -679,7 +681,7 @@ $app.addEventListener('click',async e=>{
     for(const k of r.add)it.comments[k]={...it.comments[k],mg:rid+'|*'};for(const k of r.drop){const c={...it.comments[k]};delete c.mg;it.comments[k]=c}
     {const mv=[...r.add,...r.drop],seen=new Set(it.comments.filter((c,k)=>c.def&&!mv.includes(k)).map(c=>cSlot(it,c)));for(const k of mv){const c=it.comments[k];if(!c.def)continue;const s=cSlot(it,c);if(seen.has(s))delete c.def;seen.add(s)}}
     if(b.dataset.det)OPEN.add(b.dataset.det);await tiPatch(si+':'+ii);if(r.add.length||r.drop.length)toast(`${r.add.length?r.add.length+' moved to '+rn:''}${r.add.length&&r.drop.length?', ':''}${r.drop.length?r.drop.length+' moved to Other comments':''}`);break}
-  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});if(b.dataset.det)OPEN.add(b.dataset.det);TCQ.clear(b.dataset.det||'tcr_'+it.id+'_');if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
+  case 'tcadd':{const [si,ii]=b.dataset.k.split(':').map(Number);const it=S.tpl.sections[si].items[ii];it.comments.push({t:'',color:'',hl:'',...(S.lastCSt||{}),uses:0,...(b.dataset.mg?{mg:b.dataset.mg}:{})});const det=b.dataset.det||TCGEN.det(it);OPEN.add(det);TCQ.clear(det);if(!tcAddFast(si,ii,it))await tiPatch(si+':'+ii);
     const el=document.getElementById(`tc_${it.id}_${it.comments.length-1}`);if(el){el.scrollIntoView({block:'center'});el.focus()}break}
   case 'tclbl':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;list[ci]=cm(list[ci]);const c=list[ci],l=labelsOf(S.tpl).find(x=>x.k===b.dataset.l);if(!l)break;
     if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
@@ -781,6 +783,7 @@ $app.addEventListener('click',async e=>{
   case 'tplkeys':showTplKeys();break;
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
+  case 'rcopy':await RCP.go(b.dataset.k);break;
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
@@ -829,7 +832,7 @@ $app.addEventListener('click',async e=>{
   case 'shsedit':{const sec=S.tpl.sections[+b.dataset.si],k=b.dataset.k,D=designFrom(S.tpl);const r=await styleDialog(sec[k]||(k==='hs'?D.secHead:D.itemHead)||H0,{fonts:true,bg:k==='hs'?D.accent:false,title:(k==='hs'?'Section heading: ':'Item headings: ')+sec.name,text:k==='hs'?sec.name:(sec.items[0]||{}).name||'Item'});
     if(r){const {save,...h}=r;sec[k]=h;await rerender()}break}
   case 'shsreset':{delete S.tpl.sections[+b.dataset.si][b.dataset.k];await rerender();break}
-  case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];if(b.dataset.v)sec.refsPos=b.dataset.v;else delete sec.refsPos;OPEN.add('tref_'+sec.id);await rerender();break}
+  case 'trpos':{const sec=S.tpl.sections[+b.dataset.si];sec.refsPos=b.dataset.v;OPEN.add('tref_'+sec.id);await rerender();break}
   case 'tpljump':document.getElementById('tplprev').scrollIntoView({behavior:'smooth'});break;
   case 'trefaddtxt':{const sec=S.tpl.sections[+b.dataset.si];(sec.refs=sec.refs||[]).push({pid:null,caption:''});OPEN.add('tref_'+sec.id);await rerender();
     document.getElementById(`trc_${sec.id}_${sec.refs.length-1}`)?.focus();break}
@@ -901,7 +904,7 @@ $app.addEventListener('click',async e=>{
   case 'libcadd':{const g=S.lib.groups[+b.dataset.gi];g.comments.push({t:'',color:'',hl:'',uses:0});OPEN.add('lg_'+g.id);await libPut(S.lib);await rerender();break}
   case 'libcdel':{const [gi,ci]=b.dataset.k.split(':').map(Number);S.lib.groups[gi].comments.splice(ci,1);await libPut(S.lib);await rerender();break}
   case 'libcup':{const [gi,ci]=b.dataset.k.split(':').map(Number),x=S.lib.groups[gi].comments;if(ci>0){[x[ci-1],x[ci]]=[x[ci],x[ci-1]];await libPut(S.lib);await rerender()}break}
-  case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
+  case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){OPEN.add(TCGEN.det(S.tpl.sections[si].items[ii]));await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
   case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
     const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
   case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;shFlush();

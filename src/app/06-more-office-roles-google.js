@@ -65,7 +65,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
   <!--§srem-->${sremCard()}
   <!--§errlog--><button class="btn block" data-a="errlog">&#129520; Error log (${ERRLOG.get().length})</button>
   <!--§keys--><button class="btn block kbonly" data-a="keys">&#9000;&#65039; Keyboard shortcuts</button>
-  <!--§wake--><div class="card"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span><b>Keep the screen on during inspections</b><span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
+  <!--§wake--><div class="card"><b>Keep the screen on during inspections</b><label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start"><input type="checkbox" data-wake ${WAKE.on()?'checked':''} style="margin-top:3px"><span>Keep it on<span class="muted" style="display:block">The phone won't lock while an inspection is open. It locks normally everywhere else. Uses a little more battery.</span></span></label></div>
   <!--§admin--><button class="btn block" data-a="o-admin">&#128200; Analytics</button>
   <!--§books--><button class="btn block" data-a="o-books">&#128210; Bookkeeping and taxes (year-end package, unpaid, 1099s, sales tax)</button>
   <!--§qtrack--><button class="btn block" data-a="q-track">&#128172; Quote tracking and automatic follow-ups</button>
@@ -257,12 +257,17 @@ const svcOf=x=>OFF.services.find(y=>y.id===x.id);
 const modOnSvc=x=>{const o=svcOf(x);return !!o&&o.mods!==false};
 const modIx=j=>{const sv=j.services||[];const m=sv.findIndex(x=>modOnSvc(x)&&/inspection/i.test(x.name||''));return m<0?sv.findIndex(modOnSvc):m};
 const lnManual=x=>!!x&&has(x.manual);
+/* Home age add-on On/Off in Pricing (OFF.ageOff, Jacob 2026-12-31), the same idea as the travel fee: off never changes the price of something already booked or quoted.
+   Bookings and quotes started while it is off carry j.noAge, and so does an older one without an age fee whose year comes in while it is off. A year being corrected is
+   cleared and retyped, so whether it had the fee is remembered from before the first keystroke (AGEHAD). Set the year on an open booking or quote through setYear(). */
+const ageAdd=j=>j.noAge?0:ageFee(j.yearBuilt),AGEHAD=new WeakMap();
+const setYear=(j,y)=>{if(OFF.ageOff){if(!AGEHAD.has(j))AGEHAD.set(j,!!ageAdd(j));if(!AGEHAD.get(j))j.noAge=true}j.yearBuilt=y};
 const modsApply=j=>{const m=modIx(j);return m>=0&&!lnManual(j.services[m])};
-const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageFee(j.yearBuilt)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
+const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageAdd(j)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
 const lnCalc=(j,i)=>Math.round(((+j.services[i].price||0)+lnMods(j,i).reduce((s,x)=>s+x.v,0))*100)/100;
 const lnTot=(j,i)=>lnManual(j.services[i])?+j.services[i].manual:lnCalc(j,i);
 const lnSub=x=>lnManual(x)?+x.manual:(+x.price||0);
-const jobAgeFee=j=>modsApply(j)?ageFee(j.yearBuilt):0;
+const jobAgeFee=j=>modsApply(j)?ageAdd(j):0;
 const jobSizeFee=j=>modsApply(j)?sqftFee(j.sqft):0;
 const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
 const sizeLbl=j=>`Home size${has(j.sqft)&&String(j.sqft).trim()?` (${Number(j.sqft).toLocaleString()} sq ft)`:''}`;

@@ -211,7 +211,7 @@ async function oBanner(){if(EMBEDDED)return '<div class="banner">Preview: schedu
   return OS.err?`<div class="banner">Last sync had a problem: ${esc(OS.err)}</div>`:''}
 
 const newJob=date=>({id:'job-'+uid(),date:date||today(),start:OFF.start||'09:00',dur:+OFF.dur||180,insp:OFF.inspectors.length===1?OFF.inspectors[0].id:(localGet('myinsp')&&inspById(localGet('myinsp'))?localGet('myinsp'):''),
-  address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),
+  address:'',city:'',client:{name:'',phone:'',email:''},realtor:{name:'',email:'',phone:'',company:''},services:OFF.services.length?[{...OFF.services[0]}]:[],miles:'',travelManual:'',priceManual:'',...(OFF.travelOff?{noTravel:true}:{}),...(OFF.ageOff?{noAge:true}:{}),
   pay:{status:'unpaid',method:'',amount:'',date:'',note:''},notes:'',status:'booked',taxRate:bkOf().tax.on&&has(bkOf().tax.rate)?+bkOf().tax.rate:'',createdAt:Date.now()});
 async function dscJobHTML(j){const P=OFF.discounts||[],D=j.discounts||[],ret=await isReturnClient(j);
   const sug=ret?P.filter(p=>p.auto==='return'&&!D.some(d=>d.id===p.id)):[];
@@ -415,7 +415,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     if(aHit&&on('[data-pb="alink"]')){j.realtorId=aHit.id;j.realtor={...(j.realtor||{}),name:aHit.name||'',email:aHit.email||'',phone:aHit.phone||'',company:aHit.company||''};n++}
     const NP={c:[],a:[]};
     rows.forEach(([k],i)=>{if(!on(`[data-pbi="${i}"]`))return;const v=q(`[data-pbv="${i}"]`).value.trim();if(!v)return;
-      const xm=k.match(/^\+([ca])(\d+)\.(\w+)$/);if(xm){(NP[xm[1]][+xm[2]]=NP[xm[1]][+xm[2]]||{})[xm[3]]=v;return}const p=k.split('.');let t=j;for(const x of p.slice(0,-1))t=t[x]=t[x]||{};t[p[p.length-1]]=v;n++;
+      const xm=k.match(/^\+([ca])(\d+)\.(\w+)$/);if(xm){(NP[xm[1]][+xm[2]]=NP[xm[1]][+xm[2]]||{})[xm[3]]=v;return}const p=k.split('.');let t=j;for(const x of p.slice(0,-1))t=t[x]=t[x]||{};if(k==='yearBuilt')setYear(j,v);else t[p[p.length-1]]=v;n++;
       if(k==='client.name'&&j.clientId&&!(cHit&&on('[data-pb="link"]')))delete j.clientId;if(k==='realtor.name'&&j.realtorId&&!(aHit&&on('[data-pb="alink"]')))delete j.realtorId});
     for(const [w,k,L] of [['c','clients2',clients],['a','realtors2',agents]])for(const x of NP[w].filter(Boolean)){const sv=find(L,x.phone,x.email)||(w==='a'&&x.name&&L.find(a=>nl(a.name)===nl(x.name)));
       const P=w==='a'?{name:'',email:'',phone:'',company:'',...x}:{name:'',phone:'',email:'',...x};if(sv&&(!x.name||nl(sv.name)===nl(x.name)||w==='c'))P.id=sv.id;
@@ -691,10 +691,11 @@ async function vOffSet(raw){const TPLS=(await DB.view('templates')).sort((a,b)=>
    <button class="btn block" data-a="o-tadd">+ Add a distance</button>
    <div class="svc" style="flex-wrap:wrap"><span class="muted">Past the last distance, add $</span><input type="number" inputmode="decimal" data-off="stepFee" data-num value="${esc(OFF.stepFee)}" style="width:80px" aria-label="Extra fee"><span class="muted">for every</span><input type="number" inputmode="decimal" data-off="stepMiles" data-num value="${esc(OFF.stepMiles)}" style="width:70px" aria-label="Extra miles"><span class="muted">more miles</span></div>
    <div class="muted" id="feeex">Examples: ${ex}</div>`}</div>
-  <!--§age--><div class="card"><b>Home age add-on</b><div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
+  <!--§age--><div class="card"><div class="row" style="gap:8px;align-items:center"><b class="grow">Home age add-on</b><div class="seg" role="group" aria-label="Home age add-on">${[['1','On'],['','Off']].map(([v,l])=>`<button type="button" class="${!OFF.ageOff===!!v?'on':''}" data-a="o-ageon" data-v="${v}" aria-pressed="${!OFF.ageOff===!!v}">${l}</button>`).join('')}</div></div>
+   ${OFF.ageOff?'<div class="muted">Off. New bookings and quotes get no extra charge for an older home. The prices you set are kept for when you turn it back on, and jobs already booked or quoted keep their price.</div>':`<div class="muted">Added to the price from the job's Year built. The highest age the house reaches is used. Leave empty for no age add-on.</div>
    ${(OFF.ageTiers||[]).map((x,ix)=>`<div class="svc"><input type="number" inputmode="numeric" data-off="ageTiers.${ix}.age" data-num value="${esc(x.age)}" style="width:80px" aria-label="Years old"><span class="muted">years or older: add $</span><input type="number" inputmode="decimal" data-off="ageTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-adel" data-ix="${ix}" data-x2="this price" title="Tap twice to remove" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-aadd">+ Add an age</button>
-   <div class="muted" id="ageex">${modEx().age}</div></div>
+   <div class="muted" id="ageex">${modEx().age}</div>`}</div>
   <!--§size--><div class="card"><b>Home size add-on (square feet)</b><div class="muted">Added to the price from the job's Square feet. Leave empty for no size add-on.</div>
    ${(OFF.sqftTiers||[]).map((x,ix)=>`<div class="svc"><span class="muted">Up to</span><input type="number" inputmode="numeric" data-off="sqftTiers.${ix}.sqft" data-num value="${esc(x.sqft)}" style="width:90px" aria-label="Square feet"><span class="muted">sq ft: add $</span><input type="number" inputmode="decimal" data-off="sqftTiers.${ix}.fee" data-num value="${esc(x.fee)}" style="width:90px" aria-label="Fee"><button class="mini" data-a="o-qdel" data-ix="${ix}" data-x2="this price" title="Tap twice to remove" aria-label="Remove" style="color:var(--bad)">&times;</button></div>`).join('')}
    <button class="btn block" data-a="o-qadd">+ Add a size</button>
@@ -997,7 +998,7 @@ async function cmtMove(k){const [si,ii,ci]=k.split(':').map(Number),T=S.tpl,src=
   /* File it under the row picked. Each option keeps its own default comment, so a moved default only stays one where there is none yet. */
   const row=(r.mg||'').split('|')[0],taken=dst.comments.some((y,k2)=>y.def&&!(same&&r.sel.includes(k2))&&cSlot(dst,y)===(r.mg||''));
   moving=moving.map(c=>{const x={...c},was=same?cSlot(src,c):null;if(r.mg)x.mg=r.mg;else delete x.mg;if(was!==(r.mg||'')&&taken)delete x.def;return x});
-  if(r.mg)OPEN.add('tcr_'+dst.id+'_'+row);
+  OPEN.add('tcr_'+dst.id+'_'+row);/* row is '' for General comments (TCGEN.det) */
   if(r.copy)moving=moving.map(c=>{const x={...c,uses:0};delete x.def;return x});
   /* A shared comment moved out of its list leaves this room only; the linked rooms keep theirs */
   if(!same){if(!r.copy&&shLinked(src))src.scx=[...new Set([...(src.scx||[]),...r.sel.map(k2=>src.comments[k2].sc).filter(Boolean)])];moving=moving.map(c=>{const x={...c};delete x.sc;delete x.own;delete x.osc;return x})}

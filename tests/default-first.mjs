@@ -36,7 +36,7 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   let m=await R('m');ok(m[0]==='[★ default for brick]'&&m[1].startsWith('The brick steps')&&m.filter(x=>x.startsWith('The brick steps')).length===1,name+': template, a default under Brick is first in its row');
   ok(m.includes('[brick]')&&m.length===10,name+': the others stay under their own headings');
   same((await R('rl')).slice(0,3),['[★ default]','Railing appeared secure.','[any railing]'],'each row has its own default first');
-  same((await box('[data-tiw="0:0"] .tplsec > .tcbox')),['General default.','General one.'],'general comments too');
+  same((await box('[data-tiw="0:0"] .tplsec > .tcgen > .tcbox')),['General default.','General one.'],'general comments too');
   await p.locator('details[data-det="tcr_st_m"]').scrollIntoViewIfNeeded();await p.evaluate(()=>{document.querySelector('details[data-det="tcr_st_m"]').scrollIntoView();scrollBy(0,-120)});await shot('1-template');
   /* the select still says where it is filed; the arrows leave it on top */
   ok(/Under: Brick/.test(await p.locator('details[data-det="tcr_st_m"] .tcmg').first().textContent()),name+': it still says Under: Brick');

@@ -46,6 +46,12 @@ await Promise.all(sizes.map(async([name,vp,zoom])=>{const touch=vp.width<500,ph=
     if(ph){await p.locator('.top h1').click();const o=await look();ok(base(o)&&o.ver&&o.btns&&o.h>r.h,`${name} ${view}, opened: ${JSON.stringify(o)}`);if(SHOTS&&zoom<150)await p.screenshot({path:`${SHOTS}/${name}-${view}-open.png`});
       await p.locator('.hdtog').click();ok((await look()).h<=46,`${name} ${view}: another tap makes it skinny again`)}
   }
+  /* with "Update now" in the bar: same height, everything still reachable, Undo and Redo both showing where the screen has them */
+  for(view of views.filter(v=>v!=='agree')){await T(`(async()=>{UPD.on=true;S.view='${view}';await render();{const w=document.querySelector('.updnow b');if(${ph})w.style.minWidth='72px'}/* a phone with a wide font: the button is about 76 px */for(const b of document.querySelectorAll('.top .histb')){b.hidden=false;b.disabled=false}})()`);await p.waitForTimeout(40);
+    const r=await p.evaluate(()=>{const H=document.querySelector('#app .top'),k=[...H.querySelectorAll('h1,.ver,button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width),u=H.querySelector('.updnow').getBoundingClientRect();
+      return {h:H.offsetHeight,un:[Math.round(u.width),Math.round(u.height)],title:Math.round(H.querySelector('h1').getBoundingClientRect().width),out:k.some(r=>r.left<-1||r.right>innerWidth+1),over:k.some((a,i)=>k.some((c,j)=>j>i&&Math.min(a.right,c.right)-Math.max(a.left,c.left)>2&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>2))}});
+    ok(r.un[0]>=44&&r.un[1]>=43&&r.title>20&&!r.out&&!r.over&&r.h<=(ph?46:100),`${name} ${view}, update waiting: ${JSON.stringify(r)}`);if(SHOTS&&/^(sec|sched|job)$/.test(view))await p.screenshot({path:`${SHOTS}/${name}-${view}-upd.png`})}
+  await T('UPD.on=false');
   /* the light follows sync while a screen stays open */
   for(const s of ['busy','bad','warn','ok']){await p.evaluate(s=>{window.__L=s},s);await T('slRefresh()');ok(await p.locator('.top .slight.'+s).count()===1,`${name}: light turns ${s} without a redraw`)}
   /* ⋮: More opens from any screen and Back returns to the same record, even when another one was opened from More */
