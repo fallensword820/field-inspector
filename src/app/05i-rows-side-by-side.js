@@ -10,7 +10,7 @@ const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's
   w(runs,px){const c=this.cx||(this.cx=document.createElement('canvas').getContext('2d')),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px Calibri,Carlito,sans-serif';const k=CALIBRI_W/c.measureText(T).width;let w=0;
     for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*(o.pt?o.pt*96/72:px*SZ[szKey(o.sz)].k)*(own?1:k)}return w*1.02},
   px:D=>TEXT[D.text].pt*96/72,
-  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',{b:!D.rowHead||D.rowHead.b!==false,pt:TSZ.head(D,'row',D.rowHead),sz:D.rowHead&&D.rowHead.sz,font:D.rowHead&&D.rowHead.font}],[R.val+R.sep,{pt:TSZ.of(D,'opt')}],[R.first?R.first.text:'',{...e}]]},
+  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',TSZ.sbs(D,'row')],[R.val+R.sep,TSZ.sbs(D,'opt')],[R.first?R.first.text:'',{...e}]]},
   can:R=>!!(R&&R.label&&(R.val||R.first)&&!R.rest.length&&!/\n/.test(R.first?R.first.text:'')),
   /* Where the second row starts (px from the left): the middle of the line, so pairs line up under each other, or right after a longer first row. 0 = no room */
   x(a,b,W){const G=this.GAP,at=a+G<=W/2&&b<=W/2?W/2:a+G;return at+b<=W?at:0},

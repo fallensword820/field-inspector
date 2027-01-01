@@ -22,7 +22,7 @@ async function exportWord(insp){insp=prnInsp(insp);
   const D=await designOf(insp),PH=PHOTO[D.photo];
   /* Row spacing (SPI / SPR). An empty spacing paragraph is a whole line high; with Tight it shrinks to almost nothing */
   /* One row of an item, and the tab before a second row on the same line (SBS) */
-  const rowRuns=(R,DR)=>[...(R.label?TSZ.rowW(DR,R.label,TextRun,Z,INK):[]),...(R.val?[new TextRun({text:R.val+R.sep,...TSZ.w(TSZ.of(D,'opt'))})]:[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
+  const rowRuns=(R,DR)=>[...(R.label?TSZ.rowW(DR,R.label,TextRun,Z,INK):[]),...(R.val?TSZ.optW(DR,R.val,R.sep,TextRun,Z,INK):[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
     sbTab=(at,W=SBS.W)=>({tabStops:[{type:window.docx.TabStopType.LEFT,position:Math.round(at*W*15)}]}),tabRun=()=>new TextRun({children:[new window.docx.Tab()]});
   const IG=n=>Math.round(n*spI(D).w),RG=n=>Math.round(n*spR(D).w),spacer=s=>new Paragraph(D.spI==='S'?{spacing:{before:IG(s.before||0),after:IG(s.after||0),line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}:{spacing:{before:IG(s.before||0),after:IG(s.after||0)},children:[]});
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
@@ -196,7 +196,7 @@ async function exportWord(insp){insp=prnInsp(insp);
       for(const x of rph.filter(x=>x.align)){const ph=await DB.get('photos',x.pid);if(!ph)continue;out.push(new Paragraph({alignment:AL[x.align],spacing:{before:80,after:40},children:[await fit(ph.blob,PH.w,PH.h)]}));
         if((x.caption||'').trim())out.push(new Paragraph({alignment:AL[x.align],spacing:{after:100},children:[new TextRun({text:x.caption,size:Z(18),color:MUTED})]}))}
       return out};
-    if(isTbl(s,D)){const DH={...D,rowHead:TSZ.rowHS(s,D)},BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
+    if(isTbl(s,D)){const DH={...D,...TSZ.secs(s,D)},BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
         for(const {R,R2,at} of SBS.plan(M.blocks.map(b=>blkRow(b,one)),DH,SBS.on(s,D),{W:SBS.TD}).rows){if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},...(R2?sbTab(at,SBS.TD):{}),children:[...rowRuns(R,DH),...(R2?[tabRun(),...rowRuns(R2,DH)]:[])]}));right.push(...R.rest.flatMap(pw))}
@@ -214,11 +214,11 @@ async function exportWord(insp){insp=prnInsp(insp);
     for(const it of s.items){const kp=keepPh(it,D),iph=kp?(it.photos||[]):[];if(!kp)secG.push(...(it.photos||[]));
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
-      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH,rowHead:TSZ.rowHS(s,D)},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
+      const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH,...TSZ.secs(s,D)},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
       const B={
         head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...(SB.hd?sbTab(SB.hd.at):{}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?TSZ.rowW(DH,x.label,TextRun,Z,INK):[]),...(x.val?[new TextRun({text:x.val+x.sep.trimEnd()+(x.cm&&x.sep?' ':''),...TSZ.w(TSZ.of(D,'opt'))})]:[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2,DH)]:[])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?TSZ.rowW(DH,x.label,TextRun,Z,INK):[]),...(x.val?TSZ.optW(DH,x.val,x.sep.trimEnd()+(x.cm&&x.sep?' ':''),TextRun,Z,INK):[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2,DH)]:[])]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
         mat:()=>SB.rows.flatMap(({R,R2,at})=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,...(R2?sbTab(at):{}),children:[...rowRuns(R,DH),...(R2?[tabRun(),...rowRuns(R2,DH)]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),

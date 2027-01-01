@@ -23,9 +23,10 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   const SET={sec:20,item:16,row:14,opt:9,cmt:10,'l:safety':18,ref:8};for(const [k,v] of Object.entries(SET)){await p.locator(`[data-tsz="${k}"]`).selectOption(String(v));await p.waitForTimeout(150)}
   ok(await p.evaluate(()=>{const b=document.querySelector('#dzprev .paper:last-child .rband');return Math.abs(parseFloat(getComputedStyle(b).fontSize)-20*1.18)<.1}),N+'the preview follows');
   /* Font and color of sections, items and rows, beside their size */
-  ok((await p.locator('#dz-sizes [data-a="hsedit"]').count())===3,N+'section, item and row have a style button');
+  ok((await p.locator('#dz-sizes [data-a="hsedit"]').count())===4,N+'section, item, row and row options have a style button');
   const style=async(loc,col,font)=>{await loc.click();const d=p.locator('.overlay .dialog');await d.locator(`[data-col="${col}"]`).click();await d.locator(`[data-font="${font}"]`).click();await d.locator('button.primary').click();await p.waitForTimeout(250)};
-  await style(p.locator('#dz-sizes [data-k="rowHead"]'),'blue','Georgia');await style(p.locator('#dz-sizes [data-k="itemHead"]'),'green','Arial');
+  await style(p.locator('#dz-sizes [data-k="rowHead"]'),'blue','Georgia');await style(p.locator('#dz-sizes [data-k="itemHead"]'),'green','Arial');await style(p.locator('#dz-sizes [data-k="optHead"]'),'purple','Verdana');
+  ok(await p.evaluate(()=>{const c=getComputedStyle([...document.querySelectorAll('#dzprev .ropt')].find(x=>/^Three-prong/.test(x.textContent)));return c.color==='rgb(106, 63, 160)'&&/Verdana/.test(c.fontFamily)&&c.fontWeight==='400'&&Math.abs(parseFloat(c.fontSize)-9*1.18)<.1}),N+'row options too, and they stay plain until Bold is picked');
   ok(await p.evaluate(()=>{const r=[...document.querySelectorAll('#dzprev .rrow')].find(x=>x.textContent==='Outlets:'),c=getComputedStyle(r);return c.color==='rgb(31, 95, 168)'&&/Georgia/.test(c.fontFamily)&&Math.abs(parseFloat(c.fontSize)-14*1.18)<.1}),N+'the row name has its font, color and size in the preview');
   ok((await p.locator('[data-tsz="row"]').inputValue())==='14',N+'a new color leaves the size alone');
   await p.shot('1-sizes','#dz-sizes');if(SHOTS)await p.shot('2-preview','#dzprev .paper:last-child');
@@ -38,6 +39,9 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   ok(await rows()==='rgb(31, 95, 168)|rgb(31, 95, 168)',N+'the report prints rows in their color, also in a table',await rows());
   await p.locator('[data-a="shsedit"][data-k="rhs"]').nth(1).click();await p.locator('.overlay [data-col="red"]').click();await p.locator('.overlay button.primary').click();await p.waitForTimeout(250);await T(`DB.put('templates',S.tpl)`);
   ok(await rows()==='rgb(31, 95, 168)|rgb(192, 0, 0)',N+'a section can have its own row style',await rows());
+  const opts=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.innerHTML=r.html;document.body.append(d);const o=['s0','s1'].map(k=>getComputedStyle([...d.querySelectorAll('[data-sid="'+k+'"] .ropt')].find(x=>/^Three/.test(x.textContent))).color);d.remove();return o.join('|')})()`);
+  await p.locator('[data-a="shsedit"][data-k="ohs"]').nth(1).click();await p.locator('.overlay [data-col="red"]').click();await p.locator('.overlay button.primary').click();await p.waitForTimeout(250);await T(`DB.put('templates',S.tpl)`);
+  ok(await opts()==='rgb(106, 63, 160)|rgb(192, 0, 0)',N+'row options print in their color, and a section can have its own',await opts());
   /* One line, then one word, in the always-in-report box */
   await edit();const box=p.locator('[data-rteed="sr:0:0"]'),sel=p.locator('[data-rtesize="sr:0:0"]');await box.scrollIntoViewIfNeeded();
   const caret=(l,from,to)=>p.evaluate(([l,from,to])=>{const ed=document.querySelector('[data-rteed="sr:0:0"]'),w=document.createTreeWalker(ed.children[l],4);w.nextNode();ed.focus();getSelection().setBaseAndExtent(w.currentNode,from,w.currentNode,to)},[l,from,to]);
@@ -62,7 +66,8 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
     fs.writeFileSync(`${OUT}/report.docx`,Buffer.from(w,'base64'));const x=execFileSync('unzip',['-p',`${OUT}/report.docx`,'word/document.xml'],{maxBuffer:1e9}).toString();
     const sz=t=>(x.match(/<w:r>(?:(?!<\/w:r>).)*<\/w:r>/gs)||[]).filter(r=>r.includes('>'+t)||r.includes('>  '+t)).map(r=>+(r.match(/<w:sz w:val="(\d+)"/)||[])[1]/2||11);
     /* the section's name also stands in the summary's list */
-    {const r=(x.match(/<w:r>(?:(?!<\/w:r>).)*>Outlets:<\/w:t><\/w:r>/gs)||[]);ok(r.length===2&&r.every(q=>/w:ascii="Georgia"/.test(q))&&/1F5FA8/.test(r[0])&&/C00000/.test(r[1]),N+'Word: rows with their font and color',r.join('\n'))}
+    {const r=(x.match(/<w:r>(?:(?!<\/w:r>).)*>Outlets:<\/w:t><\/w:r>/gs)||[]);ok(r.length===2&&r.every(q=>/w:ascii="Georgia"/.test(q))&&/1F5FA8/.test(r[0])&&/C00000/.test(r[1]),N+'Word: rows with their font and color',r.join('\n'));
+     const o=(x.match(/<w:r>(?:(?!<\/w:r>).)*>Three-prong[^<]*<\/w:t><\/w:r>/gs)||[]);ok(o.length===2&&o.every(q=>/w:ascii="Verdana"/.test(q)&&!/<w:b\/>/.test(q))&&/6A3FA0/.test(o[0])&&/C00000/.test(o[1]),N+'Word: row options with their font and color',o.join('\n'))}
     for(const [t,v] of Object.entries({...W,'Second line':20,Third:12}))ok(sz(t).length&&(t==='Kitchen'?sz(t).includes(v):sz(t).every(q=>q===v)),N+`Word: "${t}" is ${v} pt`,JSON.stringify(sz(t)))}
   await p.context().close()}
 await done();
