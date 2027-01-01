@@ -48,7 +48,8 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   /* bg=true: saved by the app on its own (calendar sync, a signed agreement coming in), so it is not an undo step (LHIST) */
-  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
+  /* hold=true: a change to a locked month waits for the owner instead of stopping with a message (LK, 08e-month-lock.js); bg saves always do */
+  async put(s,v,keep,bg,hold){if(!keep&&await LK.put(s,v,bg||hold))return v;const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
   async put0(s,v,keep,bg){this.w=Date.now();const by0=bg&&s==='templates'?byKeep(v):null;if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=by0||byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
@@ -57,7 +58,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     try{const was=await WIN.before(s,v.id),r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();WIN.after(s,v.id,was);return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
-  async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
+  async del(s,id,keep,bin){if(!keep)await LK.del(s,id);this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     /* bin===false: the later dates of a repeating appointment, laid out again */
     if((!keep||bin==='me'||(s==='jobs'&&bin===false))&&LHIST.tracks(s,id))try{const r=await this.get(s,id);if(r)LHIST.gone(s,id,r)}catch(e){console.warn('undo step',e)}
@@ -241,7 +242,7 @@ const ERRLOG={K:'errlog',MAX:200,
     localSet(this.K,JSON.stringify(L.slice(-this.MAX)))}catch(e){}},
   text(){return `Field Inspector error log · version ${(()=>{try{return APP_BUILD.v}catch(e){return ''}})()} · ${navigator.userAgent}\n\n`+this.get().slice().reverse().map(e=>`${new Date(e.t).toLocaleString()} [${e.k}${e.w?' · '+e.w:''}${e.v?' · v'+e.v:''}]${e.n>1?' ×'+e.n:''}\n${e.m}`).join('\n\n')}};
 {const w=console.warn.bind(console),er=console.error.bind(console);console.warn=(...a)=>{ERRLOG.add('warning',a);w(...a)};console.error=(...a)=>{ERRLOG.add('error',a);er(...a)}}
-if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
+if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.lock||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
   addEventListener('error',ev=>{if(ev.error)ERRLOG.add('error',[ev.error]);if(!ev.error||Date.now()-lastErrToast<10000)return;console.warn('error',ev.error);lastErrToast=Date.now();toast(errPlain(ev.error))})}
 /* 10. Loading spinner: shows only when something takes longer than a quarter second */
 const BUSY={n:0,t:null,
@@ -716,6 +717,7 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses','bank']),ol
     if(m.esignX||t.esignX){const by=x=>new Map((x.esignX||[]).map(y=>[y.token,y])),B=by(b),M=by(m),T=by(t),L=[];
       for(const k of new Set([...T.keys(),...M.keys()])){const x=M.get(k),y=T.get(k);if(x&&y)L.push(meq(x,y)||meq(B.get(k),y)?x:meq(B.get(k),x)?y:x.agree?x:y.agree?y:later?x:y);else if(!B.has(k)||!meq(B.get(k),x||y))L.push(x||y)}
       if(L.length)out.esignX=L;else delete out.esignX}
+    if(out.kind==='lock'||out.kind==='held')return LK.mergeRec(b,m,t,out);
     if(m.calDirty||t.calDirty)out.calDirty=true;
     if(out.kind==='quote')out.total=jobTotal(out);
     /* a statement line's answer (what it matches, or the reason) is one thing: never half of each device's */
@@ -739,15 +741,16 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses','bank']),ol
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
   /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */
-  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const ru=rec._u||1;
-      if(!cur){if(had)return undefined;ch=true;return rec}const cu=cur._u||0;
+  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const out=this.pick(s,rec,had,cur,()=>{ch=true}),x=LK.pull(s,cur,rec,out);if(x!==out)ch=true;return x}).then(async r=>{await LK.flush();return {r,ch}})},
+  pick(s,rec,had,cur,hit){const ru=rec._u||1;
+      if(!cur){if(had)return undefined;hit();return rec}const cu=cur._u||0;
       if(cu===ru||(cur._h||[]).includes(ru))return cur;
-      const take=()=>{ch=true;this.keepOld(s,cur);return rec};
+      const take=()=>{hit();this.keepOld(s,cur);return rec};
       if((rec._h||[]).includes(cu))return take();
       if(!cur._b)return cu>=ru?cur:take();
       if(cur._b._u===ru)return cur;
       const m=this.merge(cur._b,cur,rec,cu>ru);if(meq(this.core(rec),m))return take();
-      ch=true;this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}}).then(r=>({r,ch}))},
+      hit();this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}},
   /* after a bundle went up: remember which version of each record was sent */
   async sent(s,L){for(const x of L)if(x._b)await this.tx(s,x.id,cur=>{if(!cur||!cur._b)return cur;if(cur._u===x._u)return {...cur,_s:cur._u};
       return cur._s===x._u?cur:{...cur,_b:this.strip(x),_h:[...(cur._h||[]),x._u].slice(-20),_s:undefined}})}

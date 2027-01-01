@@ -451,7 +451,7 @@ const WORKKEEP=['kind','insp','insps','noDrive','start','dur','what','place','ad
 function workDates(r){if(!r.rep)return [];const s=parseYmd(r.date),y=n=>ymd(new Date(s.getFullYear()+n,s.getMonth(),s.getDate())),end=!r.repUntil?y(1):r.repUntil>y(2)?y(2):r.repUntil;return end>r.date?offStarts({...r,repUntil:end}).filter(d=>d>r.date):[]}
 const workCopies=r=>workDates(r).map(date=>({...workCopy({},r,WORKKEEP),id:r.series+'-'+date,date,createdAt:Date.now(),updatedAt:Date.now(),calDirty:true}));
 /* Later dates are removed together (bin 'me' = with Undo and Recently deleted, false = replaced by new ones): one line in the change log (from the caller), and calendar events come off at the next sync */
-async function workDrop(list,bin){const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
+async function workDrop(list,bin){for(const x of list)await LK.del('jobs',x.id);const evs=[];for(const x of list){await OS.tomb('jobs',x.id);await DB.del('jobs',x.id,true,bin);evs.push(x.ev,...Object.values(x.evx||{}))}
   const E=evs.filter(Boolean);if(E.length){const t=JSON.parse(localGet('oevdel')||'[]');t.push(...E);localSet('oevdel',JSON.stringify(t))}}
 /* Only this one, or this and the later ones? */
 const workScope=(msg,one,later,danger)=>pick('Repeating appointment',msg,[['one',one,danger?'danger':'primary'],['later',later,danger?'danger':'']]);

@@ -27,7 +27,7 @@ const CALI={
       Object.assign(j,{id:'job-i-'+i.id,date:I.date||today(),start:this.start(I),address:I.address||'',city:CSZ.norm(I.city),yearBuilt:/^\d{4}$/.test(String(I.yearBuilt||'').trim())?String(I.yearBuilt).trim():'',sqft:String(I.sqft||'').replace(/\D/g,''),
         client:{name:I.client||'',phone:I.phone||'',email:I.email||''},services:s?[s]:[],inspectionId:i.id,walk:i.id,calDirty:true,updatedAt:Date.now()});
       if(who.length)j.insp=who[0];if(who.length>1)j.insps=who;if(i.kind==='reinsp')j.dur=90;if(autoCfg().on)j.noAuto=true;
-      await this.join(i,j);await upsertContact('clients','clientId',j.client,j);await giveInvNo(j);await putO('jobs',j);await syncPickup(j)}
+      await this.join(i,j);await upsertContact('clients','clientId',j.client,j);await giveInvNo(j);await putO('jobs',j,false,true);if(await DB.get('jobs',j.id))await syncPickup(j);else{/* dated in a locked month (LK): the inspection starts, its booking waits for the owner */i.jobId='';await this.save(i);j.waits=true}}
     else{const set={client:cNames(j),phone:pPhones(jClients(j)),email:(j.client||{}).email,time:t12(j.start),yearBuilt:j.yearBuilt,sqft:j.sqft};for(const k in set)if(set[k]&&!String(I[k]||'').trim())I[k]=String(set[k]);
       if(!j.inspectionId)j.inspectionId=i.id;else if(j.inspectionId!==i.id&&!(j.moreInsp||[]).includes(i.id))j.moreInsp=[...(j.moreInsp||[]),i.id];await this.join(i,j);await putO('jobs',j);await linkAgree(j)}
     OS.soon(800);
@@ -36,7 +36,7 @@ const CALI={
   async join(i,j){i.jobId=j.id;if(!i.agreement)i.agreement={fee:agJobFee(j)||undefined};await this.save(i)},
   async save(i){i.updatedAt=Date.now();await DB.put('inspections',i)},
   /* saves the inspection, with its booking unless jid is null. A problem with the booking must never stop the inspection. */
-  async put(i,jid){if(!this.on()||jid==null)return this.save(i);try{const j=await this.add(i,jid);toast(`${jid?'Joined to the booking':'On the calendar'}: ${shortDay(j.date)} at ${t12(j.start)}`)}catch(e){console.warn('calendar',e);delete i.jobId;await this.save(i);toast('The inspection started, but it is not on the calendar. Tap "Not on the calendar" to try again.')}},
+  async put(i,jid){if(!this.on()||jid==null)return this.save(i);try{const j=await this.add(i,jid);if(!j.waits)toast(`${jid?'Joined to the booking':'On the calendar'}: ${shortDay(j.date)} at ${t12(j.start)}`)}catch(e){console.warn('calendar',e);delete i.jobId;await this.save(i);toast('The inspection started, but it is not on the calendar. Tap "Not on the calendar" to try again.')}},
   box(){return this.on()?'<div class="card calibox"><label class="abck"><input type="checkbox" id="n_cal" checked><span><b>Put it on the calendar</b><span class="muted" style="display:block">At the date and start time above. With no start time, it uses the time now.</span></span></label></div>':''},
   /* on the inspection screen: not on the calendar yet, or put there by itself and not looked at yet */
   async row(i){if(!this.on()||i.test||i.example||i.conflictOf||i.archived||hoOut(i))return '';const L=await DB.view('jobs'),j=i.jobId?L.find(x=>x.id===i.jobId):L.find(x=>x.inspectionId===i.id||(x.moreInsp||[]).includes(i.id));
@@ -48,7 +48,7 @@ const CALI={
     if(d)j.date=I.date;if(t)j.start=t;j.calDirty=true;j.updatedAt=Date.now();await putO('jobs',j);await syncPickup(j);toast(`Calendar changed to ${shortDay(j.date)} at ${t12(j.start)}`)},
   /* the inspection is deleted: a booking nobody has touched comes off the calendar with it. It has an invoice number, so it is voided, never deleted (as in o-jdel). */
   async mine(i){const j=i.jobId&&await DB.get('jobs',i.jobId);return j&&j.walk===i.id&&j.status!=='cancelled'&&!jobPaid(j)?j:null},
-  async gone(j){j.void={at:Date.now(),by:WHO()};j.status='cancelled';delete j.walk;ESQC.add(esOpenToks(j,true),'cancelled');j.calDirty=true;await putO('jobs',j);await syncPickup(j);OS.soon(800)}
+  async gone(j){j.void={at:Date.now(),by:WHO()};j.status='cancelled';delete j.walk;ESQC.add(esOpenToks(j,true),'cancelled');j.calDirty=true;await putO('jobs',j,false,true);await syncPickup(j);OS.soon(800)}
 };
 $app.addEventListener('click',async e=>{const b=e.target.closest('[data-cali]'),i=S.insp;if(!b||!i||CALI.busy)return;
   if(b.dataset.cali==='open'){const j=await DB.get('jobs',b.dataset.id);if(!j)return;await saveInsp();S.job=JSON.parse(JSON.stringify(j));S.jobNew=false;S.jobDirty=false;await go('job');return}

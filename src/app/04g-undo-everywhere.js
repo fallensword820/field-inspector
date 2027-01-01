@@ -117,7 +117,8 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
     else if(id==='report'){for(const k of Object.keys(REP))if(!(k in r)){if(k in REP0)REP[k]=JSON.parse(JSON.stringify(REP0[k]));else delete REP[k]}Object.assign(REP,r);S.logoURL=REP.logo?await photoURL(REP.logo):''}
     else if(id==='fieldopts')FOPTS=r.map||{};else if(id==='palette')palLoad(r,true);else if(id==='cmtlib'&&S.lib)S.lib=r},
   /* All records of one step. True when something was put back. */
-  async apply(st,back){const m=this.main(st),L=back?[...st.e].reverse():[...st.e];let did=await this.one(m,back),err=null;UNDO.skip=true;
+  async apply(st,back){if(await LK.sync())for(const e of st.e)if(LK.S.has(e.s)){/* a locked month: the whole step or none of it */const c=await DB.get(e.s,e.id)||null;let n;if(e.k==='mod'){if(!c)continue;n={...c};for(const [k,ba] of e.ch){const v=ba[back?0:1];if(v===undefined)delete n[k];else n[k]=JSON.parse(v)}}else n=(back?e.k==='del':e.k==='new')?(e.rec&&typeof e.rec==='object'?e.rec:((await BIN.get(e.s+'/'+e.id))||{}).rec)||null:null;const ms=c||n?LK.hit(e.s,c,n):[];if(ms.length)throw LK.err(ms)}
+    const m=this.main(st),L=back?[...st.e].reverse():[...st.e];let did=await this.one(m,back),err=null;UNDO.skip=true;
     try{for(const e of L)if(e!==m)try{if(await this.one(e,back))did=true}catch(x){err=x}}finally{UNDO.skip=false}
     if(!did&&err)throw err;return did},
   async step(back){const from=back?this.past:this.next,to=back?this.next:this.past;

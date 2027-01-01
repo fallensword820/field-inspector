@@ -310,11 +310,12 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
    ${kpi('Still owed',money(Math.round(owed.reduce((s,j)=>s+jobDue(j),0))),`${owed.length} job${owed.length===1?'':'s'}, all years`)}${kpi('Past due',money(Math.round(owed.filter(pastDue).reduce((s,j)=>s+jobDue(j),0))),`${owed.filter(pastDue).length} job${owed.filter(pastDue).length===1?'':'s'}`,owed.some(pastDue)?'neg':'')}${kpi('Income not from jobs',money(Math.round(oth.reduce((s,e)=>s+e.amt,0))),`${oth.length} item${oth.length===1?'':'s'} in ${y}`)}</div>
   <div class="card"><b>Unpaid and past due</b><div class="muted">Every job with money still owed, oldest first. A job is past due ${B.payDays?B.payDays+' days after':'the day after'} the inspection.</div>
    <table class="pltab"><tbody>${age.map(([l,f])=>{const L=owed.filter(f);return `<tr><td>${l}</td><td>${L.length}</td><td>${money(L.reduce((s,j)=>s+jobDue(j),0))}</td></tr>`}).join('')}</tbody></table>
-   <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
+   <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${LK.paid(j)?'<span class="pill warn">Payment waiting</span>':pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
   ${payC}
   ${bkIncomeCards(y,oth,edx)}
   ${await BM.card()}
+  ${await LK.card()}
   <h3 class="bkhd" style="margin:22px 4px 4px">End of year and setup</h3>
   <div class="card" style="border-left:5px solid var(--accent,#16324f)"><b>Year-end package for your accountant</b>
    <div class="muted">One .zip file with everything for ${y}: tax summary, every payment and refund, income by month and inspector, every invoice (voided ones too), unpaid invoices, expenses with their receipt photos, the mileage log, 1099 contractors${taxIn?' and sales tax':''}. The spreadsheets open in Excel and import into QuickBooks.</div>
@@ -516,7 +517,8 @@ function stReview(R,X){return new Promise(res=>{stBuild(R,X);const o=document.cr
     if(t.dataset.col!==undefined){R.map[t.dataset.col]=+t.value;if(t.dataset.col==='amt'&&+t.value>=0){R.map.out=-1;R.map.inn=-1}stBuild(R,X);draw()}});
   o.addEventListener('click',ev=>{const b=ev.target.closest('[data-x]');if(!b)return;o.remove();res(b.dataset.x==='ok'?R:null)})})}
 /* ----- Step 3: save ----- */
-async function stSave(R){const b='imp-'+uid(),now=Date.now(),who=WHO(),B=bkOf(),rules={...(B.rules||{})};let nx=0,ni=0,tx=0,ti=0;const made=new Map();
+async function stSave(R){if(!R.st&&await LK.sync()){const L=R.rows.filter(r=>r.v!=='skip'&&LK.locked(r.date));if(L.length){const ms=[...new Set(L.map(r=>r.date.slice(0,7)))].sort();if(!await ask(`${L.length} line${L.length===1?' is':'s are'} dated in a locked month (${LK.names(ms)}) and can't be added. Add the others?`,'Leave them out',false))return;for(const r of L)r.v=r.g='skip'}}
+  const b='imp-'+uid(),now=Date.now(),who=WHO(),B=bkOf(),rules={...(B.rules||{})};let nx=0,ni=0,tx=0,ti=0;const made=new Map();
   for(const r of R.rows){if(r.v!==r.g){const k=(R.t==='amazon'?'amz:':'')+stKey(r.desc);if(k&&k!=='amz:')rules[k]=r.v}
     if(r.v==='skip')continue;const nid=(r.v.startsWith('i:')?'inc-':'exp-')+uid();made.set(r.h,nid);const imp={b,h:r.h,t:R.t},vendor=R.t==='amazon'?'Amazon':r.desc.replace(/\s+/g,' ').slice(0,80),note=R.t==='amazon'?r.desc.slice(0,200):r.memo||'';
     if(r.v.startsWith('i:')){ni++;ti+=r.amt;await putO('expenses',{id:nid,kind:'inc',line:r.v.slice(2),date:r.date,amt:r2(r.amt),vendor,note,acct:R.acct,imp,by:who,createdAt:now})}
@@ -525,12 +527,13 @@ async function stSave(R){const b='imp-'+uid(),now=Date.now(),who=WHO(),B=bkOf(),
   const L=[{id:b,at:now,by:who,file:R.file,acct:R.acct,t:R.t,nx,ni,tx:r2(tx),ti:r2(ti),from:(R.rows[0]||{}).date||'',to:(R.rows[R.rows.length-1]||{}).date||''},...(B.imports||[])].slice(0,60);
   bkSave({...B,rules,imports:L});await saveOff();toast(`Added ${nx} expense${nx===1?'':'s'}${ni?` and ${ni} income`:''} from ${R.file}`);if(sid){S.stm=sid;S.stmF='need';if(S.view==='stmt')return;go('stmt')}}
 async function stImport(){if(BM.on()&&!can('analytics')){toast('Statements are matched by people who can open Bookkeeping. Ask a manager.');return false}
-  const R=await stPick();if(!R)return false;if(BM.on()&&R.t!=='amazon'&&!await BM.dates(R))return false;const X=stCtx(R,await DB.all('expenses'),await DB.all('jobs'));
+  const R=await stPick();if(!R)return false;if(BM.on()&&R.t!=='amazon'&&!await BM.dates(R))return false;if(R.st&&await LK.sync()){const ms=LK.L.map(k=>k.m).filter(m=>R.st.from<=LK.end(m)&&R.st.to>=m+'-01');if(ms.length){await LK.tell(ms);return false}}const X=stCtx(R,await DB.all('expenses'),await DB.all('jobs'));
   if(!stLines(R).length){toast('No lines with a date and an amount were found. Open "Columns" to pick them.')}
   const ok=await stReview(R,X);if(!ok)return false;await stSave(R);return true}
 async function stUndo(id){const B=bkOf(),x=(B.imports||[]).find(i=>i.id===id);if(!x)return false;
   const recs=(await DB.all('expenses')).filter(e=>e.imp&&e.imp.b===id);
   if(!await ask(`Take out the ${recs.length} line${recs.length===1?'':'s'} added from ${x.file}? They go to Recently deleted for 30 days.`,'Take out'))return false;
+  if(!await LK.may([...recs.map(e=>['expenses',e,null]),...(await DB.all('bank')).filter(s=>s.kind==='stmt'&&s.imp===id).map(s=>['bank',s,null])]))return false;
   for(const e of recs)await delO('expenses',e.id);await BM.undone(id);bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==id)});await saveOff();toast(`Took out ${recs.length} line${recs.length===1?'':'s'}`);return true}
 /* Cards on the Bookkeeping page */
 function bkIncomeCards(y,oth,ed){const B=bkOf(),imps=(B.imports||[]).slice(0,8),tot=r2(oth.reduce((s,e)=>s+e.amt,0));

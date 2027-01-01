@@ -335,8 +335,8 @@ async function restoreFlow(d,src){
   const want=(r,ex)=>!ex||c==='replace'||(c==='newer'&&stampOf(r)>stampOf(ex));
   LHIST.clear();LHIST.skip();/* a restore point was saved: that is the way back */
   await src.each(async(id,rec)=>{if(c!=='replace'&&await DB.get('photos',id))return;await DB.put('photos',rec);nph++;const u=urlCache.get(id);if(u){URL.revokeObjectURL(u);urlCache.delete(id)}});
-  for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st);if(st.id==='office'){loadOff(st);office=true}}
-  for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
+  for(const st of d.settings||[])if(st&&BK_SET.includes(st.id)&&want(st,await DB.get('settings',st.id))){await DB.put('settings',st,false,false,true);if(st.id==='office'){loadOff(st);office=true}}
+  for(const [k] of BK_KINDS)for(const r of listOf(k)){if(!recOK(k,r))continue;if(r.kind==='lock'||r.kind==='held'){/* month locks: the two histories together, never an older one over a newer one */const ex=await DB.get(k,r.id);await DB.put(k,ex?LK.mergeRec({},ex,r,{...ex}):r,false,true);continue}if(!want(r,await DB.get(k,r.id)))continue;await DB.put(k,r,false,false,true);cnt[k]=(cnt[k]||0)+1;if(OSTORES.includes(k))office=true}
   if(office)OS.soon();
   }finally{BUSY.off()}
   const said=BK_KINDS.filter(([k])=>cnt[k]).map(([k,lab])=>cnt[k]+' '+(cnt[k]===1?lab.replace(/s$/,''):lab));if(nph)said.push(nph+(nph===1?' photo':' photos'));

@@ -130,7 +130,7 @@ const BM={
   async undone(b){for(const s of (await DB.all('bank')).filter(x=>x.kind==='stmt'&&x.imp===b)){await this.dropFees(s.lines||[]);await delO('bank',s.id);if(S.stm===s.id)S.stm=''}},
   async dropFees(L){for(const l of L){const f=l.ans&&l.ans.fee;if(f&&f.exp&&await DB.get('expenses',f.exp))await delO('expenses',f.exp)}},
   /* Save answers: [[line id, ans or null]] */
-  async answer(id,L){const s=await DB.get('bank',id);if(!s)return;const M=new Map(L),gone=[];
+  async answer(id,L){const s=await DB.get('bank',id);if(!s)return;if(await LK.sync()){const ms=[...new Set((s.lines||[]).filter(l=>L.some(x=>x[0]===l.id)&&LK.locked(l.d)).map(l=>l.d.slice(0,7)))];if(ms.length){await LK.tell(ms);return}}const M=new Map(L),gone=[];
     s.lines=s.lines.map(l=>{if(!M.has(l.id))return l;const a=M.get(l.id),f=l.ans&&l.ans.fee;if(f&&f.exp&&!(a&&a.fee&&a.fee.exp===f.exp))gone.push(l);const x={...l};if(a)x.ans={...a,by:WHO(),at:Date.now()};else delete x.ans;return x});
     await this.dropFees(gone);await this.put(s)},
   /* ----- Screens ----- */
@@ -158,7 +158,7 @@ const BM={
      <div class="list">${vis.map(([l,t])=>{const g=t.ok?null:G.get(l.id);return `<div class="li bmln" data-l="${esc(l.id)}"><button class="bmopen" ${ed?'':'disabled'} data-bm="line" data-id="${esc(l.id)}"><span class="grow"><b>${esc(l.n)}</b><span class="muted"> · ${esc(fmtDate(l.d))}</span>${l.m?`<br><span class="muted">${esc(l.m)}</span>`:''}<br><span class="bmt ${t.ok?'ok':t.bad?'bad':''}">${t.ok?`&#10003; ${esc(t.text)}${t.fee?` · fee ${this.$(t.fee)}`:''}`:t.bad?esc(t.bad):g&&g.n?`${g.n} records could be this one. Tap to pick.`:g&&g.pay?'Payout: tap to pick the payments in it.':g?`Looks like: ${esc(g.t)}`:'Tap to say what this is.'}</span></span><b class="${l.a>0?'good':''}">${l.a>0?'+':'-'}${this.$(Math.abs(this.c(l.a)))}</b></button>${ed&&g&&(g.ref||g.why)?`<button class="btn small" data-bm="sug" data-id="${esc(l.id)}" aria-label="Accept: ${esc(g.t)}">&#10003; Yes</button>`:''}</div>`}).join('')||`<div class="empty">${f==='need'?'Every line is answered.':'No lines here.'}</div>`}</div>
      ${ed?'<button class="btn danger" data-bm="del">Delete this statement</button>':''}</main>`},
   /* One line: match it, give a reason, or add it to the books */
-  async line(s,id){const X=await this.ctx(),l=(s.lines||[]).find(x=>x.id===id);if(!l)return;const A=l.ans||{},a=this.c(l.a),inn=a>0,g=this.sugg(s,X).get(id)||{},mine=new Set(A.ref||[]),sel=new Set((A.ref||g.ref||[]).filter(k=>X.recs.has(k)));let why=A.why||g.why||'',q='',made='';
+  async line(s,id){const X=await this.ctx(),l=(s.lines||[]).find(x=>x.id===id);if(!l)return;if(await LK.sync()&&LK.locked(l.d))return LK.tell([l.d.slice(0,7)]);const A=l.ans||{},a=this.c(l.a),inn=a>0,g=this.sugg(s,X).get(id)||{},mine=new Set(A.ref||[]),sel=new Set((A.ref||g.ref||[]).filter(k=>X.recs.has(k)));let why=A.why||g.why||'',q='',made='';
     const o=document.createElement('div');o.className='overlay';o.style.alignItems='center';const free=[...X.recs.values()].filter(r=>mine.has(r.k)||!X.used.has(r.k));
     const list=()=>{const ql=q.trim(),L=free.filter(r=>sel.has(r.k)||(ql?hasWords(`${r.t} ${r.s} ${(Math.abs(r.a)/100).toFixed(2)} ${fmtDate(r.d)}`,ql):(inn?r.a>0||l.pay:r.a<0)&&r.d>=this.day(l.d,-60)&&r.d<=this.day(l.d,15)));
       const pm=r=>l.pay&&/square|paypal|card/i.test(r.how)?0:1,dist=r=>Math.abs(parseYmd(r.d)-parseYmd(l.d));return L.sort((x,y)=>(sel.has(y.k)-sel.has(x.k))||((y.a===a)-(x.a===a))||pm(x)-pm(y)||dist(x)-dist(y)).slice(0,60)};
@@ -205,6 +205,7 @@ const BM={
     if(a==='edit'){const X=await this.ctx(),ac=X.acct(s.acct)||{name:'Account',type:'bank'};if(await this.dlg({acct:ac,from:s.from,to:s.to,open:s.open,close:s.close,L:s.lines.map(l=>({date:l.d,amt:l.a}))},async v=>{const x=await DB.get('bank',s.id),out=x.lines.filter(l=>l.d<v.from||l.d>v.to).length;if(out){toast(`${out} line${out===1?' is':'s are'} outside those dates. The dates were not changed.`);delete v.from;delete v.to}await this.put(Object.assign(x,v))}))await rerender();return}
     if(a==='sug'||a==='sugall'){const X=await this.ctx(),G=this.sugg(s,X),L=[...G].filter(([k,g])=>(a==='sugall'||k===id)&&(g.ref||g.why)).map(([k,g])=>[k,g.ref?{ref:g.ref}:{why:g.why}]);if(L.length)await this.answer(s.id,L);return rerender()}
     if(a==='del'){const recs=(await DB.all('expenses')).filter(e=>e.imp&&e.imp.b===s.imp),n=recs.length,c=await pick('Delete this statement?',`The matches on it go too${(s.lines||[]).some(l=>l.ans&&l.ans.fee&&l.ans.fee.exp)?', and the fees added from it':''}. You can undo this.`,[['st',n?'Only the statement':'Delete it','danger'],...(n?[['all',`The statement and the ${n} item${n===1?'':'s'} added from it`,'danger']]:[]),['','Cancel','']]);if(!c)return;
+      if(!await LK.may([['bank',s,null],...(c==='all'?recs.map(e=>['expenses',e,null]):[])]))return;
       if(c==='all'){for(const e of recs)await delO('expenses',e.id);const B=bkOf();bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==s.imp)});await saveOff()}
       await this.dropFees(s.lines||[]);await delO('bank',s.id);S.stm='';back()}}
 };

@@ -29,7 +29,7 @@ const PINWAIT={get(){try{return JSON.parse(localGet('pinfail')||'{}')}catch(e){r
   fail(){const f=this.get();f.n=(f.n||0)+1;if(f.n>=5&&f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;localSet('pinfail',JSON.stringify(f))},
   ok(){localSet('pinfail','')}};
 async function pinGate(){if(!(window.crypto&&crypto.subtle))return;
-  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of);await FLOG.load()}catch(e){}
+  try{await DB.open();const of=await DB.get('settings','office');if(of)loadOff(of);await LK.load();await FLOG.load()}catch(e){}
   const per=pinMode();
   if(per){const x=pinSession();if(x){pinLoginAs(x);return}}
   else if(localGet('pinok')===PIN_HASH)return;
@@ -68,7 +68,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
-  try{const of=await DB.get('settings','office');if(of)loadOff(of)}catch(e){}
+  try{const of=await DB.get('settings','office');if(of)loadOff(of);await LK.load()}catch(e){}
   try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}
   let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
   let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
