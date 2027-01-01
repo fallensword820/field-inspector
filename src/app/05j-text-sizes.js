@@ -15,15 +15,21 @@ const TSZ={PT:[7,8,9,10,11,12,13,14,15,16,18,20,22,24,28,32],U:1.18,/* px per po
   cmt(p,D){const l=p.label?this.of(D,'l:'+p.label):0,own=szKey(p.sz);if(l)return own&&own!==(D._lsz||{})[p.label]?l*SZ[own].k:l;
     const c=this.of(D,'cmt');return c?c*SZ[own||szKey(D.cmtSz)].k:0},
   lsz:t=>Object.fromEntries(labelsOf(t).map(l=>[l.k,szKey(l.sz)])),
+  /* Row names ("Outlets:"): font, color, highlight, bold and underline like section and item headings (Jacob 2027-01-01): design.rowHead for the template,
+     section.rhs for one section (D.rh). Nothing set = bold, in the text's own color and size. The space after it stays plain. */
+  rowHS:(s,D)=>(D.rh&&D.rh[baseName(s)])||D.rowHead,
+  row(D,label){const h=D.rowHead,p=this.head(D,'row',h);return h||p?`<span class="rrow" style="${hsCSS(h||H0,'',p)}">${esc(label)}:</span> `:`<b>${esc(label)}:</b> `},
+  rowW(D,label,TextRun,Z,INK){const h=D.rowHead;return h||this.of(D,'row')?[new TextRun(hsRun(label+':',h||H0,INK,this.of(D,'row')*2||Z(22))),new TextRun({text:' '})]:[new TextRun({text:label+': ',bold:true})]},
   /* Always-in-report lines: their own size, else the one for all of them */
   runs(r,D){const b=this.of(D,'ref'),R=r.capR||plainRuns(r.caption);return b?R.map(p=>p.map(x=>x.pt?x:{...x,pt:b})):R},
   /* What a part prints at while it follows the overall size, in points */
   auto(D,k,L){const K=TEXT[D.text].pt/11,z=h=>SZ[szKey(h&&h.sz)].k;const v=k==='sec'?(D.headStyle==='bar'&&barOf(D.secHead,D)?15:16)*K*z(D.secHead):k==='item'?12*K*z(D.itemHead)
-      :k==='cmt'?11*K*SZ[szKey(D.cmtSz)].k:L?(this.of(D,'cmt')||11*K)*SZ[szKey(L.sz)||szKey(D.cmtSz)].k:11*K;return Math.round(v*2)/2},
+      :k==='row'?11*K*z(D.rowHead):k==='cmt'?11*K*SZ[szKey(D.cmtSz)].k:L?(this.of(D,'cmt')||11*K)*SZ[szKey(L.sz)||szKey(D.cmtSz)].k:11*K;return Math.round(v*2)/2},
   sel(D,k,n,ex,L){const v=this.of(D,k),P=v&&!this.PT.includes(v)?[...this.PT,v].sort((a,b)=>a-b):this.PT;
-    return `<label class="tszrow"><span class="grow"><b${L?` style="${styleCSS({...L,sz:''})}"`:''}>${esc(n)}</b>${ex?`<small class="muted">${esc(ex)}</small>`:''}</span><select data-tsz="${esc(k)}" aria-label="Text size: ${esc(n)}"><option value="">Auto (${this.auto(D,k,L)} pt)</option>${P.map(p=>`<option value="${p}"${p===v?' selected':''}>${p} pt</option>`).join('')}</select></label>`},
-  card(D,t){const own=(t.sections||[]).filter(s=>this.of(D,'sec')&&s.hs&&szKey(s.hs.sz)||this.of(D,'item')&&s.ihs&&szKey(s.ihs.sz)).map(s=>s.name);
-    return `<div id="dz-sizes" class="tszbox"><b>Size of each part</b><div class="muted">Auto follows the size picked above. A part with its own size keeps it.</div>
+    const H={sec:'secHead',item:'itemHead',row:'rowHead'}[k],h=H&&D[H]||H0,bg=k==='sec'&&!isBlankH(h)?barOf(h,D):null,id='tsz_'+k.replace(/\W/g,'_');
+    return `<div class="tszrow"><label for="${id}" class="grow"><b${L?` style="${styleCSS({...L,sz:''})}"`:''}>${esc(n)}</b>${ex?`<small class="muted">${esc(ex)}</small>`:''}</label>${H?`<button type="button" class="stylebtn" data-a="hsedit" data-k="${H}" aria-label="${esc(n)}: font, color${k==='sec'?', background':''}" title="Font, color, highlight, bold, underline${k==='sec'?', background':''}" style="${hsCSS({...h,sz:''},bg&&!isLight(bg)?'#fff':'')}${bg?`background:#${bg};`:''}">Aa${k==='sec'&&isBlankH(h)?' Blank':' Style'}</button>`:''}<select id="${id}" data-tsz="${esc(k)}" aria-label="Text size: ${esc(n)}"><option value="">Auto (${this.auto(D,k,L)} pt)</option>${P.map(p=>`<option value="${p}"${p===v?' selected':''}>${p} pt</option>`).join('')}</select></div>`},
+  card(D,t){const own=(t.sections||[]).filter(s=>this.of(D,'sec')&&s.hs&&szKey(s.hs.sz)||this.of(D,'item')&&s.ihs&&szKey(s.ihs.sz)||this.of(D,'row')&&s.rhs&&szKey(s.rhs.sz)).map(s=>s.name);
+    return `<div id="dz-sizes" class="tszbox"><b>Each part</b><div class="muted">Aa Style sets the font, color, highlight, bold and underline. Comments get theirs from their label (Edit template, Comment styles &amp; labels). Auto follows the size picked above. A part with its own size keeps it.</div>
    ${this.sel(D,'sec','Section','Roof')}${this.sel(D,'item','Item','Electric')}${this.sel(D,'row','Row','Outlets:')}${this.sel(D,'opt','Row options','Aluminum, Concrete')}${this.sel(D,'cmt','Comment','Comments without a label size, and extra notes')}
    <div class="muted">Labels (comments with that label)</div>${labelsOf(t).map(l=>this.sel(D,'l:'+l.k,l.name,'',l)).join('')}
    <div class="muted">Comments that are always in the report</div>${this.sel(D,'ref','Always in report','To give one line its own size, tap the line in Edit template and pick Size')}
@@ -56,7 +62,7 @@ $app.addEventListener('change',async e=>{const d=e.target.dataset;
   if(d.rtesize!==undefined){e.stopPropagation();const ed=document.querySelector(`[data-rteed="${CSS.escape(d.rtesize)}"]`);if(ed)TSZ.apply(ed,+e.target.value||0);return}
   if(d.tsz===undefined)return;const D=designFrom(S.tpl),k=d.tsz,v=+e.target.value||0;D.tsz={...(D.tsz||{})};if(v)D.tsz[k]=v;else delete D.tsz[k];if(!Object.keys(D.tsz).length)delete D.tsz;
   /* Small / Large picked earlier for all headings or plain comments gives way: what is picked last is what prints */
-  if(v&&k==='sec')D.secHead={...D.secHead,sz:''};if(v&&k==='item')D.itemHead={...D.itemHead,sz:''};if(v&&k==='cmt')D.cmtSz='';
+  if(v&&k==='sec')D.secHead={...D.secHead,sz:''};if(v&&k==='item')D.itemHead={...D.itemHead,sz:''};if(v&&k==='row'&&D.rowHead)D.rowHead={...D.rowHead,sz:''};if(v&&k==='cmt')D.cmtSz='';
   S.tpl.design=D;await rerender()});
 /* ...and the other way round: a new Small / Large in an Aa box takes the place of the points */
 const tszDrop=(D,k,was,now)=>{if(D.tsz&&D.tsz[k]&&szKey(was)!==szKey(now)){D.tsz={...D.tsz};delete D.tsz[k]}};
