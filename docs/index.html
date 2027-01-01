@@ -280,7 +280,10 @@ div.ctext{padding:1px 3px;border-radius:3px;margin-bottom:3px}
 .shtag{display:inline-block;min-width:22px;padding:0 6px;border-radius:6px;background:var(--accent);color:var(--surface);font-weight:700;text-align:center}.shhl{width:auto!important;min-width:32px;max-width:84px;padding:0 6px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px!important;font-weight:700;color:var(--accent);border-color:var(--accent)!important}/* phones: the letter goes in the comments button, so the item's name keeps its room */
 .shpl{display:block;max-width:48px;min-width:18px;margin:0 auto;padding:0 4px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini:has(>.shpl){line-height:1.15}@media (min-width:700px){.shpl{display:none}}@media (max-width:699px){.shhl{display:none}}
 .shchips{display:flex;flex-wrap:wrap;gap:6px}.shhid{min-height:36px}.shnow{padding:4px 0}
-.snac{min-height:36px}.snah{font-size:13px;margin:4px 0 2px}
+.snac{min-height:36px}.snan{font-weight:500;white-space:nowrap}.fadedlg .mvck{min-height:44px;align-items:center}
+/* starts faded (11j): the item's line in Edit template, a row in an inspection */
+.sofft{flex:none;font-size:12px;font-weight:600;padding:3px 7px;border-radius:999px;background:var(--ink-2);color:var(--surface);white-space:nowrap}.tisoff>.tplitem>input{opacity:.6}@media (max-width:699px){.sofft{display:none}}/* the name needs the room; its small part name says it there */
+.rwoff .qchips>*{opacity:.45}.rwoff .qchips>.muted{opacity:.8}.snah{font-size:13px;margin:4px 0 2px}
 .shchip{width:auto!important;padding:0 8px!important;font-size:12.5px!important;border-color:var(--accent)!important}.shrchip{align-self:flex-start;min-height:36px}.shchip.own{border-style:dashed!important;border-color:var(--line)!important;color:var(--ink-2)}.shhint{font-size:13px;color:var(--ink-2)}.shrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.shsec select{margin:0 0 6px 36px;width:calc(100% - 40px)}.shhd{font-weight:700;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.shline{display:none;width:auto!important;padding:0 8px!important;font-size:12px!important;white-space:nowrap}.shline.on{border-color:var(--accent)!important;font-weight:700}@media (min-width:700px){.shline{display:inline-block}.shic{display:none}}
 .rcpb{min-height:36px;display:inline-flex;align-items:center;gap:4px}.rcpdlg [data-go]{white-space:nowrap}.rcph{border-top:0;margin-top:0;padding-top:0}.mvck.off{opacity:.6;cursor:default}.rcpdlg .mvck{min-height:44px;align-items:center}.rcpdlg .rcpl{flex:none;overflow:visible}
 .shmode{border-top:1px solid var(--line);padding-top:8px}.shmode:first-child{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px;margin-bottom:4px}.shinfo{display:block!important;font-size:13px;overflow:visible!important}
@@ -1523,7 +1526,8 @@ function optSync(it,was){if(S.insp&&S.insp.kind==='reinsp')return;const now=optS
     return W.find(c=>c.def&&was.has(c.mg)&&!now.has(c.mg)&&(!p.mg||p.mg===c.mg))};
   it.picked=(it.picked||[]).flatMap(p=>{if(p.ed)return [p];const o=offDef(p);if(!o&&(!p.auto||slotAll(p.mg)||!rows.has(ro(p.mg))||now.has(p.mg)))return [p];
     const q=o?{...p,mg:o.mg}:p,c=D.find(c=>same(q,c));return c?[{...p,mg:c.mg}]:[]});
-  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it),it))}
+  for(const c of D)if(!was.has(c.mg)&&!rowBusy(it,ro(c.mg))&&!naOn(it,ro(c.mg))&&!it.picked.some(p=>same(p,c)))it.picked.push(autoPk(c,secOfItem(it),it));
+  roSync(it,new Set([...was].map(ro)),rows)}
 /* Fill-ins (Jacob 2026-12-14): a comment can hold tap-pick choices like [bricks|stones|tiles] and {room} (the room's name).
    Tapping one asks for each choice (one tap per blank) and fills {room} from the section, so one comment replaces a group of look-alikes. */
 const FILL_RE=/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g;
@@ -1565,10 +1569,10 @@ function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promis
     const b=e.target.closest('[data-g]');if(!b)return;pick[+b.dataset.g]=groups[+b.dataset.g][+b.dataset.w];
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
-const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},L=slotDefs(x,k=>slotAll(k)||mgOn(x,k));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
+const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},ro=new Set([...(ti.msro&&!x.mat.length?['m']:[]),...(ti.mrows||[]).filter(r=>r.sro).map(r=>r.id)])/* rows that start faded (11j) */,L=slotDefs(x,k=>(slotAll(k)||mgOn(x,k))&&!(k&&ro.has(k.split('|')[0])));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
 const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,...(ti.from?{from:ti.from,base:ti.base}:{}),rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),...(ti.hid?{hid:ti.hid}:{}),...(ti.mhid?{mhid:ti.mhid}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
-const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(newItem),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
+const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(ti=>{const n=newItem(ti);if(ti.soff&&!ti.npma)n.off=1/* starts faded (11j) */;return n}),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)fillPicks(it,ns);return ns};
 /* Material / type options per item name (both templates). Items without a list can get one in Edit templates. */
 const MATS={
@@ -1645,7 +1649,7 @@ const matsOf=it=>it.mats||MATS[itemBase(it)]||MATS[it.name]||[];
 /* Extra material/type rows per item (Jacob 2026-12-11, e.g. Main Panel: Amperage, Main wire, Branch wire). Template item: mrows [{id,name,opts}].
    Inspection item: msel {rowId:[values]}. Comments can sit under one material option: c.mg = 'm|Value' (main row) or rowId+'|Value'. */
 const mrowsOf=it=>it.mrows||[];
-const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.sna?{sna:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
+const cpRows=r=>r?r.map(x=>({id:x.id,...(x.rk?{rk:x.rk}:{}),...(x.own?{own:1}:{}),...(x.hid?{hid:x.hid}:{}),...(x.opt?{opt:1}:{}),...(x.sna?{sna:1}:{}),...(x.sro?{sro:1}:{}),...(x.of?{of:x.of}:{}),name:x.name,opts:[...(x.opts||[])]})):undefined;
 /* Jacob 2026-12-15: a blank first-row name stays blank (no "Material / type" label on screen or in the report). matLbl is only for Edit template wording. */
 const matName=it=>(it.matName||'').trim();
 const matLbl=it=>matName(it)||'Type';
@@ -2981,7 +2985,7 @@ const optAll=(it,ts)=>!!tplItem(it,ts).opt;
 /* The template's copy of one row of an item (not the first row); a duplicate goes by the row it was made from (11d) */
 const tplRow=(it,rid,ti)=>{const own=mrowsOf(it).find(r=>r.id===rid);if(own&&own.of)rid=own.of;
   const L=ti.mrows||[],nm=((mrowsOf(it).find(r=>r.id===rid)||{}).name||'').replace(/\s+\d+$/,'');return L.find(r=>r.id===rid)||(nm&&L.find(r=>r.name===nm))||null};
-const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)return true;
+const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt||roOn(it,rid,ti))return true;
   const own=mrowsOf(it).find(r=>r.id===rid);if((own&&own.of||rid)==='m')return !!ti.mopt;if(!rid)return !!ti.copt;
   return !!(tplRow(it,rid,ti)||{}).opt};
 /* What still has a yellow ? on an item that has something filled in (Jacob 2026-12-27: Kitchen said 8/8 done with no flooring type picked). Same rules as the
@@ -2989,7 +2993,7 @@ const optRow=(it,rid,ti)=>{ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(ti.opt)r
    Items rated with the old S/M/D buttons count as answered. */
 function itMiss(it,s,ts){const ti=tplItem(it,ts);if(it.rating||ti.opt)return [];const out=[],C=(it.comments||[]).map(cm),hide=ti.matHide!=null?ti.matHide:PHN.src(it,ts).matHide;
   if(ts.locShow&&!(it.loc||[]).length&&(it.locs||s.locs||LOC0).length)out.push('location');
-  if(!ti.mopt&&matsOf(it).length&&!(it.mat||[]).length&&hide!==2)out.push(matName(it)||'type');
+  if(!optRow(it,'m',ti)&&matsOf(it).length&&!(it.mat||[]).length&&hide!==2)out.push(matName(it)||'type');
   for(const r of mrowsOf(it))if((r.opts||[]).length&&!((it.msel||{})[r.id]||[]).length&&!optRow(it,r.id,ti))out.push(r.name||'type');
   if(C.length){const K=new Set(mgKeys(it)),by=new Map();for(const c of C){const r=c.mg&&K.has(c.mg)?c.mg.split('|')[0]:'';if(!by.has(r))by.set(r,[]);by.get(r).push(c)}
     const pk=(it.picked||[]).length,one=by.size===1&&by.has('');
@@ -3013,7 +3017,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1658","t":1798773663576};
+const APP_BUILD={"v":"1.1663","t":1798776952167};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3348,16 +3352,16 @@ function cgParts(it,pkP){const all=orderComments(it),keys=mgKeys(it),chip=cmtChi
   const G=all.filter(([c])=>!cgRowOf(it,c));if(G.length)blocks.push({id:'',L:G,body:G.map(chip).join(''),label:'Other comments'});
   const lastIx=blocks.map(b=>!!b.L).lastIndexOf(true);
   blocks.forEach((b,bi)=>{const h=b.L?box(b.id?it.id+'~'+b.id:it.id,b.id,b.label,b.L,b.body):'';
-    if(b.id==='m')out.m=h;else if(b.id){const x=pkP.after(((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h,b.id);if(x)out.rows+=rwBox(it,bi,x)}else out.gen=h});
+    if(b.id==='m')out.m=h;else if(b.id){const x=pkP.after(((b.R.r.opts||[]).length?mrowLine(it,b.R.r):'')+h,b.id);if(x)out.rows+=rwBox(it,bi,x,true,b.id)}else out.gen=h});
   /* comments under no row; at the bottom of the item when that is where they all go */
   if(pkP.mode!=='bottom')out.gen=pkP.after(out.gen);
   return out}
-function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r)):'').join('')}
+function mrowChips(it){return mrowsOf(it).map((r,ri)=>(r.opts||[]).length?rwBox(it,ri+1,mrowLine(it,r),true,r.id):'').join('')}
 /* One row of an item (its options and its Comments button) in a box that only shows when Row colors is on. ri 0 = the first row, as in Edit template. */
-function rwBox(it,ri,html,used=true){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
-function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
+function rwBox(it,ri,html,used=true,rid='m'){const L=((S.insp||{}).sections||[]).map(s=>s.items.indexOf(it)),si=L.findIndex(x=>x>=0);return `<div class="rwg${used?' rwon':''}${used&&roOn(it,rid)?' rwoff':''}" style="--rc:${rwCol(Math.max(si,0),Math.max(L[si]||0,0),ri)}">${html}</div>`}
+function mrowLine(it,r){{const sel=(it.msel||{})[r.id]||[];return `<div class="qchips"><span class="muted" style="align-self:center;font-weight:600">${qMark(!sel.length&&!optRow(it,r.id),r.name)}${roOn(it,r.id)?'<span class="natag">N/A</span> ':''}${esc(r.name||'Type')}:</span>${(r.opts||[]).map(o=>`<button type="button" class="qchip${sel.includes(o)?' on':''}" data-a="msel" data-item="${it.id}" data-r="${r.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="qchip add" data-a="mseladd" data-item="${it.id}" data-r="${r.id}" aria-label="Add an option to ${esc(r.name||'this row')}">+</button>${rowBtnOpt(it,r.id)}</div>`}}
 function matChips(it){const list=matsOf(it),sel=it.mat||[],edit=S.matEdit===it.id;
-  const q=qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
+  const q=!edit&&list.length&&roOn(it,'m')?'<span class="natag">N/A</span> ':qMark(!edit&&list.length&&!sel.length&&!optRow(it,'m'),matName(it));
   return (matName(it)?`<span class="muted" style="align-self:center;font-weight:600">${q}${esc(matName(it))}:</span>`:q?`<span style="align-self:center">${q}</span>`:'')+list.map(o=>`<button type="button" class="qchip${!edit&&sel.includes(o)?' on':''}" data-a="${edit?'matdel':'mat'}" data-item="${it.id}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    `<button type="button" class="qchip add" data-a="matadd" data-item="${it.id}" aria-label="Add a material option">+</button>${list.length?`<button type="button" class="qchip add" data-a="matedit" data-item="${it.id}">${edit?'Done':'Edit'}</button>`:''}${edit?'':rowBtnOpt(it,'m')}`}
 /* Update an item's material options here, in the inspection's template copy, and in the saved template */
@@ -4036,7 +4040,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
     const I=[...st.ch.keys()].filter(k=>k[0]==='i'),m=this.main(st),here=m&&loc(m.slice(2)),only=I.length&&I.length===st.ch.size&&I.every(k=>!st.ch.get(k).includes(undefined));
     let ci=-1;if(here){const v=st.ch.get(m),now=JSON.stringify(T[+here.split(':')[0]].items[+here.split(':')[1]]),A=v.map(x=>x===undefined?null:JSON.parse(x)),cur=v[0]===now?A[0]:A[1],oth=v[0]===now?A[1]:A[0];
       if(cur&&oth){const L=(oth.comments||[]).map(x=>JSON.stringify(x));ci=(cur.comments||[]).findIndex(c=>{const k=L.indexOf(JSON.stringify(c));if(k<0)return true;L.splice(k,1)});
-        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.matHide,x.opt,x.mopt,x.copt,x.msna,x.csna,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
+        const f=x=>JSON.stringify([x.comments,x.mats,x.mrows,x.matName,x.locs,x.fold,x.matHide,x.opt,x.mopt,x.copt,x.msna,x.csna,x.soff,x.msro,x.pcfg]);if(f(cur)!==f(oth))S.openCmt=here;else S.openCmt=was?loc(was):null}else S.openCmt=was?loc(was):null}
     else S.openCmt=was?loc(was):null;
     S.openAt=null;if(only&&I.length<=12)await tiPatch(...new Set([...I.map(k=>loc(k.slice(2))),was&&loc(was),S.openCmt].filter(Boolean)));else await rerender();shCounts();
     const sid=m?m.slice(2).split('/')[0]:([...st.ch.keys()].find(k=>k[0]==='s'&&T.some(s=>'s:'+s.id===k))||'').slice(2),box=sid&&tplSecEl(sid);if(!box)return;
@@ -5190,12 +5194,12 @@ function optHTML(si,ii,it){const P=optParts(it),k=si+':'+ii,chip=(id,l)=>{const 
 /* Faded names of the parts, inside the boxes (Jacob 2026-12-28), so he and Claude call them the same thing. The words are the agreed ones: Section, Item, Row, Row options, Comment, Labels. */
 const ptag=(l,cls='')=>`<span class="ptag${cls?' '+cls:''}" aria-hidden="true"><i>${l}</i></span>`;
 /* One item row of Edit template (and its open comments panel). Wrapped so a comment change re-draws only this item (tiPatch), not the whole template. */
-function tiHTML(s,si,it,ii){if(S.openCmt!==si+':'+ii)TCQ.drop(it);return `<div class="tiw" data-tiw="${si}:${ii}" style="display:contents;--ic:${itCol(si,ii)}"><div class="tplitem" style="padding-left:12px">${ptag('Item')}<input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}">${shHidLine(si,ii,it)}<button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${shCmtLbl(it)}</button>${shLine(si,ii,it)}<button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" data-x2="this item" title="Tap twice to remove" aria-label="Delete item">&times;</button></div>
-    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<div class="rwg rwon" style="--rc:${rwCol(si,ii,0)}"><label class="f">First row name (leave blank for no name)${ptag('Row','up')}<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)${ptag('Row options','up')}<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?`<div class="shchips">${snaChip(si,ii,it,'m')}${shRowChip(si,ii,it,'m')}${RCP.btn(si,ii,it,'m')}${shHidBtn(si,ii,it,'m')}</div>${snaHint(it,'m')}`+tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}</div>
-      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow rwon" style="--rc:${rwCol(si,ii,ri+1)}"><div class="row" style="gap:6px">${ptag('Row')}<input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" data-x2="this row" title="Tap twice to remove" aria-label="Remove this row">&times;</button></div><div class="shchips">${snaChip(si,ii,it,r.id)}${shRowChip(si,ii,it,r.id)}${RCP.btn(si,ii,it,r.id)}${shHidBtn(si,ii,it,r.id)}</div>${snaHint(it,r.id)}${ptag('Row options','up')}<input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
+function tiHTML(s,si,it,ii){if(S.openCmt!==si+':'+ii)TCQ.drop(it);return `<div class="tiw${it.soff?' tisoff':''}" data-tiw="${si}:${ii}" style="display:contents;--ic:${itCol(si,ii)}"><div class="tplitem" style="padding-left:12px">${ptag(it.soff?'Starts faded':'Item')}<input type="text" id="ti_${it.id}" data-titem="${si}:${ii}" value="${esc(it.name)}">${FADE.tag(it)}${shHidLine(si,ii,it)}<button class="mini" data-a="ticmt" data-k="${si}:${ii}" aria-label="Edit comments and materials" title="Comments and materials" style="width:auto;padding:0 8px;font-size:12px">${shCmtLbl(it)}</button>${shLine(si,ii,it)}<button class="mini" data-a="ticopy" data-si="${si}" data-ii="${ii}" aria-label="Copy, duplicate or move ${esc(it.name||'this item')}" title="Copy, duplicate or move to another section or template" style="width:auto;padding:0 6px;font-size:11.5px;line-height:1.1">Copy<br>Move</button><button class="mini" data-a="tiup" data-si="${si}" data-ii="${ii}" aria-label="Move item up">&#8593;</button><button class="mini" data-a="tidel" data-si="${si}" data-ii="${ii}" data-x2="this item" title="Tap twice to remove" aria-label="Delete item">&times;</button></div>
+    ${S.openCmt===si+':'+ii?`<div class="tplsec" style="margin-left:12px;background:var(--surface)">${shBar(si,ii,it)}<div class="rwg rwon" style="--rc:${rwCol(si,ii,0)}"><label class="f">First row name (leave blank for no name)${ptag('Row','up')}<input type="text" id="tmn_${it.id}" data-tmatn="${si}:${ii}" value="${esc(it.matName||'')}" placeholder=""></label><label class="f">${matName(it)?esc(matName(it))+' options':'First row options'} (separate with commas)${ptag('Row options','up')}<input type="text" id="tm_${it.id}" data-tmat="${si}:${ii}" value="${esc((it.mats||MATS[it.name]||[]).join(', '))}"></label>${(it.mats||MATS[it.name]||[]).length?`<div class="shchips">${FADE.rowChip(si,ii,it,'m')}${snaChip(si,ii,it,'m')}${shRowChip(si,ii,it,'m')}${RCP.btn(si,ii,it,'m')}${shHidBtn(si,ii,it,'m')}</div>${FADE.rowHint(it,'m')}${snaHint(it,'m')}`+tcRowCmts(si,ii,it,'m',matName(it)||'the first row'):''}</div>
+      ${mrowsOf(it).map((r,ri)=>`<div class="tmrow rwon" style="--rc:${rwCol(si,ii,ri+1)}"><div class="row" style="gap:6px">${ptag('Row')}<input type="text" id="tmrn_${r.id}" data-tmrn="${si}:${ii}:${ri}" value="${esc(r.name||'')}" placeholder="Row name, e.g. Amperage" style="flex:1;font-weight:600"><button class="mini" data-a="tmrup" data-k="${si}:${ii}:${ri}" aria-label="Move row up">&#8593;</button><button class="mini" data-a="tmrdel" data-k="${si}:${ii}:${ri}" data-x2="this row" title="Tap twice to remove" aria-label="Remove this row">&times;</button></div><div class="shchips">${FADE.rowChip(si,ii,it,r.id)}${snaChip(si,ii,it,r.id)}${shRowChip(si,ii,it,r.id)}${RCP.btn(si,ii,it,r.id)}${shHidBtn(si,ii,it,r.id)}</div>${FADE.rowHint(it,r.id)}${snaHint(it,r.id)}${ptag('Row options','up')}<input type="text" id="tmro_${r.id}" data-tmro="${si}:${ii}:${ri}" value="${esc((r.opts||[]).join(', '))}" placeholder="Options, separate with commas (e.g. 100 amp, 150 amp, 200 amp)">${tcRowCmts(si,ii,it,r.id,r.name||'this row')}</div>`).join('')}
       <button class="btn small" data-a="tmradd" data-k="${si}:${ii}">+ Add a row (its own comment button, e.g. Approx. age)</button>
       <label class="f">&#128205; Location tags for this item (blank = the section's tags)<input type="text" id="til_${it.id}" data-tiloc="${si}:${ii}" value="${esc((it.locs||[]).join(', '))}" placeholder="${esc((s.locs||LOC0).join(', '))}"></label>
-      ${tset('i_'+it.id,`${S.tpl.id===RE_TPL?'':`<div class="foldopt"><span>In the report editor, this item starts</span><div class="seg">${[['','Same as section'],['0','Open'],['1','Minimized']].map(([v,l])=>`<button type="button" class="${String(it.fold??'')===v?'on':''}" aria-pressed="${String(it.fold??'')===v}" data-a="tifold" data-k="${si}:${ii}" data-v="${v}">${l}</button>`).join('')}</div></div>
+      ${tset('i_'+it.id,`${FADE.itemHTML(si,ii,it)}${S.tpl.id===RE_TPL?'':`<div class="foldopt"><span>In the report editor, this item starts</span><div class="seg">${[['','Same as section'],['0','Open'],['1','Minimized']].map(([v,l])=>`<button type="button" class="${String(it.fold??'')===v?'on':''}" aria-pressed="${String(it.fold??'')===v}" data-a="tifold" data-k="${si}:${ii}" data-v="${v}">${l}</button>`).join('')}</div></div>
       <div class="foldopt"><span>Material types for this item</span><div class="seg">${[['','Same as section'],['0','Show'],['2','Hide']].map(([v,l])=>`<button type="button" class="${String(it.matHide??'')===v?'on':''}" aria-pressed="${String(it.matHide??'')===v}" data-a="timat" data-k="${si}:${ii}" data-v="${v}">${l}</button>`).join('')}</div></div>`}
       ${S.tpl.id===RE_TPL?'':optHTML(si,ii,it)}
       ${plateTplHTML(it,si,ii)}`)}
@@ -12519,6 +12523,7 @@ function rowDup(it,rid){const L=rowsSeen(it),r=L.find(x=>x.id===rid);it.comments
   /* lead-ins and their follow-ons are tied by lid / ul: the copy gets its own */
   const ids=new Map();for(const c of C)if(c.lid){ids.set(c.lid,uid());c.lid=ids.get(c.lid)}for(const c of C)if(ids.has(c.ul))c.ul=ids.get(c.ul);
   const M=mrowsOf(it).slice();M.splice(M.findIndex(x=>x.id===rid)+1,0,q);it.mrows=M;it.comments.push(...C);
+  if(roSet(it,q.id))it.cnb=[...(it.cnb||[]),q.id];/* he asked for it, so it doesn't start faded (11j) */
   it.picked=[...(it.picked||[]),...slotDefs(it,k=>k.split('|')[0]===q.id&&slotAll(k)).map(c=>autoPk(c,secOfItem(it),it))];return q}
 function rowRename(it,rid,name){reName(secOfItem(it),[it],()=>{if(rid==='m')it.matName=name;else{const r=mrowsOf(it).find(x=>x.id===rid);if(r)r.name=name}})}
 function rowMenu(iid,rid){const it=findItem(iid),L=it?rowsSeen(it):[],r=L.find(x=>x.id===rid);if(!r)return;const nm=rowNm(it,r),n=rowPicks(it,rid).size,o=document.createElement('div');o.className='overlay';
@@ -12551,20 +12556,16 @@ const naOn=(it,row,ti)=>!naHas(it,row)&&((it.cna||[]).includes(row)||naAuto(it,r
    its own (Bathroom), nor when he brought it back himself: it.cnb = those row ids. A ★ default still picks itself, and a row with a picked comment is never faded. */
 const snaGet=(ti,row)=>!!(row==='m'?ti.msna:row===''?ti.csna:(mrowsOf(ti).find(r=>r.id===row)||{}).sna);
 const naWake=(it,row)=>!!row&&(it.comments||[]).some(c=>{c=cm(c);return c.mg&&c.mg.split('|')[0]===row&&!slotAll(c.mg)&&mgKeys(it).includes(c.mg)&&mgOn(it,c.mg)});
-function naAuto(it,row,ti){if((it.cnb||[]).includes(row))return false;ti=ti||tplItem(it,PHN.sec(secOfItem(it)));
+function naAuto(it,row,ti){if((it.cnb||[]).includes(row))return false;ti=ti||tplItem(it,PHN.sec(secOfItem(it)));if(roOn(it,row,ti))return true; /* the whole row starts faded (11j) */
   const own=mrowsOf(it).find(r=>r.id===row),b=own&&own.of||row; /* a duplicate goes by the row it was made from (11d) */
   return (!b||b==='m'?snaGet(ti,b):!!(tplRow(it,b,ti)||{}).sna)&&!naWake(it,row)}
-/* An item with nothing but faded comments (no options to pick) has nothing left to do, just as if he had tapped the X on all of them */
-function itDone(it,ts){if(isDone(it))return true;const C=(it.comments||[]).map(cm);if(!C.length||matsOf(it).length||mrowsOf(it).some(r=>(r.opts||[]).length))return false;
-  const ti=tplItem(it,ts);return [...new Set(C.map(c=>cRow(it,c)))].every(r=>naOn(it,r,ti))}
-/* Edit template: the button in each row's box. Linked rows (11b) get the same setting. */
+/* An item with nothing but faded comments and faded rows has nothing left to do, just as if he had tapped the X on all of them */
+function itDone(it,ts){if(isDone(it))return true;const C=(it.comments||[]).map(cm),R=[...(matsOf(it).length?['m']:[]),...mrowsOf(it).filter(r=>(r.opts||[]).length).map(r=>r.id)];if(!C.length&&!R.length)return false;
+  const ti=tplItem(it,ts);return R.every(r=>roOn(it,r,ti))&&[...new Set(C.map(c=>cRow(it,c)))].every(r=>naOn(it,r,ti))}
+/* Edit template: the button in each row's box. Linked rows (11b) each keep their own setting; FADE (11j) draws the button and lists the places. */
 function snaSet(it,row,on){const o=!row||row==='m'?it:mrowsOf(it).find(r=>r.id===row),k=row==='m'?'msna':row===''?'csna':'sna';if(!o)return;if(on)o[k]=1;else delete o[k]}
-function snaTap(it,row){const on=!snaGet(it,row);snaSet(it,row,on);let n=0;const r=row?shRows(it).find(x=>x.id===row):null;
-  for(const x of shRel(S.tpl.sections,it)){if(!row){if(x.full){snaSet(x.it,'',on);n++}continue}
-    if(!r||r.own||!(x.full||(r.rk&&x.rks.has(r.rk))))continue;const id=shRow(it,x.it,row);if(id!=null){snaSet(x.it,id,on);n++}}
-  return n}
 function snaChip(si,ii,it,row){if(S.tpl.id===RE_TPL)return '';const L=(it.comments||[]).map(cm).filter(c=>cRow(it,c)===row),on=snaGet(it,row);if(!L.length&&!on)return '';
-  return `<button type="button" class="qchip snac${on?' on':''}" data-a="tisna" data-k="${si}:${ii}" data-r="${esc(row)}" aria-pressed="${on}">${on?'&#10003; ':'&#10005; '}Start comments faded</button>`}
+  return FADE.chip(si,ii,it,row,'cmt')}
 function snaHint(it,row){if(S.tpl.id===RE_TPL||!snaGet(it,row))return '';const L=(it.comments||[]).map(cm).filter(c=>cRow(it,c)===row),
     own=[...new Set(L.filter(c=>!slotAll(cSlot(it,c))).map(c=>mgVal0(c.mg)))],st=L.some(c=>c.def&&slotAll(cSlot(it,c)));
   return `<div class="muted snah">Not needed unless you double tap the X${own.length?` or pick ${esc(own.length>1?own.slice(0,-1).join(', ')+' or '+own[own.length-1]:own[0])}`:''}.${st?' The &#9733; default still picks itself, so turn the &#9733; off if you want this row faded.':''}</div>`}
@@ -12655,7 +12656,7 @@ const RCP={
   /* Put row r of item `it` in item p of section s2. pick = the comments to take, room = a typed "living room" becomes {room} in another section */
   put(s,it,r,s2,p,pick,room){const id='r'+uid(),own=!!p.share&&shPeers(S.tpl.sections,p).length>0,lids=new Map();
     for(const c of pick)if(c.lid)lids.set(c.lid,uid());
-    p.mrows=[...mrowsOf(p),{id,name:r.name,opts:[...(r.opts||[])],...(optGet(it,r.id)?{opt:1}:{}),...(snaGet(it,r.id)?{sna:1}:{}),...(own?{own:1}:{})}];
+    p.mrows=[...mrowsOf(p),{id,name:r.name,opts:[...(r.opts||[])],...(optGet(it,r.id)?{opt:1}:{}),...(snaGet(it,r.id)?{sna:1}:{}),...(FADE.get(it,r.id,'row')?{sro:1}:{}),...(own?{own:1}:{})}];
     p.comments=[...(p.comments||[]).map(cm),...pick.map(c=>{const x=shClone(c);for(const k of ['sc','own','osc'])delete x[k];x.uses=0;x.mg=id+'|'+(mgVal0(c.mg)||'*');
       /* follow-ons stay with their lead-in when both are copied */
       if(x.lid)x.lid=lids.get(x.lid);if(x.ul){if(lids.has(x.ul))x.ul=lids.get(x.ul);else delete x.ul}
@@ -12734,6 +12735,54 @@ const IFS={
       await saveInsp();await rerender();const el=document.getElementById('it_'+N[0].id);if(el){el.scrollIntoView({block:'start'});scrollBy(0,-110);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)}
       toast(N.length>1?`${N.length} items added`:`${N[0].name} added`)};
     paint();document.body.appendChild(o)}};
+/* ---------- Items and rows that start faded (Jacob 2027-01-01) ----------
+   "Give me the option to have rows start faded. Also rows that are shared across the template to be individually faded." Set in Edit template:
+   - item.soff = the whole item (Skylights...) starts left out of the report, as if its x was tapped twice (11f). Written once, when the section is added to an
+     inspection (newSection), so an item already filled in never disappears from a report.
+   - row.sro, first row item.msro = one row (choices and comments) starts faded: no ?, its ★ default not picked. Read live from the template like
+     "Start comments faded" (11e). Picking anything in the row, or a double tap on its X (it.cnb), brings the whole row back.
+   - item.msna / row.sna / item.csna = only the row's comments (11e).
+   Each place has its own setting, also when the item or the row is shared (11b never sends these keys on). On a shared one the button opens a list of its places. */
+const roSet=(it,row,ti)=>{if(!row)return false;if(!ti){const s=secOfItem(it);if(!s.items)return false/* not in an inspection */;ti=tplItem(it,PHN.sec(s))}const own=mrowsOf(it).find(r=>r.id===row),b=own&&own.of||row;return b==='m'?!!ti.msro:!!(tplRow(it,b,ti)||{}).sro};
+const roVals=(it,row)=>row==='m'?it.mat||[]:(it.msel||{})[row]||[];
+const roOn=(it,row,ti)=>!!row&&!roVals(it,row).length&&!(it.cnb||[]).includes(row)&&!naHas(it,row)&&roSet(it,row,ti);
+/* Called by optSync: the first choice picked in a faded row brings its ★ default, taking the last one away fades it again. had = rows that had a choice before */
+function roSync(it,had,rows){for(const row of rows){if((it.cnb||[]).includes(row)||!roSet(it,row))continue;const now=roVals(it,row).length>0;
+  if(now&&!had.has(row)&&!naHas(it,row)&&!(it.cna||[]).includes(row))for(const c of slotDefs(it,k=>k.split('|')[0]===row&&slotAll(k)))it.picked.push(autoPk(c,secOfItem(it),it));
+  if(!now&&had.has(row))it.picked=it.picked.filter(p=>!(p.auto&&!p.ed&&pkRow(it,p)===row))}}
+/* Edit template. kind: 'item' = the whole item, 'row' = a row, 'cmt' = a row's comments */
+const FADE={
+  get:(it,row,kind)=>kind==='item'?!!it.soff:kind==='cmt'?snaGet(it,row):!!(row==='m'?it.msro:(mrowsOf(it).find(r=>r.id===row)||{}).sro),
+  set(it,row,kind,on){if(kind==='cmt')return snaSet(it,row,on);const o=kind==='item'||row==='m'?it:mrowsOf(it).find(r=>r.id===row),k=kind==='item'?'soff':row==='m'?'msro':'sro';if(!o)return;if(on)o[k]=1;else delete o[k]},
+  /* This place first, then the other places it is shared with: [{s,it,row}] */
+  places(it,row,kind){const out=[{s:shSecOf(it),it,row}],r=row?shRows(it).find(x=>x.id===row):null;
+    for(const x of shRel(S.tpl.sections,it)){if(!row){if(x.full)out.push({s:x.s,it:x.it,row:''});continue}
+      if(!r||r.own||!(x.full||(r.rk&&x.rks.has(r.rk))))continue;const id=shRow(it,x.it,row);if(id!=null)out.push({s:x.s,it:x.it,row:id})}
+    return out},
+  WHAT:{item:'Start this item faded',row:'Start row faded',cmt:'Start comments faded'},
+  chip(si,ii,it,row,kind){const on=this.get(it,row,kind),P=this.places(it,row,kind),n=P.length>1?P.filter(x=>this.get(x.it,x.row,kind)).length:0;
+    return `<button type="button" class="qchip snac${on?' on':''}" data-a="tisna" data-k="${si}:${ii}" data-r="${esc(row)}" data-kind="${kind}" aria-pressed="${on}"${P.length>1?' aria-haspopup="dialog"':''}>${on?'&#10003; ':'&#10005; '}${this.WHAT[kind]}${n?` <span class="snan">(${n} of ${P.length})</span>`:''}</button>`},
+  rowChip(si,ii,it,row){const o=row==='m'?matsOf(it):(mrowsOf(it).find(r=>r.id===row)||{}).opts||[];return S.tpl.id===RE_TPL||(!o.length&&!this.get(it,row,'row'))?'':this.chip(si,ii,it,row,'row')},
+  rowHint(it,row){if(S.tpl.id===RE_TPL||!this.get(it,row,'row'))return '';return `<div class="muted snah">The whole row starts faded: no ?, and nothing from it prints${(it.comments||[]).some(c=>{c=cm(c);return c.def&&slotAll(c.mg)&&cRow(it,c)===row})?', not even its &#9733; default':''}. Picking something in it${(it.comments||[]).some(c=>cRow(it,cm(c))===row)?' or a double tap on its X':''} brings it back.</div>`},
+  itemHTML(si,ii,it){return S.tpl.id===RE_TPL||it.npma?'':`<div class="foldbox"><div class="shchips">${this.chip(si,ii,it,'','item')}</div><div class="muted" style="font-size:13px">On new inspections it is one faded line and not in the report, until you tap its &times; twice.</div></div>`},
+  /* Shown on the item's own line while it is on (on a phone the small part name in the box says it) */
+  tag:it=>it.soff?'<span class="sofft">Starts faded</span>':'',
+  async tap(k,row,kind){shFlush();const [si,ii]=k.split(':').map(Number),it=S.tpl.sections[si].items[ii],P=this.places(it,row,kind);
+    if(P.length<2){this.set(it,row,kind,!this.get(it,row,kind));return tiPatch(k)}
+    const on=await this.dlg(it,row,kind,P);if(!on)return;
+    P.forEach((x,j)=>this.set(x.it,x.row,kind,on.has(j)));const key=x=>S.tpl.sections.indexOf(x.s)+':'+x.s.items.indexOf(x.it);
+    await tiPatch(...P.map(key));toast(`Starts faded in ${on.size} of ${P.length} ${shHere(it)?'places':'sections'}. Tap Save template to keep it.`)},
+  dlg(it,row,kind,P){const nm=row?shRowNm(it,shRows(it).find(r=>r.id===row)):itemBase(it)||'this item',on=new Set(P.map((x,j)=>j).filter(j=>this.get(P[j].it,P[j].row,kind)));
+    const name=x=>{const two=P.filter(y=>y.s===x.s).length>1||(row&&shLow(x.it.name)!==shLow(it.name));return esc(x.s.name||'Unnamed section')+(two?' &rsaquo; '+esc(x.it.name):'')};
+    return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+      o.innerHTML=`<form class="dialog mvdlg fadedlg" role="dialog" aria-modal="true" aria-label="Where it starts faded"><b>${kind==='cmt'?'Comments of ':''}“${esc(nm)}”: where does it start faded?</b><div class="muted">Tick the places. It stays shared: its wording still changes in all of them together.</div>
+       <div class="row"><button type="button" class="btn small grow" data-all="1">Tick all</button><button type="button" class="btn small grow" data-all="">Untick all</button></div>
+       <div class="mvlist">${P.map((x,j)=>`<label class="mvck"><input type="checkbox" value="${j}"${on.has(j)?' checked':''}><span>${name(x)}${j?'':' <span class="muted">(you are here)</span>'}</span></label>`).join('')}</div>
+       <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Done</button></div></form>`;
+      const done=v=>{o.remove();res(v)};
+      o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))return done(null);const b=e.target.closest('[data-all]');if(b)for(const c of o.querySelectorAll('input'))c.checked=!!b.dataset.all});
+      o.querySelector('form').onsubmit=e=>{e.preventDefault();done(new Set([...o.querySelectorAll('input:checked')].map(c=>+c.value)))};
+      document.body.appendChild(o)})}};
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -14959,7 +15008,7 @@ $app.addEventListener('click',async e=>{
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
-  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
+  case 'mat':{const it=findItem(b.dataset.item),v=b.dataset.v,was=optSnap(it);it.mat=it.mat||[];it.mat=it.mat.includes(v)?it.mat.filter(x=>x!==v):[...it.mat,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)||roSet(it,'m')){await itRedraw(it);await saveInsp();break}await saveInsp();const mt=document.getElementById('mt_'+it.id);if(mt)mt.innerHTML=matChips(it);break}
   case 'msel':{const it=findItem(b.dataset.item),r=b.dataset.r,v=b.dataset.v,was=optSnap(it);it.msel=it.msel||{};const a=it.msel[r]||[];it.msel[r]=a.includes(v)?a.filter(x=>x!==v):[...a,v];optSync(it,was);if((it.comments||[]).some(c=>c.mg)){await itRedraw(it);await saveInsp();break}await saveInsp();
     const el=document.getElementById('mr_'+it.id);if(el)el.innerHTML=mrowChips(it);break}
   case 'rowmenu':rowMenu(b.dataset.item,b.dataset.r);break;
@@ -14994,7 +15043,7 @@ $app.addEventListener('click',async e=>{
     const same=s.items.filter(x=>itemBase(x)===base);
     if(same.length===1&&same[0].name===base){reName(s,[same[0]],()=>{same[0].name=base+' 1'});same[0].base=base}
     let n=same.length+1;while(s.items.some(x=>x.name===`${base} ${n}`))n++;
-    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
+    const ni={...newItem({name:base,comments:JSON.parse(JSON.stringify(it.comments||[])),mats:matsOf(it).length?[...matsOf(it)]:undefined,mrows:it.mrows,matName:it.matName,locs:it.locs,...(roSet(it,'m')?{msro:1}:{})}),name:`${base} ${n}`,base,...(it.from?{from:it.from}:{}),...(it.xrows?{xrows:[...it.xrows]}:{})};fillPicks(ni,s);itFold(ni,false);
     s.items.splice(s.items.indexOf(same[same.length-1])+1,0,ni);await saveInsp();await rerender();
     document.getElementById('it_'+ni.id)?.scrollIntoView({block:'center'});toast(`${ni.name} added`);break}
   case 'delitem':await offTap(b.dataset.item);break;/* fades it, nothing is deleted (11f) */
@@ -15356,7 +15405,7 @@ $app.addEventListener('click',async e=>{
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
   case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
-  case 'tisna':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],n=snaTap(it,b.dataset.r);await tiPatch(b.dataset.k);if(n)toast(`Also set in ${n} linked ${n>1?'places':'place'}. Tap Save template to keep it.`);break}
+  case 'tisna':await FADE.tap(b.dataset.k,b.dataset.r,b.dataset.kind);break;/* 11j */
   case 'tiopt':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],p=b.dataset.p;optSet(it,p,!optGet(it,p));await tiPatch(b.dataset.k);break}
   case 'tioptall':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii],n=optCopy(it).length;await tiPatch(b.dataset.k);toast(`${n} more \u201c${it.name.trim()}\u201d item${n>1?'s':''} changed. Tap Save template to keep it.`);break}
   case 'tifold':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.fold;else it.fold=+b.dataset.v;await tiPatch(b.dataset.k);break}
@@ -15909,4 +15958,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-mycfe9nd';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mychcr53';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
