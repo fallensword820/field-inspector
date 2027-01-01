@@ -58,9 +58,9 @@ const ARW=(dir,dbl)=>`<svg viewBox="0 0 24 24" width="26" height="26" aria-hidde
 const calDefault=()=>{const v=localGet('calview');return CAL_MODES.some(x=>x[0]===v)?v:(innerWidth>=900?'week':'day')};
 const openSched=()=>localGet('opensched')!=='0';
 function calInit(){return S.cal||(S.cal=weekSnap({mode:calDefault(),day:today(),who:'',cx:true}))}
-/* Pick a job's date and time on the Schedule (Jacob 2026-12-22): the calendar button in the job's Date box opens this instead of the phone's month picker.
+/* Pick a job's date and time on the Schedule (Jacob 2026-12-22): the job's Date box opens this, wherever it is tapped (2027-01-01: the button covers the whole box; the date can still be typed after Tab), instead of the phone's month picker.
    S.calPick = {id, date, start, dur, cal (the Schedule's own view, put back after), y (job screen scroll)}. The job stays in S.job, so unsaved typing is kept; nothing is saved until its Save button. */
-const dateBox=j=>`<div class="f fld" style="gap:4px"><label for="jdate">Date</label><span class="dpick"><input type="date" id="jdate" data-j="date" value="${esc(j.date||'')}"><button type="button" class="dpbtn" data-a="o-calpick" aria-label="Pick the date on my schedule" title="Pick on my schedule"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/></svg></button></span></div>`;
+const dateBox=j=>`<div class="f fld" style="gap:4px"><label for="jdatepk">Date</label><span class="dpick"><input type="date" id="jdate" aria-label="Date" data-j="date" value="${esc(j.date||'')}"><button type="button" class="dpbtn" id="jdatepk" data-a="o-calpick" aria-label="Pick the date on my schedule" title="Pick on my schedule"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/></svg></button></span></div>`;
 async function calPickStart(){const j=S.job,day=j.date||today();S.calPick={id:j.id,date:day,start:j.start||OFF.start||'09:00',dur:+j.dur||180,cal:S.cal,y:scrollY};
   S.cal=weekSnap({mode:innerWidth>=900?'week':'3day',day,who:'',cx:false});
   /* a late start can sit below the buttons: bring its block into view */

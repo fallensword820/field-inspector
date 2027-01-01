@@ -30,6 +30,10 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1360,heigh
   const d2=await T('dDay(2)'),d3=await T('dDay(3)'),saved=()=>T(`(async()=>{const j=await DB.get('jobs',window.__id);return j.date+' '+j.start})()`);
   const tap=(sel)=>touch?p.tap(sel):p.click(sel);
   await p.fill('[data-j="notes"]','typed but not saved');await p.locator('.dpbtn').scrollIntoViewIfNeeded();await shot('1-job');
+  /* anywhere in the box, not only the icon: on the numbers, in the middle, and on the word Date above it */
+  for(const [w,f] of [['numbers',.1],['middle',.5]]){const r=await p.locator('.dpick').boundingBox(),x=r.x+r.width*f,y=r.y+r.height/2;await(touch?p.touchscreen.tap(x,y):p.mouse.click(x,y));
+    ok(await p.waitForSelector('.tghost',{timeout:4000}).then(()=>true,()=>false),name+': tapping the '+w+' of the date box opens the Schedule');await tap('.stickybar [data-a="back"]');await p.waitForSelector('#jdate');await p.waitForTimeout(300)}
+  await tap('label[for="jdatepk"]');ok(await p.waitForSelector('.tghost',{timeout:4000}).then(()=>true,()=>false),name+': so does the word Date');await tap('.stickybar [data-a="back"]');await p.waitForSelector('#jdate');await p.waitForTimeout(300);
   await tap('.dpbtn');await p.waitForSelector('.tghost');await p.waitForTimeout(300);await shot('2-pick');
   ok(await T(`S.view==='sched'&&S.cal.mode`)===(touch?'3day':'week'),name+': the calendar button opens the Schedule');
   ok(await p.evaluate(()=>{const g=document.querySelector('.tghost').getBoundingClientRect(),b=document.querySelector('.stickybar').getBoundingClientRect();return g.left>=0&&g.right<=innerWidth&&g.top<b.top}),name+': the job shows as the outlined block');
