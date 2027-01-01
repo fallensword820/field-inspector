@@ -366,6 +366,8 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .agdocb{display:flex;flex-direction:column;gap:10px;padding:4px 14px 14px}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}
 fieldset:disabled .btn,fieldset:disabled .mini,fieldset:disabled .stylebtn,fieldset:disabled input,fieldset:disabled textarea,fieldset:disabled select,fieldset:disabled label.btn{opacity:.5;pointer-events:none}
+/* locked master (TLOCK): buttons that change it are faded, the words stay easy to read */
+.tpllk button:disabled,.tpllk label.btn:has(+input:disabled),.tpllk label.btn:has(input:disabled){opacity:.4;pointer-events:none}.tpllk textarea:disabled,.tpllk input[type="text"]:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;border-style:dashed}
 .lgi{padding:8px 0;border-top:1px solid var(--line)}.lglist>.lgi:first-child{border-top:0}.lgi ul{margin:4px 0 0;padding-left:20px}.lgi li{margin:2px 0}
 .sugglist{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;max-height:300px;overflow:auto}.sugglist .li{padding:8px 10px}
 .qchip{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;min-height:32px;cursor:pointer}
@@ -1932,7 +1934,7 @@ const BUSY={n:0,t:null,
 /* 8. Save button pinned at the bottom of editing screens that have one (template, contact) */
 function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||document.querySelector('#app .stickybar'))return;
   const act=typeof g.save==='function'?g.save():g.save,orig=document.querySelector(`#app [data-a="${act}"]`);if(!orig)return;
-  const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${esc(orig.textContent.trim()||'Save')}</button>`;
+  const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${act==='tplunlock'?'&#128274; Locked and saved. Tap to unlock':esc(orig.textContent.trim()||'Save')}</button>`;
   nav.firstChild.onclick=()=>orig.click();$app.appendChild(nav)}
 /* 5. Keyboard shortcuts on a PC */
 const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
@@ -1941,7 +1943,7 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
   if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){if(ov.dataset.lock)return;const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
     if(typing){tg.blur();return}const bk=document.querySelector('#app .top [data-a="back"]');if(bk){e.preventDefault();bk.click()}return}
   if(document.querySelector('.overlay'))return;
-  if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
+  if(ctrl&&k==='s'){e.preventDefault();if(TLOCK.on()){toast('This master is locked and already saved');return}tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
     if(b){b.click();if(S.view==='tpl'&&typing&&tg.isConnected)tg.focus({preventScroll:true});return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
   if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
   /* While typing, Ctrl+Z is the box's own undo */
@@ -2865,7 +2867,7 @@ document.addEventListener('click',e=>{if(Date.now()-swipedAt<350&&e.target.close
 const LSNAP={};
 const jstr=(o,skip)=>JSON.stringify(o,(k,v)=>skip.includes(k)?undefined:v);
 const GUARD={
-  tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_base']),save:'tplsave',what:'this template'},
+  tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_by','_base']),save:()=>S.tpl&&S.tpl.locked?'tplunlock':'tplsave',what:'this template'},
   design:{obj:()=>S.tpl,str:o=>JSON.stringify(o.design||null),save:'dzsave',what:'the report design',undo:o=>{const v=LSNAP.design.json;if(v==='null')delete o.design;else o.design=JSON.parse(v)}},
   contact:{obj:()=>S.contact&&S.contact.r,str:o=>JSON.stringify(o),save:'o-csave',what:'this contact'},
   job:{dirty:()=>!!S.jobDirty,save:()=>S.job&&S.job.hold?'o-jhold':'o-jsave',what:'this job',undo:()=>{S.jobDirty=false}},
@@ -3011,7 +3013,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1647","t":1798771107036};
+const APP_BUILD={"v":"1.1658","t":1798773663576};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5371,8 +5373,8 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
   ${t.locked||t.id===RE_TPL?'':'<div class="row"><button type="button" class="btn grow" data-a="dupc">&#128269; Find repeated comments</button></div>'}
   ${t.sections.map((s,si)=>tplSecHTML(t,s,si,lite&&si>=TLITE.FIRST)).join('')}
   ${npHasTags(t.sections)?'</details>':''}
-  <button class="btn block" data-a="tsadd">+ Add section</button>
-  <div class="row"><button class="btn primary grow" data-a="tplsave">Save template</button><button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
+  ${t.locked?'':'<button class="btn block" data-a="tsadd">+ Add section</button>'}
+  <div class="row">${t.locked?'':'<button class="btn primary grow" data-a="tplsave">Save template</button>'}<button class="btn grow" data-a="tpldup">Duplicate</button><button class="btn danger" data-a="tpldel">Delete</button></div>
   ${t.id===RE_TPL||t.masterId||t.locked?'':`<button class="btn block" data-a="tpllock">&#128274; Lock as a master template</button><div class="muted" style="margin-top:-6px">Saves it and locks it. Then make working copies to change and use.</div>`}</div>
   <div class="dzprev" id="tplprev"><h2>Report preview</h2><div class="muted" style="margin:0 2px 6px">Updates as you edit. Shows the first comment of each item as a sample.</div><div id="tplprevbody" style="max-height:calc(100*var(--vh) - 140px);overflow:auto;border-radius:6px">${S.tplPrev||''}</div></div></div></main></div>`;
 }
@@ -5765,6 +5767,21 @@ const TCGEN={det:it=>'tcr_'+it.id+'_',of:it=>$app.querySelector(`details.tcgen[d
     return `<details class="tcgen" data-det="${esc(det)}"${OPEN.has(det)||localGet('gcmin')!=='1'?' open':''}><summary class="cgh gen"><span class="grow">General comments (any material) · <span class="gcn">${n}</span></span><span class="edcar"><span class="m">&#9662; Minimize</span><span class="o">&#9656; Open</span></span></summary>${html}</details>`}};
 $app.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('.tcgen>summary');if(!s)return;const shut=s.parentElement.open;/* before the tap does its work */
   localSet('gcmin',shut?'1':'');if(shut)for(const k of [...OPEN])if(/^tcr_.+_$/.test(k))OPEN.delete(k)});
+/* ---------- A locked master template in the editor (Jacob 2026-12-31: "the back button won't let me leave, keeps saying it's not saved") ----------
+   Lock and Unlock save the template themselves, so the editor then counts as saved (setLock takes a new snapshot for isDirty).
+   While it is locked every box and button that would change it is off, because Save refuses a locked master: a change made there could not be kept.
+   Looking, searching, copying and the colors of this device still work (OK). The editor is redrawn in pieces (tiPatch, TLITE), so an observer
+   switches each new piece off. A new button in the editor that only looks at things goes in OK. Test: tests/template-lock.mjs */
+const TLOCK={OK:new Set(['tplcopy','tplunlock','exword','expdf','tsttpl','tplkeys','edshut','edshutall','ticmt','tsgo','tscopy','tc2lib','tpldup','tpldel','edcol','rbset']),
+  on:()=>S.view==='tpl'&&!!S.tpl&&!!S.tpl.locked,
+  look(){if(!this.on())return;const m=document.getElementById('tplmain');if(!m)return;m.classList.add('tpllk');
+    for(const x of m.querySelectorAll('input:enabled,textarea:enabled,select:enabled,button:enabled'))if(x.type!=='search'&&!(x.dataset.a&&this.OK.has(x.dataset.a)))x.disabled=true;
+    for(const x of m.querySelectorAll('[contenteditable="true"]'))x.contentEditable='false'},
+  async set(on){const t=S.tpl;shFlush();await TPM.fresh(t);/* another device's changes came in while this was open */
+    if(on)for(const s of t.sections){s.items=s.items.filter(i=>i.name.trim());for(const i of s.items)i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t)}
+    t.locked=on;t.updatedAt=Date.now();await DB.put('templates',t);if(S.view!=='tpl'||S.tpl!==t)return;
+    LSNAP.tpl={obj:t,json:GUARD.tpl.str(t)};await rerender();toast(on?'Saved and locked as a master':'Unlocked')}};
+new MutationObserver(()=>TLOCK.look()).observe($app,{childList:true,subtree:true});
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -12347,10 +12364,10 @@ async function shRowGo(k){shFlush();const [a,b,rid]=k.split(':'),si=+a,ii=+b,T=S
   for(const x of r.drop){const q=row.rk?shRows(x.it).find(y=>y.rk===row.rk):shFindRow(x.it,row);if(q)shRowOwn(x.it,q)}
   if(r.pick.length)shRowLink(T.sections,s,it,rid,r.pick,r.fix,r.mode);else shPrune(T.sections);
   await rerender();toast(r.n?`The “${nm}” row is in ${r.n+1} sections. Tap Save template to keep it.`:'Sharing stopped. Each one keeps its row and comments. Tap Save template to keep it.')}
-/* Remove a row: here or in every section that shares it, with or without its comments */
+/* Remove a row: here or in every section that shares it, with or without its comments. Asks only when there is one of those to choose */
 async function shRowDel(k){shFlush();const [si,ii,ri]=k.split(':').map(Number),T=S.tpl,s=T.sections[si],it=s.items[ii],r=mrowsOf(it)[ri];if(!r)return;it.comments=(it.comments||[]).map(cm);
   const P=shRowSecs(it,r),n=shRowC(it,r).filter(c=>c.t.trim()).length,nm=shRowNm(it,r);
-  const w=await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
+  const w=!n&&!P.length?{h:'one',c:false}:await new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Delete the “${esc(nm)}” row?</b>${n?`<label class="mvck"><input type="checkbox" data-wc><span style="display:block">Delete its ${n} comment${n===1?'':'s'} too<span class="muted shinfo">If not ticked, they move to General comments.</span></span></label>`:''}
      ${P.length?`<button type="button" class="btn block danger" data-x="all">Delete it in ${P.length===1?`both`:`all ${P.length+1}`} sections</button><button type="button" class="btn block" data-x="one">Delete it only in ${esc(s.name)}</button>`:'<button type="button" class="btn block danger" data-x="one">Delete the row</button>'}<button type="button" class="btn block" data-x="">Cancel</button></div>`;
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){const c=o.querySelector('[data-wc]');o.remove();res(b&&b.dataset.x?{h:b.dataset.x,c:!!(c&&c.checked)}:null)}});document.body.appendChild(o)});
@@ -15138,7 +15155,7 @@ $app.addEventListener('click',async e=>{
     if(c.label===l.k){Object.assign(c,sty({}));delete c.label}else{Object.assign(c,sty(l));c.label=l.k}const it=S.tpl.sections[si].items[ii];if(!tcRedraw(si,ii,it,ci))await tiPatch(si+':'+ii);break}
   case 'tcdel':case 'tcup':case 'tcstyle':{const [si,ii,ci]=b.dataset.k.split(':').map(Number);const list=S.tpl.sections[si].items[ii].comments;
     const it=S.tpl.sections[si].items[ii];
-    if(a==='tcdel'){/* Always ask first (Jacob 2026-12-18) */const tx=String(list[ci].t||'').trim();const sd=await shDelAsk(it,list[ci],S.tpl.sections[si].name);if(sd===false)break;if(sd===null&&!(await ask(tx?`Delete this comment from the template?\n\n"${tx.length>140?tx.slice(0,137)+'…':tx}"`:'Delete this blank comment from the template?','Delete')))break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
+    if(a==='tcdel'){/* The double tap is enough, Undo brings it back (Jacob 2026-12-31). Only a shared comment asks: here or everywhere? */if(await shDelAsk(it,list[ci],S.tpl.sections[si].name)===false)break;list.splice(ci,1);if(tcDelFast(si,ii,it,ci))break}
     else if(a==='tcup'){const pv=tcStep(it,ci,-1);if(pv<0){if(cm(list[ci]).def)toast('The default comment always stays first');break}[list[pv],list[ci]]=[list[ci],list[pv]];const b1=tcBox(it,pv),b2=tcBox(it,ci);if(b1&&b2&&b1.nextElementSibling===b2&&tcRedraw(si,ii,it,pv,ci)){const nb=tcBox(it,pv);if(nb)nb.scrollIntoView({block:'nearest'});break}}
     else{const r=await styleDialog(list[ci],{text:list[ci].t});if(!r)break;Object.assign(list[ci],sty(r));S.lastCSt=sty(r);if(tcRedraw(si,ii,it,ci))break}
     await tiPatch(si+':'+ii);break}
@@ -15292,7 +15309,7 @@ $app.addEventListener('click',async e=>{
   case 'trefdel':{const sec=S.tpl.sections[+b.dataset.si];sec.refs.splice(+b.dataset.ri,1);await rerender();break}
   case 'tsadd':S.tpl.sections.push({id:uid(),name:'New section',items:[]});render();break;
   case 'tiadd':S.tpl.sections[+b.dataset.si].items.push({id:uid(),name:''});await render();{const s=S.tpl&&S.tpl.sections[+b.dataset.si],l=s&&s.items[s.items.length-1],el=l&&document.getElementById('ti_'+l.id);if(el)el.focus()}break;
-  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked||x.id===S.tpl.id).map(x=>x.id===S.tpl.id?S.tpl:x);
+  case 'tscopy':{const src=S.tpl.sections[+b.dataset.si];const all=(await DB.all('templates')).filter(x=>!x.locked).map(x=>x.id===S.tpl.id?S.tpl:x);if(!all.length){toast('There is no unlocked template to copy to');break}
     const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Copy "${esc(src.name)}" to a template</b>
      <label class="f">Template<select id="cp_t">${all.map(x=>`<option value="${x.id}" ${x.id===S.tpl.id?'':''}>${esc(x.name)}${x.id===S.tpl.id?' (this one)':''}</option>`).join('')}</select></label>
@@ -15318,7 +15335,7 @@ $app.addEventListener('click',async e=>{
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=lblOwn(S.tpl),li=+b.dataset.li;OPEN.add('tlbl');
     if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
-    else if(a==='tldel'){if(!(await ask(`Remove the "${L[li].name}" label? Comments already labeled keep their look.`,'Remove')))break;L.splice(li,1)}
+    else if(a==='tldel')L.splice(li,1)
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
     else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;Object.assign(L[li],sty(r))}
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
@@ -15358,9 +15375,8 @@ $app.addEventListener('click',async e=>{
   case 'tclib':{const [si,ii]=b.dataset.k.split(':').map(Number);const n=await libPick(S.tpl.sections[si].items[ii]);if(n){OPEN.add(TCGEN.det(S.tpl.sections[si].items[ii]));await rerender();toast(`${n} comment${n===1?'':'s'} added. Tap Save template to keep them.`)}break}
   case 'tc2lib':{const L=await libGet();if(L.locked){toast('The comment library is locked. Unlock it in Comment library first.');break}const [si,ii]=b.dataset.k.split(':').map(Number),sec=S.tpl.sections[si],it=sec.items[ii];
     const n=libAdd(L,`${sec.name}: ${it.name}`,(it.comments||[]).map(cm));await libPut(L);toast(n?`${n} comment${n===1?'':'s'} saved to the library under "${sec.name}: ${it.name}"`:'They are already in the library');break}
-  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;shFlush();
-    S.tpl.sections.forEach(s=>{s.items=s.items.filter(i=>i.name.trim());s.items.forEach(i=>i.comments=(i.comments||[]).map(cm).map(c=>({...c,t:c.t.trim()})).filter(c=>c.t))});S.tpl.locked=true;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Locked as a master');break}
-  case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false)){S.tpl.locked=false;S.tpl.updatedAt=Date.now();await DB.put('templates',S.tpl);await rerender();toast('Unlocked')}break;
+  case 'tpllock':{if(!(await ask(`Lock "${S.tpl.name}" as a master template? It is saved and can't be changed until you unlock it. You can make working copies to change and use.`,'Lock',false)))break;await TLOCK.set(true);break}
+  case 'tplunlock':if(await ask(`Unlock the master "${S.tpl.name}" so it can be changed?`,'Unlock',false))await TLOCK.set(false);break;
   case 'tplcopy':{const m=S.tpl,c=JSON.parse(JSON.stringify(m));c.id=uid();c.locked=false;c.masterId=m.id;c.updatedAt=Date.now();delete c._u;
     const base=m.name.replace(/\s*\(master\)\s*$/i,'');const names=(await DB.all('templates')).map(x=>x.name.toLowerCase());let n=base+' (in use)',k=2;while(names.includes(n.toLowerCase()))n=base+' (in use '+(k++)+')';c.name=n;
     await DB.put('templates',c);S.tpl=c;await rerender();toast(`Working copy "${n}" made. Change it and tap Save template.`);break}
@@ -15893,4 +15909,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-mycdvh0c';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mycfe9nd';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
