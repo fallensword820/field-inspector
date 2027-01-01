@@ -77,8 +77,8 @@ const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].l
 const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
   :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
 const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
-function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
-   <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>
+function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}" data-cur="${esc(cur||'')}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
+   <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>${PRGB.btn}
    <button type="button" class="hlbtn paledit" data-paledit>Edit colors</button><button type="button" class="hlbtn palreset" data-palreset>Reset colors</button></div>`}
 /* Palette events work in dialogs and pages alike */
 document.addEventListener('click',e=>{
@@ -94,13 +94,15 @@ document.addEventListener('click',e=>{
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{const own=[...r.querySelectorAll('.palown')].find(n=>n.dataset.v===v);if(own)own.remove();
       if(!r.querySelector(`[data-paldel="${kind}|${CSS.escape(v)}"]`))r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,!!own))});toast('Color saved to your colors');return}
 },true);
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),kind=row.dataset.pal,mk=row.dataset.mk;
-  const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow');
+  palUse(row,row.dataset.pal==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase())},true);
+/* Uses a color picked from the wheel or typed as RGB numbers (05k) */
+function palUse(row,v){const kind=row.dataset.pal,mk=row.dataset.mk;
   let b=[...row.querySelectorAll('.sw')].find(n=>n.querySelector(`[data-paldel="${kind}|${v}"]`));
   if(!b){row.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,mk,v,false));b=row.querySelector('.palplus').previousElementSibling;
     /* Picked colors are saved to "my colors" right away (Jacob 2026-12-06), so they are there for every other comment, section and template, and sync with the palette */
     if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{if(r!==row)r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,false))});toast('Color added to your colors')}}
-  b.click()},true);
+  b.click()}
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
