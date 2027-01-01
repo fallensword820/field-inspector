@@ -8,9 +8,9 @@ const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's
   /* Width of [[text, {b, sz, font}]...] with base letters of px pixels */
   cx:null,
   w(runs,px){const c=this.cx||(this.cx=document.createElement('canvas').getContext('2d')),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px Calibri,Carlito,sans-serif';const k=CALIBRI_W/c.measureText(T).width;let w=0;
-    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*px*SZ[szKey(o.sz)].k*(own?1:k)}return w*1.02},
+    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*(o.pt?o.pt*96/72:px*SZ[szKey(o.sz)].k)*(own?1:k)}return w*1.02},
   px:D=>TEXT[D.text].pt*96/72,
-  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',{b:1}],[R.val+R.sep],[R.first?R.first.text:'',{...e}]]},
+  runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',TSZ.sbs(D,'row')],[R.val+R.sep,TSZ.sbs(D,'opt')],[R.first?R.first.text:'',{...e}]]},
   can:R=>!!(R&&R.label&&(R.val||R.first)&&!R.rest.length&&!/\n/.test(R.first?R.first.text:'')),
   /* Where the second row starts (px from the left): the middle of the line, so pairs line up under each other, or right after a longer first row. 0 = no room */
   x(a,b,W){const G=this.GAP,at=a+G<=W/2&&b<=W/2?W/2:a+G;return at+b<=W?at:0},
@@ -22,7 +22,7 @@ const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's
   /* Width of the heading line, when its only row is a named one and the rows print right under it; else 0 */
   head(it,D,BH){const b=BH.bits[0],o=D.order||[];if(BH.bits.length!==1||!b.label||!(b.val||b.cm)||/\n/.test(b.cm?b.cm.text:'')||o.indexOf('mat')!==o.indexOf('head')+1)return 0;
     const h=D.itemHead||H0,px=this.px(D),r=RMAP[it.rating];
-    return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
+    return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font,pt:TSZ.head(D,'item',h)/(12/11)}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
   /* Screen and PDF: two boxes that wrap under each other when they don't fit after all */
   html:(a,b,at)=>`<div class="sbs"><div style="min-width:calc(${(at*100).toFixed(2)}% - ${SBS.GAP}px)">${a}</div><div>${b}</div></div>`,
   /* Edit template */

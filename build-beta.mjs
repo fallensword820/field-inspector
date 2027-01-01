@@ -7,6 +7,9 @@ import {execSync} from 'child_process';
 let app=readApp().replace("/*SIGN_GS*/''",()=>JSON.stringify(fs.readFileSync('src/signing.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*SIGN_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/sign.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*BOOK_HTML*/''",()=>JSON.stringify(fs.readFileSync('src/book.html','utf8')).replace(/<\//g,'<\\/').replace(/<!/g,'<\\u0021')).replace("/*REQ_GS*/''",()=>JSON.stringify(fs.readFileSync('src/requests.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*AUTO_GS*/''",()=>JSON.stringify(fs.readFileSync('src/automations.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*STAY_GS*/''",()=>JSON.stringify(fs.readFileSync('src/stay.gs','utf8')).replace(/<\//g,'<\\/')).replace("/*APP_BUILD*/{v:'dev',t:0}",()=>JSON.stringify({v:'1.'+execSync('git rev-list --count HEAD').toString().trim()+' test',t:Date.now()}));
 const sub=(a,b)=>{if(!app.includes(a))throw new Error('beta build: not found: '+a);app=app.split(a).join(typeof b==='function'?b():b)};
 sub("indexedDB.open('field-inspector',","indexedDB.open('field-inspector-beta',");
+// The same for the way back in after a roll back, which opens the database without a version number. beta-seed.js, added further down, reads the live templates on purpose (read only).
+sub("indexedDB.open('field-inspector')","indexedDB.open('field-inspector-beta')");
+if(/indexedDB\.open\((?!'field-inspector-beta'[,)])/.test(app))throw new Error('beta build: a database is opened under another name than field-inspector-beta');
 sub("localStorage.getItem('fi_'","localStorage.getItem('fib_'");sub("localStorage.setItem('fi_'","localStorage.setItem('fib_'");sub("localStorage.removeItem('fi_'","localStorage.removeItem('fib_'");
 sub("<title>Field Inspector</title>","<title>Field Inspector TEST</title>");
 // Fake data that always stays in the test version, plus a Reset test data button in More
@@ -34,6 +37,7 @@ const tail=`<script>window.fiCache='fib-${V}';if('serviceWorker' in navigator)ad
 fs.writeFileSync(D+'/index.html',head+app+tail);
 fs.copyFileSync('vendor/docx.js',D+'/vendor/docx.js');for(const f of ['pdf.min.js','pdf.worker.min.js'])fs.copyFileSync('vendor/'+f,D+'/vendor/'+f);
 fs.mkdirSync(D+'/vendor/spell',{recursive:true});for(const f of fs.readdirSync('vendor/spell'))fs.copyFileSync('vendor/spell/'+f,D+'/vendor/spell/'+f);
+fs.mkdirSync(D+'/vendor/fonts',{recursive:true});for(const f of fs.readdirSync('vendor/fonts'))fs.copyFileSync('vendor/fonts/'+f,D+'/vendor/fonts/'+f);
 fs.mkdirSync(D+'/vendor/ocr',{recursive:true});for(const f of fs.readdirSync('vendor/ocr'))fs.copyFileSync('vendor/ocr/'+f,D+'/vendor/ocr'+'/'+f);
 for(const f of fs.readdirSync('src/refs'))fs.copyFileSync('src/refs/'+f,D+'/refs/'+f);
 for(const f of ['icon-192.png','icon-512.png'])fs.copyFileSync('assets/'+f,D+'/'+f);
@@ -41,12 +45,14 @@ fs.writeFileSync(D+'/manifest.webmanifest',JSON.stringify({id:'./',name:'Field I
  icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,1));
 // Own cache prefix, and it only ever deletes its own old caches (never the live app's)
 fs.writeFileSync(D+'/sw.js',`const C='fib-${V}';const FILES=${JSON.stringify(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/docx.js','vendor/pdf.min.js','vendor/pdf.worker.min.js','vendor/spell/typo.js','vendor/spell/en_US.aff','vendor/spell/en_US.dic',...fs.readdirSync('src/refs').map(f=>'refs/'+f)])};
+/* Font files (about 2 MB): their own cache too. Change the number when a font file changes; a new file is added by itself */
+const FC='fonts-fib-1';const FNTS=${JSON.stringify(fs.readdirSync('vendor/fonts').filter(f=>f.endsWith('.ttf')).map(f=>'vendor/fonts/'+f))};
 /* Data plate reader files (about 7 MB): their own cache, downloaded once and kept across app updates */
 const OC='ocr-fib-7';const OCR=['vendor/ocr/tesseract.min.js','vendor/ocr/worker.min.js','vendor/ocr/tesseract-core-simd-lstm.wasm.js','vendor/ocr/eng.traineddata.gz'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>caches.open(OC).then(async c=>{for(const f of OCR)if(!(await c.match(f)))await c.add(f)}).catch(()=>{})).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>caches.open(FC).then(async c=>{for(const f of FNTS)if(!(await c.match(f)))await c.add(f)}).catch(()=>{})).then(()=>caches.open(OC).then(async c=>{for(const f of OCR)if(!(await c.match(f)))await c.add(f)}).catch(()=>{})).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fib-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
- if(new URL(e.request.url).pathname.includes('/vendor/ocr/')){e.respondWith(caches.open(OC).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{if(res.ok)c.put(e.request,res.clone());return res}))));return}
+ const own=/\\/vendor\\/(ocr|fonts)\\//.exec(new URL(e.request.url).pathname);if(own){e.respondWith(caches.open(own[1]==='ocr'?OC:FC).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{if(res.ok)c.put(e.request,res.clone());return res}))));return}
  e.respondWith(caches.match(e.request,{ignoreSearch:true,cacheName:C}).then(r=>{
   const net=fetch(e.request).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>r);
   return r||net;}))});

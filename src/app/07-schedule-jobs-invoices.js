@@ -58,9 +58,9 @@ const ARW=(dir,dbl)=>`<svg viewBox="0 0 24 24" width="26" height="26" aria-hidde
 const calDefault=()=>{const v=localGet('calview');return CAL_MODES.some(x=>x[0]===v)?v:(innerWidth>=900?'week':'day')};
 const openSched=()=>localGet('opensched')!=='0';
 function calInit(){return S.cal||(S.cal=weekSnap({mode:calDefault(),day:today(),who:'',cx:true}))}
-/* Pick a job's date and time on the Schedule (Jacob 2026-12-22): the calendar button in the job's Date box opens this instead of the phone's month picker.
+/* Pick a job's date and time on the Schedule (Jacob 2026-12-22): the job's Date box opens this, wherever it is tapped (2027-01-01: the button covers the whole box; the date can still be typed after Tab), instead of the phone's month picker.
    S.calPick = {id, date, start, dur, cal (the Schedule's own view, put back after), y (job screen scroll)}. The job stays in S.job, so unsaved typing is kept; nothing is saved until its Save button. */
-const dateBox=j=>`<div class="f fld" style="gap:4px"><label for="jdate">Date</label><span class="dpick"><input type="date" id="jdate" data-j="date" value="${esc(j.date||'')}"><button type="button" class="dpbtn" data-a="o-calpick" aria-label="Pick the date on my schedule" title="Pick on my schedule"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/></svg></button></span></div>`;
+const dateBox=j=>`<div class="f fld" style="gap:4px"><label for="jdatepk">Date</label><span class="dpick"><input type="date" id="jdate" aria-label="Date" data-j="date" value="${esc(j.date||'')}"><button type="button" class="dpbtn" id="jdatepk" data-a="o-calpick" aria-label="Pick the date on my schedule" title="Pick on my schedule"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/></svg></button></span></div>`;
 async function calPickStart(){const j=S.job,day=j.date||today();S.calPick={id:j.id,date:day,start:j.start||OFF.start||'09:00',dur:+j.dur||180,cal:S.cal,y:scrollY};
   S.cal=weekSnap({mode:innerWidth>=900?'week':'3day',day,who:'',cx:false});
   /* a late start can sit below the buttons: bring its block into view */
@@ -926,7 +926,7 @@ async function exportRcptWord(j,bid){try{await loadDocx()}catch(e){toast('Could 
   const {Document,Packer}=window.docx;
   const doc=new Document({creator:REP.company||'Field Inspector',title:(billIsReceipt(j,bid)?'Receipt ':'Invoice ')+billNo(j,bid),styles:{default:{document:{run:{font:'Calibri',size:22,color:'1B2530'}}}},
     sections:[{properties:{page:{size:LETTER,margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:await rcptDocx(j,bid)}]});
-  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(doc),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+  await saveBlob(billFile(j,bid)+'.docx',await Packer.toBlob(await FNT.word(doc)),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* Which receipts go in this inspection's report, and where (Report design & layout) */
 async function reportRcpts(insp,D){if(!D.rcptPos||D.rcptPos==='none'||!insp.jobId)return null;const j=await DB.get('jobs',insp.jobId);if(!j)return null;
   const ids=[...(j.rcptOff?[]:['main']),...billsOf(j).filter(b=>b.inReport).map(b=>b.id)].filter(id=>billTotal(j,id)>0);
@@ -1132,7 +1132,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   const tx=(k,l,ph='',rows=0)=>rows?`<label class="f">${l}<textarea data-rc="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(R[k]||'')}</textarea></label>`:`<label class="f">${l}<input type="text" data-rc="${k}" value="${esc(R[k]||'')}" placeholder="${esc(ph)}"></label>`;
   /* a typed box with font, color and bold for selected words */
   const rt=(k,l,ph='')=>`<div class="f fld rcrt${S.rcAa===k?' aa':''}"><span class="row" style="gap:8px;align-items:center"><span class="grow">${l}</span><button type="button" class="hlbtn${S.rcAa===k?' on':''}" data-a="o-rcaa" data-k="${k}" aria-expanded="${S.rcAa===k}">Aa Font, color, bold</button></span>${ph?`<span class="muted" style="font-weight:400">${ph}</span>`:''}${rteHTML('rc:'+k,rcRuns(R,k))}</div>`;
-  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FONTS.filter(f=>f!=='Calibri').map(f=>`<option value="${f}" ${(R[k]||'')===f?'selected':''}>${f||(k==='font'?'Calibri (normal)':'Same as the receipt')}</option>`).join('')}</select>`;
+  const fs=(k,l)=>`<select data-rc="${k}" aria-label="${esc(l)}" style="width:auto;max-width:100%">${FNT.opts(`<option value="">${k==='font'?'Calibri (normal)':'Same as the receipt'}</option>`,R[k]||'',['Calibri'])}</select>`;
   const ck=(k,l)=>`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-rc="${k}" ${R[k]?'checked':''}> ${l}</label>`;
   return topbar('Receipt design','Every invoice and receipt')+`<main style="max-width:1200px"><div class="dzgrid"><div class="dzctl">
   <div class="muted">Used for every invoice and receipt: on its own (PDF or Word), and inside the inspection report when the report design puts it there. Changes save as you go.</div>

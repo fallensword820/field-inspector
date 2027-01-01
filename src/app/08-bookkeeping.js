@@ -314,7 +314,7 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
    <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${LK.paid(j)?'<span class="pill warn">Payment waiting</span>':pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
   ${payC}
-  ${bkIncomeCards(y,oth,edx)}
+  ${bkIncomeCard(y,oth,edx)}
   ${await BM.card()}
   ${await BS.card()}
   ${await LK.card()}
@@ -538,12 +538,14 @@ async function stUndo(id){const B=bkOf(),x=(B.imports||[]).find(i=>i.id===id);if
   if(!await LK.may([...recs.map(e=>['expenses',e,null]),...(await DB.all('bank')).filter(s=>s.kind==='stmt'&&s.imp===id).map(s=>['bank',s,null])]))return false;
   for(const e of recs)await delO('expenses',e.id);await BM.undone(id);bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==id)});await saveOff();toast(`Took out ${recs.length} line${recs.length===1?'':'s'}`);return true}
 /* Cards on the Bookkeeping page */
-function bkIncomeCards(y,oth,ed){const B=bkOf(),imps=(B.imports||[]).slice(0,8),tot=r2(oth.reduce((s,e)=>s+e.amt,0));
+function bkIncomeCard(y,oth,ed){const tot=r2(oth.reduce((s,e)=>s+e.amt,0));
   return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Income not from a job</b><b>${money(tot)}</b></div>
    <div class="muted">Consulting, teaching, work for another inspector, a referral fee paid to you. It counts in Profit and loss and the tax summary. Job payments are already counted.</div>
    <div class="list" style="margin-top:6px">${oth.slice(0,30).map(e=>`<button class="li" data-a="o-ince" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.vendor||'Income')}</b><span class="muted"> · ${esc(fmtDate(e.date))}</span><br><span class="muted">${esc(e.note||'')}${e.note?' · ':''}${INCSH[e.line]}${e.acct?' · from '+esc(e.acct):''}</span></span><b class="${e.amt<0?'neg':''}">${money(e.amt)}</b></button>`).join('')||`<div class="empty">None in ${y}.</div>`}${oth.length>30?`<div class="muted">+ ${oth.length-30} more (all in the year-end package)</div>`:''}</div>
-   ${ed?'<button class="btn" data-a="o-incadd">+ Add income</button>':''}</div>
-  <div class="card"><b>Import a statement</b><div class="muted">Bring in a bank or credit card statement, or your Amazon order list. You pick what each line is: a business expense, income, or skip. Lines you already have, transfers and job payments are skipped for you, and the app remembers your picks for next time.</div>
+   ${ed?'<button class="btn" data-a="o-incadd">+ Add income</button>':''}</div>`}
+/* Sits right under Expenses and receipts (Jacob 2027-01-01) */
+function bkStmtCard(ed){const imps=(bkOf().imports||[]).slice(0,8);
+  return `<div class="card" id="stimpcard"><b>Import a statement</b><div class="muted">Bring in a bank or credit card statement, or your Amazon order list. You pick what each line is: a business expense, income, or skip. Lines you already have, transfers and job payments are skipped for you, and the app remembers your picks for next time.</div>
    ${ed?'<button class="btn primary block" data-a="o-stimp" style="margin-top:8px">&#11014; Import bank, card or Amazon file</button>':''}
    ${imps.length?`<div class="list" style="margin-top:6px">${imps.map(x=>`<div class="li" style="cursor:default"><span class="grow"><b>${esc(x.acct)}</b><span class="muted"> · ${esc(fmtDate(ymd(new Date(x.at))))}</span><br><span class="muted">${esc(x.file)} · ${x.nx} expense${x.nx===1?'':'s'} ${money(x.tx)}${x.ni?` · ${x.ni} income ${money(x.ti)}`:''}</span></span>${ed?`<button class="btn small" data-a="o-stundo" data-id="${esc(x.id)}">Undo</button>`:''}</div>`).join('')}</div>`:''}</div>`}
 /* Repeating expenses (Jacob 2026-12-11): e.rep monthly | quarterly | yearly from e.date (the effective date, can be in the past),
@@ -590,6 +592,7 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     <div class="grid2" id="xrbf"><label class="f">On<input type="date" name="rbd" value="${esc((rb0&&rb0.at)||today())}"></label><label class="f">How<select name="rbm">${REIMBM.map(x=>`<option ${(rb0&&rb0.method)===x?'selected':''}>${x}</option>`).join('')}</select></label></div></div>
    <div class="f"><span style="font-weight:600">Receipt photos${k0?` for ${esc(fmtDate(k0))}`:''}</span>${k0?'<div class="muted">Each month keeps its own receipt. Open that month in the list to add its photo.</div>':''}<div class="rcthumbs" id="xrc"></div>
     <label class="btn" style="display:inline-flex;gap:6px;cursor:pointer">&#128247; Add receipt photo<input type="file" accept="image/*" multiple hidden id="xrcin"></label></div>
+   <div id="xdup" class="xdup" role="status" hidden></div>
    <div class="muted" id="xerr" style="color:var(--bad)"></div>
    <div class="row">${e0?`<button type="button" class="btn danger" data-x="del">Delete</button>`:''}<button type="button" class="btn grow" data-x="no">Cancel</button><button class="btn grow primary">Save</button></div></form>`;
   document.body.appendChild(o);const F=o.querySelector('form'),v=n=>F.elements[n]?F.elements[n].value:'';
@@ -601,17 +604,18 @@ function expDlg(e0,kind,occ){return new Promise(async res=>{const e=e0?{...e0}:{
     const n=rp?expOcc({date:v('date'),rep:rp,repUntil:v('repUntil')},'0000-01-01','9999-12-31').length:0;
     o.querySelector('#xrepn').textContent=rp?`Pick a past date and the earlier ${rp==='yearly'?'years':'months'} fill in. ${n} so far, through today.`:'';
     const rate=mileRate(v('date'));const ln=expLn(v('cat'));o.querySelector('#xline').textContent=(v('cat')==='dist'?'Not an expense: money the owners take out (Schedule K line 16d). Doesn\'t lower profit.':ln?`${TF().short} line ${ln}`:`Not a deduction on ${TF().short}`)+(m?` · ${has(v('miles'))?v('miles'):0} mi × $${rate} = ${money(r2((+v('miles')||0)*rate))}`:v('cat')==='meals'?' · half counts as a deduction':'')};
-  const RX={o,isNew:!e0,v0:v('date')};
+  const RX={o,isNew:!e0,v0:v('date')},DUP=e0?null:XDUP.bind({o,F,added,done:res});/* 08g */
   thumbs();draw();F.addEventListener('input',draw);F.addEventListener('change',draw);if(kind==='snap')o.querySelector('#xrcin').click();else setTimeout(()=>F.elements[kind==='oop'&&!e.oopBy?'oop':e.cat==='mile'?'miles':'amt'].focus(),50);
-  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();RCPR.into(fs[0],RX)});
+  o.querySelector('#xrcin').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;o.querySelector('#xrc').insertAdjacentHTML('beforeend','<span class="muted">Adding…</span>');added.push(...await rcptAddFiles(fs));thumbs();if(DUP)DUP.look();RCPR.into(fs[0],RX)});
   o.addEventListener('click',async ev=>{const rv=ev.target.closest('[data-rv]');if(rv){rcptView(rv.src);return}
-    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();return}
+    const rd=ev.target.closest('[data-rdel]');if(rd){const id=rd.dataset.rdel,k=added.findIndex(r=>r.id===id);if(k>=0)added.splice(k,1);else dropped.add(id);thumbs();if(DUP)DUP.look();return}
     const b=ev.target.closest('[data-x]');if(!b)return;
     if(b.dataset.x==='no'){o.remove();res(null);return}
     if(b.dataset.x==='del'){o.remove();if(await ask(e.rep?'Delete this repeating expense? Every time it came due comes out. To stop it from now on instead, set an end date.':'Delete this expense?','Delete')){for(const id of allR(e))await delO('receipts',id);await delO('expenses',e.id);toast('Expense deleted');res('del')}else res(null)}});
   F.onsubmit=async ev=>{ev.preventDefault();const m=v('cat')==='mile',err=t=>{o.querySelector('#xerr').textContent=t};if(!v('date'))return err('Pick a date.');
     if(m?!(+v('miles')>0):!(+v('amt')>0))return err(m?'Type the miles.':'Type the amount.');if(m&&!v('insp')&&OFF.inspectors.length)return err('Pick whose miles these are. Each person has their own mileage log.');
     const rp=v('rep'),un=rp?v('repUntil'):'';if(un&&un<v('date'))return err('The end date is before the start.');
+    if(DUP&&await DUP.stop())return;
     const vals={cont:v('cat')==='labor'?v('cont'):'',payM:v('cat')==='labor'?v('payM'):'',cat:v('cat'),amt:m?'':r2(v('amt')),miles:m?+v('miles'):'',vendor:v('vendor').trim(),note:v('note').trim(),insp:v('insp'),rep:rp,repUntil:un,oopBy:v('oop')};
     const rbNow=v('oop')&&F.elements.rbk.checked?{at:v('rbd')||today(),method:v('rbm')}:null,rbK=k0||v('date'),rbBy={...(e.reimbBy||{})};if(rp){if(rbNow)rbBy[rbK]=rbNow;else delete rbBy[rbK]}
     for(const r of added)await putO('receipts',r);for(const id of dropped)await delO('receipts',id);
@@ -731,6 +735,7 @@ async function bkExpCard(y,from,to,all,ed){const ex=await expRows({},from,to,all
    <div class="muted">${own.length} expense${own.length===1?'':'s'} typed in for ${y}${ex.length>own.length?`, plus driving to ${ex.length-own.length} job${ex.length-own.length===1?'':'s'}`:''}.${noR.length?` <b>${noR.length} ${noR.length===1?'has':'have'} no receipt photo.</b>`:''}${back.length?` ${back.length} paid back to your people (${money(r2(back.reduce((t,e)=>t+e.amount,0)))}).`:''}</div>
    ${ed?`<div class="bkxb"><button class="btn primary" data-a="o-expsnap">&#128247; Snap a receipt</button><button class="btn" data-a="o-expadd">+ Add expense</button><button class="btn" data-a="o-expoop">+ Paid with my own money</button></div>`:''}
    <button class="btn block" data-a="o-exp" style="margin-top:6px">See all expenses and miles &rsaquo;</button></div>
+  ${bkStmtCard(ed)}
   ${oopCardHTML(owed)}`}
 /* Mark everything owed to one person as paid back */
 async function oopPayBack(pid){const g=(await oopOwed()).find(x=>x.id===pid);if(!g)return;
