@@ -44,7 +44,7 @@ for(const size of ['phone','tablet','pc']){
       const d=await op(),all={};for(const s of d.objectStoreNames)if(s!=='thumbs')all[s]=await new Promise(r=>{const q=d.transaction(s).objectStore(s).getAll();q.onsuccess=()=>r(q.result)});d.close();await new Promise(r=>{indexedDB.deleteDatabase('field-inspector-beta').onsuccess=r});
       const n=await op(7,x=>{for(const s in all)x.createObjectStore(s,{keyPath:'id'})});for(const s in all)await new Promise(r=>{const t=n.transaction(s,'readwrite');for(const v of all[s])t.objectStore(s).put(v);t.oncomplete=r});n.close()})};
   await old();await p.goto(url);await p.ready();const T=p.T;
-  ok(await T(`DB.db.version===8&&THUMB.has()`),'update: the older database opens with its data');
+  ok(await T(`DB.db.version===9&&THUMB.has()`),'update: the older database opens with its data');
   let left=9;for(let k=0;k<40&&left;k++){await p.waitForTimeout(500);left=await T(`(async()=>{const [a,b]=await THUMB.keys();return a.filter(x=>!b.includes(x)).length})()`)}
   ok(left===0,'update: every existing photo gets a thumbnail in the background, without opening it',left+' left');
   ok(await T(`(async()=>{for(const id of window.__ph||['th-0','th-7']){const r=await DB.get('photos',id);if(!r||(await createImageBitmap(r.blob)).width!==1280)return false}return true})()`),'update: the photos themselves are unchanged');

@@ -49,9 +49,14 @@ const mileRate=d=>{const R=OFF.mileRates||{},y=String(d||today()).slice(0,4);if(
 const r2=n=>Math.round((+n||0)*100)/100;
 const expAmt=e=>e.cat==='mile'?r2((+e.miles||0)*(has(e.rate)?+e.rate:mileRate(e.date))):r2(e.amt);
 const expDed=e=>!expLn(e.cat)?0:e.cat==='meals'?r2(expAmt(e)/2):expAmt(e);
+/* The days an expense counts on, as [day it counts, day it was bought]. On an S corp, something a person paid for counts on the day the business paid them
+   back (Jacob 2027-01-01), so December's receipt paid back in January is next year's expense. Not paid back yet: listed on the day it was bought, counted as $0.
+   bought = true goes by the day it was bought (a contractor's 1099 is for the year they got the money). */
+function expDays(e,from,to,bought){if(bought||!e.oopBy||!isSCorp())return expOcc(e,from,to).map(d=>[d,d]);
+  return expOcc(e,'0000-01-01','9999-12-31').map(d=>{const r=e.rep?(e.reimbBy||{})[d]:e.reimb;return [r&&r.at>d?r.at:d,d]}).filter(([x])=>x>=from&&x<=to)}
 /* Every expense row in the dates: the ones typed in, plus driving to jobs (one row per job, not saved) */
 async function expRows(A,from,to,all){const rows=[];
-  for(const e of await DB.view('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const d of expOcc(e,from,to))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
+  for(const e of await DB.view('expenses'))if(e.date&&!isInc(e)&&(!A.insp||e.insp===A.insp))for(const [dt,d] of expDays(e,from,to,A.bought))rows.push({...e,id:e.rep?e.id+'@'+d:e.id,sid:e.id,date:dt,occ:d,rcpt:e.rep?((e.rcptBy||{})[d]||[]):(e.rcpt||[]),reimb:e.oopBy?(e.rep?(e.reimbBy||{})[d]:e.reimb)||null:null,amount:expAmt(e),ded:expDed(e)});
     for(const r of rows)if(r.oopBy&&!r.reimb&&isSCorp()&&!r.pend){r.pend=true;r.ded=0}
   if(OFF.mileJobs!==false){const tod=today();for(const j of all||await DB.view('jobs')){if(!isJob(j)||!j.date||j.date<from||j.date>to||j.date>tod||j.status==='cancelled'||!has(j.miles)||+j.miles<=0)continue;
     /* One row for each inspector who drove, so each person's own log has it */
@@ -62,12 +67,19 @@ async function expRows(A,from,to,all){const rows=[];
     const mi=r2(j.rtMiles),rate=mileRate(j.date),amount=r2(mi*rate),dr=jDrivers(j);for(const who of dr.length?dr:[''])if(!A.insp||who===A.insp)rows.push({id:'job:'+j.id+(who&&who!==dr[0]?':'+who:''),jobId:j.id,auto:true,work:true,date:j.date,cat:'mile',miles:mi,rate,amount,ded:pd?0:amount,pend:pd,vendor:[j.place,addrOf(j)].filter(Boolean).join(', '),note:[j.what,j.notes].filter(Boolean).join(': '),insp:who})}}
   return rows.sort((a,b)=>b.date.localeCompare(a.date)||(a.auto?1:0)-(b.auto?1:0))}
 /* Income in the dates. Cash basis: money counts on the day it was paid (each invoice's payment date). Accrual: the job's price on the job's date. */
-function payEvents(j){if(j.status==='cancelled'&&!jobPaid(j))return [];return rcptIds(j).flatMap(bid=>{const tot=billTotal(j,bid),tx=billTax(j,bid);return payList(j,bid).map(x=>{const amt=x.kind==='refund'?-x.amt:x.amt;return {bid,amt,tax:tot>0&&tx?r2(amt*tx/tot):0,date:x.date||j.date,method:x.method||''}})})}
+function payEvents(j){return [...rcptIds(j).flatMap(bid=>taxShares(payList(j,bid),billTotal(j,bid),billTax(j,bid)).map(x=>({...x,bid}))),
+    ...(j.voidBills||[]).flatMap(b=>taxShares(voidPays(j,b),+b.total||0,voidTax(j,b)).map(x=>({...x,bid:b.id,vb:b})))].map(x=>({...x,amt:x.kind==='refund'?-x.amt:x.amt,date:x.date||j.date,method:x.method||''}))}
+/* The sales tax in each payment: worked out on the running total, so the parts always add up to the invoice's own tax to the cent (Jacob 2027-01-01) */
+function taxShares(L,tot,tx){let paid=0,had=0;return L.map(x=>{paid=r2(paid+(x.kind==='refund'?-x.amt:x.amt));const now=tot>0&&tx?r2(paid*tx/tot):0,tax=r2(now-had);had=now;return {...x,tax}})}
+/* A voided separate invoice keeps the money that was paid on it: it came in, so it stays in income until a refund is recorded (Jacob 2027-01-01) */
+const voidPays=(j,b)=>payList({...j,bills:[b]},b.id).map(x=>x.first&&!has((b.pay||{}).amount)?{...x,amt:r2(b.total)}:x);
+const voidTax=(j,b)=>has(b.tax)?+b.tax:taxRateOf(j)?r2((+b.total||0)-(+b.total||0)/(1+taxRateOf(j)/100)):0;
+const voidPaid=j=>r2((j.voidBills||[]).reduce((s,b)=>s+voidPays(j,b).reduce((t,x)=>t+(x.kind==='refund'?-x.amt:x.amt),0),0));
 function incomeRows(A,from,to,pool){const out=[];
   /* Sales tax collected is owed to the state, not income (Jacob 2026-12-20), so each payment's tax share is left out */
   if((A.basis||'cash')==='cash'){for(const j of pool)for(const p of payEvents(j))if(p.date>=from&&p.date<=to)out.push({j,date:p.date,amt:r2(p.amt-p.tax)})}
   /* Accrual: the job's price on its date; refunds come off on their own dates; a cancelled job counts the money kept (cancellation fee) */
-  else for(const j of pool){const ev=payEvents(j),refs=ev.filter(p=>p.amt<0);
+  else for(const j of pool){const ev=payEvents(j),refs=ev.filter(p=>p.amt<0&&!p.vb);
     if(j.status==='cancelled'){const kept=r2(ev.reduce((s,p)=>s+p.amt-p.tax,0));if(kept>0&&j.date>=from&&j.date<=to)out.push({j,date:j.date,amt:kept});continue}
     if(j.date>=from&&j.date<=to)out.push({j,date:j.date,amt:jobTotal(j)});
     for(const p of refs)if(p.date>=from&&p.date<=to)out.push({j,date:p.date,amt:r2(p.amt-p.tax)})}
@@ -157,10 +169,11 @@ const contById=id=>(bkOf().contractors||[]).find(c=>c.id===id);
 const nec1099Min=y=>+y>=2026?2000:600;
 const contCounts=m=>!/^(Card|PayPal)/.test(m||'');
 /* All payment events for the year (cash basis), with invoice, payer and the sales tax share of each one */
-function bkPayEvents(jobs,from,to){const out=[];for(const j of jobs){if(!isJob(j))continue;for(const bid of rcptIds(j)){const tot=billTotal(j,bid),tx=billTax(j,bid),to2=billTo(j,bid);
-  for(const x of payList(j,bid)){const d=x.date||j.date;if(d<from||d>to)continue;const sign=x.kind==='refund'?-1:1;
-    out.push({j,bid,date:d,amt:sign*x.amt,kind:x.kind,method:x.method||'',note:x.note||'',no:billNo(j,bid),payer:to2.name||'',tax:tot>0?r2(sign*x.amt*tx/tot):0})}}}
+function bkPayEvents(jobs,from,to){const out=[];for(const j of jobs){if(!isJob(j))continue;
+  for(const x of payEvents(j)){if(x.date<from||x.date>to)continue;const b=x.vb;
+    out.push({j,bid:x.bid,date:x.date,amt:x.amt,kind:x.kind,method:x.method,note:[x.note,b&&'Invoice voided'].filter(Boolean).join(' · '),no:b?voidNo(j,b):billNo(j,x.bid),payer:(b?b.to||{}:billTo(j,x.bid)).name||'',tax:x.tax})}}
   return out.sort((a,b)=>a.date.localeCompare(b.date))}
+const voidNo=(j,b)=>rcptNo(j)+'-'+b.no;
 /* Every invoice dated in the range, voided ones too */
 function bkInvoices(jobs,from,to){const out=[];for(const j of jobs){if(!isJob(j)||j.hold||!j.date||j.date<from||j.date>to||(j.visit&&!(j.services||[]).length))continue;
   const vj=j.status==='cancelled';for(const bid of rcptIds(j)){const tot=billTotal(j,bid);if(!tot&&vj&&!payList(j,bid).length)continue;
@@ -168,11 +181,11 @@ function bkInvoices(jobs,from,to){const out=[];for(const j of jobs){if(!isJob(j)
     out.push({j,bid,no:billNo(j,bid),date:j.date,dueDate:jDueDate(j),to:billTo(j,bid).name||'',kind:bid==='main'?'Client':billToLbl(billsOf(j).find(b=>b.id===bid)),
       sub:r2(tot-billTax(j,bid)),tax:billTax(j,bid),tot,paid,ref,due:vj?0:due,
       over:billOver(j,bid),st:j.void?'Void':vj?(paid?'Cancelled (paid)':'Cancelled'):billOver(j,bid)>0?'Overpaid':due<=0?'Paid':today()>jDueDate(j)?'Past due':paid?'Part paid':'Unpaid'})}
-  for(const b of j.voidBills||[])out.push({j,bid:b.id,no:(j.invNo||rcptNo(j))+'-'+b.no,date:j.date,dueDate:'',to:(b.to||{}).name||'',kind:billToLbl(b),sub:b.total||0,tax:0,tot:b.total||0,paid:0,ref:0,due:0,st:'Void',voidAt:b.voidAt,voidBy:b.voidBy})}
+  for(const b of j.voidBills||[]){const vp=voidPays(j,b),add=k=>r2(vp.filter(x=>x.kind===k).reduce((s,x)=>s+x.amt,0)),tax=voidTax(j,b);out.push({j,bid:b.id,no:voidNo(j,b),date:j.date,dueDate:'',to:(b.to||{}).name||'',kind:billToLbl(b),sub:r2((b.total||0)-tax),tax,tot:b.total||0,paid:add('pay'),ref:add('refund'),due:0,st:'Void',voidAt:b.voidAt,voidBy:b.voidBy})}}
   return out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.no).localeCompare(String(b.no)))}
 /* 1099 totals for a year */
 async function bk1099(y){const from=y+'-01-01',to=y+'-12-31',m=new Map();
-  for(const e of await expRows({},from,to,[]))if(e.cont&&!e.auto){const g=m.get(e.cont)||{c:contById(e.cont)||{id:e.cont,name:'(removed contractor)'},all:0,nec:0,n:0};g.n++;g.all=r2(g.all+e.amount);if(contCounts(e.payM))g.nec=r2(g.nec+e.amount);m.set(e.cont,g)}
+  for(const e of await expRows({bought:true},from,to,[]))if(e.cont&&!e.auto){const g=m.get(e.cont)||{c:contById(e.cont)||{id:e.cont,name:'(removed contractor)'},all:0,nec:0,n:0};g.n++;g.all=r2(g.all+e.amount);if(contCounts(e.payM))g.nec=r2(g.nec+e.amount);m.set(e.cont,g)}
   for(const c of bkOf().contractors||[])if(!m.has(c.id))m.set(c.id,{c,all:0,nec:0,n:0});
   return [...m.values()].sort((a,b)=>b.nec-a.nec)}
 /* ----- A plain .zip (no compression) for the year-end package ----- */
@@ -191,30 +204,31 @@ const dataURLBytes=d=>{const b=atob(String(d).split(',')[1]||'');const u=new Uin
 /* Everything the accountant needs for one year, in one .zip */
 async function bkPackage(y){const from=y+'-01-01',to=y+'-12-31',all=await DB.all('jobs'),jobs=all.filter(isJob),n2=v=>r2(v).toFixed(2),files=[],insName=id=>(inspById(id)||{}).name||'';
   toast('Putting the package together…');
-  const ev=bkPayEvents(jobs,from,to),inv=bkInvoices(jobs,from,to),ex=await expRows({},from,to,all),oth=await incRows({},from,to),C=schedC(ev.map(x=>({date:x.date,amt:x.amt})),ex,oth),taxIn=r2(ev.reduce((s,x)=>s+x.tax,0));
+  const ev=bkPayEvents(jobs,from,to),inv=bkInvoices(jobs,from,to),ex=await expRows({},from,to,all),oth=await incRows({},from,to),C=schedC(ev.map(x=>({date:x.date,amt:r2(x.amt-x.tax)})),ex,oth),taxIn=r2(ev.reduce((s,x)=>s+x.tax,0));
   const miles=ex.filter(e=>e.cat==='mile'),mi=r2(miles.reduce((t,e)=>t+(+e.miles||0),0)),N=await bk1099(y),min=nec1099Min(y);
   /* Receipt photos, named so they match the expense list */
   const rcName=new Map();let rn=0;
   for(const e of ex){const ids=e.rcpt||[];const nm=[];for(const id of ids){const r=await DB.get('receipts',id);if(!r||!r.d)continue;rn++;const f=`Receipts/${e.date} ${String(e.vendor||expCat(e.cat)[3]).replace(/[^\w\- ]+/g,'').trim().slice(0,40)} ${n2(e.amount)}${ids.length>1?' ('+(nm.length+1)+')':''}.jpg`;files.push({name:f,data:dataURLBytes(r.d)});nm.push(f.slice(9))}rcName.set(e.id,nm.join('; '))}
-  const T=C.T;files.unshift({name:`1 Tax summary (${T.short}).csv`,data:csvText([T.col,'Item','Amount $'],[['','Tax year',String(y)],['','Tax form',T.name],['','Income counted','When paid (cash basis)'],...taxLines(C,n2,taxIn?[['','  of which sales tax collected',n2(taxIn)]]:[]),...(T.sc?scorpPkgRows(ex,n2):[]),['','Business miles',String(mi)],['','Refunds given (already taken out of line 1)',n2(-ev.filter(x=>x.kind==='refund').reduce((s,x)=>s+x.amt,0))],['','Prepared by Field Inspector. Not tax advice; review with your tax preparer.','']])});
+  const T=C.T;files.unshift({name:`1 Tax summary (${T.short}).csv`,data:csvText([T.col,'Item','Amount $'],[['','Tax year',String(y)],['','Tax form',T.name],['','Income counted','When paid (cash basis)'],...taxLines(C,n2,[]),...(taxIn?[['','Sales tax collected (owed to the state, not in the income above)',n2(taxIn)]]:[]),...(T.sc?scorpPkgRows(ex,n2):[]),['','Business miles',String(mi)],['','Refunds given (already taken out of line 1)',n2(-ev.filter(x=>x.kind==='refund').reduce((s,x)=>s+x.amt,0))],['','Prepared by Field Inspector. Not tax advice; review with your tax preparer.','']])});
   files.push({name:'2 Income - payments received.csv',data:csvText(['Date','Invoice number','Type','Paid by','Property','Inspector','Method','Amount $','Sales tax in it $','Note'],
     ev.map(x=>[x.date,x.no,x.kind==='refund'?'Refund':'Payment',x.payer,addrOf(x.j),jIns(x.j).map(insName).filter(Boolean).join(' + '),x.method,n2(x.amt),n2(x.tax),x.note]).concat([['Total','','','','','','',n2(ev.reduce((s,x)=>s+x.amt,0)),n2(taxIn),'']]))});
   /* Income by month and inspector (a job with two inspectors is split between them) */
-  const ins=OFF.inspectors.map(x=>x.id),byM=new Map();for(const x of ev){const k=x.date.slice(0,7),r=byM.get(k)||byM.set(k,{t:0,by:{}}).get(k);r.t+=x.amt;const l=jIns(x.j);for(const id of l.length?l:['']){r.by[id]=(r.by[id]||0)+x.amt/(l.length||1)}}
-  files.push({name:'3 Income by month and inspector.csv',data:csvText(['Month','Total $',...OFF.inspectors.map(x=>x.name||'(no name)'),'No inspector'],[...byM.entries()].sort().map(([k,r])=>[k,n2(r.t),...ins.map(id=>n2(r.by[id]||0)),n2(r.by['']||0)]))});
+  const ins=OFF.inspectors.map(x=>x.id),byM=new Map();for(const x of ev){const k=x.date.slice(0,7),r=byM.get(k)||byM.set(k,{t:0,by:{}}).get(k);const a=x.amt-x.tax;r.t+=a;const l=jIns(x.j);for(const id of l.length?l:['']){r.by[id]=(r.by[id]||0)+a/(l.length||1)}}
+  files.push({name:'3 Income by month and inspector.csv',data:csvText(['Month',taxIn?'Total before sales tax $':'Total $',...OFF.inspectors.map(x=>x.name||'(no name)'),'No inspector'],[...byM.entries()].sort().map(([k,r])=>[k,n2(r.t),...ins.map(id=>n2(r.by[id]||0)),n2(r.by['']||0)]))});
   files.push({name:'4 Invoices.csv',data:csvText(['Invoice number','Date','Due date','Status','Bill to','Who pays','Property','Services','Subtotal $','Sales tax $','Total $','Paid $','Refunded $','Balance due $','Voided on'],
     inv.map(x=>[x.no,x.date,x.dueDate,x.st,x.to,x.kind,addrOf(x.j),x.bid==='main'?(x.j.services||[]).map(s=>s.name).filter(Boolean).join('; '):'',n2(x.sub),n2(x.tax),n2(x.tot),n2(x.paid),n2(x.ref),n2(x.due),x.voidAt?fmtDate(ymd(new Date(x.voidAt))):x.j.void?fmtDate(ymd(new Date(x.j.void.at))):'']))});
   const owed=jobs.filter(j=>j.status!=='cancelled'&&!j.hold&&j.date&&j.date<=to&&jobDue(j)>0);
   files.push({name:'5 Unpaid invoices.csv',data:csvText(['Invoice number','Date','Due date','Days late (today)','Bill to','Property','Balance due $'],owed.flatMap(j=>rcptIds(j).filter(id=>billDue(j,id)>0).map(id=>[billNo(j,id),j.date,jDueDate(j),String(daysLate(j)),billTo(j,id).name||'',addrOf(j),n2(billDue(j,id))])))});
   files.push({name:'6 Expenses.csv',data:csvText(['Date',T.col,'Line name','Category','Paid to / where','What for','Inspector','Miles','Rate per mile','Amount $','Deductible $','Contractor (1099)','How paid','Receipt photo file','Paid with'],
-    [...ex].reverse().map(e=>{const c=expCat(e.cat),ln=expLn(e.cat);return [e.date,ln||'Not a deduction',lnName(ln),c[1],e.vendor||'',e.note||'',insName(e.insp),e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.cont?(contById(e.cont)||{}).name||'(removed)':'',e.payM||'',rcName.get(e.id)||'',e.oopBy?'Out of pocket: '+personName(e.oopBy)+(e.reimb?', paid back '+e.reimb.at:', NOT paid back yet'+(T.sc?' (not counted)':'')):e.auto?'':'Business']}))});
+    [...ex].reverse().map(e=>{const c=expCat(e.cat),ln=expLn(e.cat);return [e.date,ln||'Not a deduction',lnName(ln),c[1],e.vendor||'',e.note||'',insName(e.insp),e.cat==='mile'?e.miles:'',e.cat==='mile'?e.rate:'',n2(e.amount),n2(e.ded),e.cont?(contById(e.cont)||{}).name||'(removed)':'',e.payM||'',rcName.get(e.id)||'',e.oopBy?'Out of pocket: '+personName(e.oopBy)+(e.reimb?(e.occ!==e.date?', bought '+e.occ:'')+', paid back '+e.reimb.at:', NOT paid back yet'+(T.sc?' (not counted)':'')):e.auto?'':'Business']}))});
   {const used=new Set();for(const g of mileByPerson(miles)){let nm=fileSafe(g.name);for(let k=2;used.has(nm.toLowerCase());k++)nm=fileSafe(g.name)+' '+k;used.add(nm.toLowerCase());files.push({name:`7 Mileage log - ${nm}.csv`,data:csvText(['Date','Start','Destination','Business purpose','Driver','Miles','Rate per mile','Deduction $'],[...g.rows].reverse().map(e=>[e.date,e.auto?OFF.address||'Office':(e.from||''),e.vendor||'',e.note||'',insName(e.insp),e.miles,e.rate,n2(e.amount)]).concat([['Total','','','','',String(g.mi),'',n2(g.amt)]]))})}}
   files.push({name:'8 Contractors 1099-NEC.csv',data:csvText(['Contractor','Business name','Address','Email','W-9 on file','Tax ID type','Tax ID last 4','Paid in '+y+' $','Counts for 1099-NEC $ (not card or PayPal)','Needs a 1099-NEC (at least $'+min+')'],
     N.map(g=>[g.c.name||'',g.c.biz||'',g.c.addr||'',g.c.email||'',g.c.w9?'Yes'+(g.c.w9At?' ('+g.c.w9At+')':''):'No',g.c.tinType||'',g.c.tin4||'',n2(g.all),n2(g.nec),g.nec>=min?'Yes, file by Jan 31':'No']))});
   if(taxIn||inv.some(x=>x.tax)){const m=new Map();for(const x of ev){const k=x.date.slice(0,7),r=m.get(k)||m.set(k,{s:0,t:0}).get(k);r.s+=x.amt-x.tax;r.t+=x.tax}
     files.push({name:'9 Sales tax collected.csv',data:csvText(['Month','Sales before tax $','Sales tax collected $'],[...m.entries()].sort().map(([k,r])=>[k,n2(r.s),n2(r.t)]).concat([['Total',n2([...m.values()].reduce((s,r)=>s+r.s,0)),n2(taxIn)]]))})}
   if(oth.length)files.push({name:'10 Income not from jobs.csv',data:csvText(['Date',T.col,'Paid by','What for','From statement','Amount $'],[...oth].reverse().map(e=>[e.date,e.line==='6'?T.oth:T.gross,e.vendor||'',e.note||'',e.acct||'',n2(e.amt)]).concat([['Total','','','','',n2(oth.reduce((s,e)=>s+e.amt,0))]]))});
-  files.unshift({name:'READ ME.txt',data:`${REP.company||'Field Inspector'}: records for ${y}\r\nMade ${new Date().toLocaleString()} by Field Inspector.\r\n\r\n1 Tax summary: ${T.name} lines, cash basis (income counts on the day it was paid).${T.sc?' Owner pay and distributions are listed under it.':''}\r\n2 Every payment and refund, with its invoice number.\r\n3 Income by month and inspector.\r\n4 Every invoice dated ${y}, voided ones included (numbers are never reused).\r\n5 Invoices still unpaid.\r\n6 Expenses by ${T.short} line; receipt photos are in the Receipts folder.${T.sc?' Expenses an owner or employee paid personally count once the business paid them back (accountable plan).':''}\r\n7 Mileage log, one file per person: date, start, destination, purpose and miles.\r\n8 Contractors paid, and who needs a 1099-NEC.\r\n${files.some(f=>f.name.startsWith('9'))?'9 Sales tax collected by month.\r\n':''}${oth.length?`10 Income not from inspection jobs (${T.short} line ${T.gross} or ${T.oth}).\r\n`:''}\r\nTotals: income $${n2(C.gi)}, ${T.sc?'deductions':'expenses'} $${n2(C.tot)}, net $${n2(C.net)}, ${mi} business miles, ${rn} receipt photos.\r\nThe spreadsheets open in Excel or Google Sheets and import into QuickBooks.\r\nKeep this file for at least 7 years.\r\nNot tax advice; your tax preparer decides how each item is reported.\r\n`});
+  const bsF=await BS.files(+y);files.push(...bsF);
+  files.unshift({name:'READ ME.txt',data:`${REP.company||'Field Inspector'}: records for ${y}\r\nMade ${new Date().toLocaleString()} by Field Inspector.\r\n\r\n1 Tax summary: ${T.name} lines, cash basis (income counts on the day it was paid).${T.sc?' Owner pay and distributions are listed under it.':''}\r\n2 Every payment and refund, with its invoice number.\r\n3 Income by month and inspector.\r\n4 Every invoice dated ${y}, voided ones included (numbers are never reused).\r\n5 Invoices still unpaid.\r\n6 Expenses by ${T.short} line; receipt photos are in the Receipts folder.${T.sc?' Expenses an owner or employee paid personally count once the business paid them back (accountable plan).':''}\r\n7 Mileage log, one file per person: date, start, destination, purpose and miles.\r\n8 Contractors paid, and who needs a 1099-NEC.\r\n${files.some(f=>f.name.startsWith('9'))?'9 Sales tax collected by month.\r\n':''}${oth.length?`10 Income not from inspection jobs (${T.short} line ${T.gross} or ${T.oth}).\r\n`:''}${bsF.length?'11 Balance sheet. 12 Book profit and tax profit. 13 The records behind them. All three are a DRAFT for accountant review.\r\n':''}\r\nTotals: income $${n2(C.gi)}, ${T.sc?'deductions':'expenses'} $${n2(C.tot)}, net $${n2(C.net)}, ${mi} business miles, ${rn} receipt photos.\r\nThe spreadsheets open in Excel or Google Sheets and import into QuickBooks.\r\nKeep this file for at least 7 years.\r\nNot tax advice; your tax preparer decides how each item is reported.\r\n`});
   await saveBlob(`${y} records for the accountant.zip`,makeZip(files),'application/zip');localSet('bkpkg',JSON.stringify({...JSON.parse(localGet('bkpkg')||'{}'),[y]:Date.now()}))}
 /* Add a payment or refund */
 function payDlg(kind,amt,max){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
@@ -292,15 +306,18 @@ async function vBooks(){const ty=+today().slice(0,4),y=S.bkY||(+today().slice(5,
   const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
   const ro=ed?'':'disabled',oth=await incRows({},from,to),edx=can('expenses'),exC=await bkExpCard(y,from,to,all,edx),exAll=await expRows({},from,to,all),formC=bkFormCard(y,exAll,ed),payC=await bkPayrollCard(y,from,to,can('office'));
   return oTop('Bookkeeping and taxes')+`<main>
-  ${exC}
+  ${await OLDP.card()}${exC}
   <div class="kpis">${kpi('Payments received',money(Math.round(pays.reduce((s,x)=>s+x.amt,0))),`${pays.length} payment${pays.length===1?'':'s'} in ${y}`)}${kpi('Refunds',money(Math.round(-refs.reduce((s,x)=>s+x.amt,0))),`${refs.length} refund${refs.length===1?'':'s'}`)}
    ${kpi('Still owed',money(Math.round(owed.reduce((s,j)=>s+jobDue(j),0))),`${owed.length} job${owed.length===1?'':'s'}, all years`)}${kpi('Past due',money(Math.round(owed.filter(pastDue).reduce((s,j)=>s+jobDue(j),0))),`${owed.filter(pastDue).length} job${owed.filter(pastDue).length===1?'':'s'}`,owed.some(pastDue)?'neg':'')}${kpi('Income not from jobs',money(Math.round(oth.reduce((s,e)=>s+e.amt,0))),`${oth.length} item${oth.length===1?'':'s'} in ${y}`)}</div>
   <div class="card"><b>Unpaid and past due</b><div class="muted">Every job with money still owed, oldest first. A job is past due ${B.payDays?B.payDays+' days after':'the day after'} the inspection.</div>
    <table class="pltab"><tbody>${age.map(([l,f])=>{const L=owed.filter(f);return `<tr><td>${l}</td><td>${L.length}</td><td>${money(L.reduce((s,j)=>s+jobDue(j),0))}</td></tr>`}).join('')}</tbody></table>
-   <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
+   <div class="list" style="margin-top:6px">${owed.slice(0,40).map(j=>`<button class="li" data-a="o-job" data-id="${esc(j.id)}"><span class="grow"><b>${esc(rcptNo(j))}</b> · ${esc(fmtDate(j.date))} · ${esc(j.address||'')}<br><span class="muted">${esc((j.client||{}).name||'')}${pastDue(j)?` · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late`:` · due ${esc(fmtDate(jDueDate(j)))}`}</span></span><b>${money(jobDue(j))}</b>${LK.paid(j)?'<span class="pill warn">Payment waiting</span>':pastDue(j)?'<span class="pill bad">Past due</span>':''}</button>`).join('')||'<div class="empty">Nothing owed. Nice.</div>'}</div>
    <label class="f">When is an invoice due?<select data-bk="payDays" ${ro}>${[[0,'On the day of the inspection'],[7,'7 days after'],[15,'15 days after'],[30,'30 days after']].map(([k,l])=>`<option value="${k}" ${+B.payDays===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
   ${payC}
   ${bkIncomeCards(y,oth,edx)}
+  ${await BM.card()}
+  ${await BS.card()}
+  ${await LK.card()}
   <h3 class="bkhd" style="margin:22px 4px 4px">End of year and setup</h3>
   <div class="card" style="border-left:5px solid var(--accent,#16324f)"><b>Year-end package for your accountant</b>
    <div class="muted">One .zip file with everything for ${y}: tax summary, every payment and refund, income by month and inspector, every invoice (voided ones too), unpaid invoices, expenses with their receipt photos, the mileage log, 1099 contractors${taxIn?' and sales tax':''}. The spreadsheets open in Excel and import into QuickBooks.</div>
@@ -373,7 +390,7 @@ function stmDate(s){s=String(s||'').trim();let m;
 function stNum(s){s=String(s==null?'':s).trim();if(!s)return NaN;const neg=/\(.*\)/.test(s)||/-/.test(s.replace(/\s/g,''));const d=s.replace(/[^0-9.]/g,'');if(!d||isNaN(+d))return NaN;return neg?-+d:+d}
 function ofxParse(t){const out=[];const re=/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>|$)/gi;let m;
   while((m=re.exec(t))){const g=k=>{const x=new RegExp('<'+k+'>([^<\\r\\n]*)','i').exec(m[1]);return x?x[1].trim().replace(/&amp;/g,'&'):''};
-    const nm=g('NAME')||g('PAYEE'),mo=g('MEMO');out.push({date:stmDate(g('DTPOSTED')),amt:stNum(g('TRNAMT')),desc:nm||mo,memo:nm&&mo&&mo!==nm?mo:'',bcat:''})}
+    const nm=g('NAME')||g('PAYEE'),mo=g('MEMO');out.push({date:stmDate(g('DTPOSTED')),amt:stNum(g('TRNAMT')),desc:nm||mo,memo:nm&&mo&&mo!==nm?mo:'',bcat:'',fit:g('FITID')})}
   return out}
 /* Which column is which, from the header names */
 function stHead(rows){for(let i=0;i<Math.min(rows.length,25);i++){const r=rows[i].map(x=>String(x).trim().toLowerCase());
@@ -387,11 +404,12 @@ function stMap(h){const H=h.map(x=>String(x).trim().toLowerCase()),f=(...res)=>{
     memo:amz?-1:f(/^memo$/,/^details$/),cat:amz?-1:f(/^category$/),st:amz?f(/order status/):-1};
   if(M.memo===M.desc)M.memo=-1;if(M.amt>=0){M.out=-1;M.inn=-1}return M}
 /* The lines of the file, money out negative */
-function stLines(R){if(R.ofx)return R.ofx.map((r,i)=>({...r,i})).filter(r=>r.date&&!isNaN(r.amt)&&r.amt!==0);
+function stLines(R){R.unread=[];if(R.ofx)return R.ofx.map((r,i)=>({...r,i})).filter(r=>{if(!r.date||isNaN(r.amt)){R.unread.push(r.desc||'(no description)');return false}return r.amt!==0});
+  const no=r=>{const t=r.map(x=>String(x==null?'':x).trim()).filter(Boolean);if(t.length>1)R.unread.push(t.join(' · ').slice(0,90))};/* listed on the statement: a line the app can't read would make the balance wrong */
   const M=R.map,c=(r,k)=>M[k]>=0?String(r[M[k]]==null?'':r[M[k]]).trim():'',out=[];
-  for(const [i,r] of R.data.entries()){const date=stmDate(c(r,'date'));if(!date)continue;let amt;
-    if(M.amt>=0)amt=stNum(c(r,'amt'));else{const a=stNum(c(r,'inn')),b=stNum(c(r,'out'));if(isNaN(a)&&isNaN(b))continue;amt=(isNaN(a)?0:Math.abs(a))-(isNaN(b)?0:Math.abs(b))}
-    if(isNaN(amt)||amt===0)continue;if(M.amz){if(/cancel/i.test(c(r,'st')))continue;amt=-Math.abs(amt)}
+  for(const [i,r] of R.data.entries()){const date=stmDate(c(r,'date'));if(!date){no(r);continue}let amt;
+    if(M.amt>=0)amt=stNum(c(r,'amt'));else{const a=stNum(c(r,'inn')),b=stNum(c(r,'out'));if(isNaN(a)&&isNaN(b)){no(r);continue}amt=(isNaN(a)?0:Math.abs(a))-(isNaN(b)?0:Math.abs(b))}
+    if(isNaN(amt)){no(r);continue}if(amt===0)continue;if(M.amz){if(/cancel/i.test(c(r,'st')))continue;amt=-Math.abs(amt)}
     out.push({i,date,amt:r2(amt),desc:c(r,'desc')||'(no description)',memo:c(r,'memo'),bcat:c(r,'cat')})}
   /* A card file with one Amount column: whichever sign most lines have is the purchases */
   if(!M.amz&&M.amt>=0&&R.t==='card'&&out.filter(x=>x.amt>0).length>out.filter(x=>x.amt<0).length)for(const x of out)x.amt=-x.amt;
@@ -441,8 +459,8 @@ function stGuess(r,R,X){const key=stKey(r.desc),d=r.desc+' '+(r.memo||''),rule=X
   for(const [re,c] of STKW)if(re.test(d))return out('x:'+c,'Looks like '+catShort(c).toLowerCase(),c==='fees'||c==='other');
   if(r.bcat)for(const [re,c] of STBCAT)if(re.test(r.bcat))return out('x:'+c,'Bank calls it '+r.bcat,true);
   return out('skip','Pick a category, or leave it skipped if it was personal',true)}
-function stBuild(R,X){const seen=new Map();R.rows=stLines(R).map(r=>{const k=r.date+'|'+r.amt+'|'+stKey(r.desc)+'|'+(R.t==='amazon'?r.desc.slice(0,40):R.acct.toLowerCase());const n=(seen.get(k)||0)+1;seen.set(k,n);
-  const x={...r,h:k+'|'+n};const g=stGuess(x,R,X);return {...x,v:g.v,g:g.v,why:g.why,need:g.need}}).sort((a,b)=>a.date.localeCompare(b.date))}
+function stBuild(R,X){const seen=new Map();let L0=stLines(R);if(R.st)L0=BM.only(R,L0);R.rows=L0.map(r=>{const k=r.date+'|'+r.amt+'|'+stKey(r.desc)+'|'+(R.t==='amazon'?r.desc.slice(0,40):R.acct.toLowerCase());const n=(seen.get(k)||0)+1;seen.set(k,n);
+  const x={...r,h:k+'|'+n};const g=stGuess(x,R,X);if(R.st&&BM.payout(x)&&g.v!=='skip')Object.assign(g,{v:'skip',why:'Payout from Square, PayPal or Stripe: match it to the job payments in it'});return {...x,v:g.v,g:g.v,why:g.why,need:g.need}}).sort((a,b)=>a.date.localeCompare(b.date))}
 /* ----- Step 1: what kind of file ----- */
 const STHELP={bank:'On your bank\'s website, open the account, pick Download or Export, choose the dates, and pick CSV (also called Excel or spreadsheet) or Quicken (.QFX or .OFX).',
   card:'On the card\'s website, open Statements or Activity, pick Download, choose the dates, and pick CSV or Quicken (.QFX or .OFX).',
@@ -451,18 +469,18 @@ function stPick(){return new Promise(res=>{const o=document.createElement('div')
   o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" style="max-width:460px;text-align:left" autocomplete="off"><b>Import a statement</b>
    <div class="muted">You'll see every line before anything is added, and you pick what each one is.</div>
    <label class="f">What is it?<select name="t">${[['bank','Bank account (checking or savings)'],['card','Credit card'],['amazon','Amazon order history']].map(([k,l])=>`<option value="${k}" ${L.t===k?'selected':''}>${l}</option>`).join('')}</select></label>
-   <label class="f" id="stacct">Account name (shows on each line)<input type="text" name="a" value="${esc(L.a||'')}" placeholder="Chase business card"></label>
+   ${BM.on()?'<div id="stbm"></div>':''}<label class="f" id="stacct">${BM.on()?'Name of the new account':'Account name (shows on each line)'}<input type="text" name="a" value="${BM.on()?'':esc(L.a||'')}" placeholder="Chase business card"></label>
    <div class="muted" id="sthelp"></div>
    <div class="muted">PDF statements can't be read reliably. Download a CSV or Quicken file instead; every bank and card offers one.</div>
    <div class="err" id="sterr" style="color:var(--bad)"></div>
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><label class="btn grow primary" style="text-align:center">Choose the file<input type="file" accept=".csv,.ofx,.qfx,.qbo,.txt,text/csv" hidden></label></div></form>`;
-  document.body.appendChild(o);const F=o.querySelector('form'),help=()=>{const t=F.elements.t.value;o.querySelector('#sthelp').textContent=STHELP[t];o.querySelector('#stacct').hidden=t==='amazon'};help();
+  document.body.appendChild(o);const F=o.querySelector('form'),help=()=>{const t=F.elements.t.value;o.querySelector('#sthelp').textContent=STHELP[t];o.querySelector('#stacct').hidden=t==='amazon';if(BM.on())BM.pickAcct(o,t)};help();
   F.elements.t.onchange=help;o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};F.onsubmit=ev=>ev.preventDefault();
   o.querySelector('input[type=file]').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const t=F.elements.t.value,a=t==='amazon'?'Amazon':(F.elements.a.value.trim()||(t==='card'?'Credit card':'Bank'));
     if(/\.pdf$/i.test(f.name)){o.querySelector('#sterr').textContent='That is a PDF. Download the CSV or Quicken file from the website instead.';return}
     if(/\.xlsx?$/i.test(f.name)){o.querySelector('#sterr').textContent='That is an Excel file. Open it in Excel and use Save As, CSV, or download CSV from the website.';return}
-    const text=await f.text();localSet('stlast',JSON.stringify({t,a:t==='amazon'?L.a||'':a}));
-    const R={t,acct:a,file:f.name,flip:false};
+    const text=await f.text();localSet('stlast',JSON.stringify({t,a:t==='amazon'||BM.on()?L.a||'':a}));
+    const R={t,acct:a,file:f.name,flip:false};if(BM.on()&&t!=='amazon'){const er=BM.picked(o,R,text);if(er){o.querySelector('#sterr').textContent=er;ev.target.value='';return}}
     if(/<OFX>|OFXHEADER/i.test(text)){R.ofx=ofxParse(text);if(!R.ofx.length){o.querySelector('#sterr').textContent='No transactions found in that file.';return}}
     else{const rows=csvParse(text);let hi=stHead(rows);if(!rows.length){o.querySelector('#sterr').textContent='That file is empty.';return}
       if(hi<0){R.hdr=rows[0].map((_,i)=>'Column '+(i+1));R.data=rows;const c0=rows.slice(0,8),col=fn=>R.hdr.findIndex((_,i)=>c0.filter(r=>fn(r[i])).length>=Math.min(3,c0.length));
@@ -486,7 +504,7 @@ function stReview(R,X){return new Promise(res=>{stBuild(R,X);const o=document.cr
   document.body.appendChild(o);const L=o.querySelector('.stlist'),cnt=()=>{const a=R.rows.filter(r=>r.v!=='skip'),ex=a.filter(r=>r.v.startsWith('x:')),inc=a.filter(r=>r.v.startsWith('i:')),nd=R.rows.filter(r=>r.need&&r.v===r.g).length;
     const d=R.rows.length?`${fmtDate(R.rows[0].date)} to ${fmtDate(R.rows[R.rows.length-1].date)}`:'';
     o.querySelector('#stsum').innerHTML=`${R.rows.length} line${R.rows.length===1?'':'s'}${d?' · '+d:''}<br><b>${ex.length} expense${ex.length===1?'':'s'} ${money(-ex.reduce((s,r)=>s+r.amt,0))}</b> · <b>${inc.length} income ${money(inc.reduce((s,r)=>s+r.amt,0))}</b> · ${R.rows.length-a.length} skipped${nd?` · <span style="color:var(--warn)">${nd} need a look</span>`:''}`;
-    const okb=o.querySelector('[data-x=ok]');okb.textContent=a.length?`Add ${a.length} line${a.length===1?'':'s'}`:'Nothing to add';okb.disabled=!a.length};
+    const okb=o.querySelector('[data-x=ok]');okb.textContent=R.st?(a.length?`Add ${a.length} and save the statement`:'Save the statement'):a.length?`Add ${a.length} line${a.length===1?'':'s'}`:'Nothing to add';okb.disabled=R.st?!R.rows.length:!a.length};
   const vis=r=>show==='all'||(show==='need'?r.need&&r.v===r.g:show==='add'?r.v!=='skip':r.v==='skip');
   const draw=()=>{const S2=R.rows.map((r,i)=>[r,i]).filter(([r])=>vis(r));
     L.innerHTML=S2.map(([r,i])=>`<div class="li stl${r.v==='skip'?' stskip':''}" style="cursor:default;flex-wrap:wrap;gap:6px" data-i="${i}"><span class="grow" style="min-width:0"><b style="word-break:break-word">${esc(r.desc)}</b>${r.memo?`<br><span class="muted">${esc(r.memo)}</span>`:''}<br><span class="muted">${esc(fmtDate(r.date))} · </span><span class="muted stwhy" ${r.need&&r.v===r.g?'style="color:var(--warn);font-weight:600"':''}>${esc(r.v===r.g?r.why:'You picked this')}</span></span>
@@ -494,27 +512,31 @@ function stReview(R,X){return new Promise(res=>{stBuild(R,X);const o=document.cr
     for(const s of L.querySelectorAll('select[data-i]'))s.value=R.rows[+s.dataset.i].v;cnt()};
   draw();
   o.addEventListener('change',ev=>{const t=ev.target;
-    if(t.dataset.i!==undefined){const r=R.rows[+t.dataset.i];r.v=t.value;const li=t.closest('.stl'),w=li.querySelector('.stwhy');li.classList.toggle('stskip',r.v==='skip');if(w){w.textContent=r.v===r.g?r.why:'You picked this';w.style.cssText=r.need&&r.v===r.g?'color:var(--warn);font-weight:600':''}cnt();return}
+    if(t.dataset.i!==undefined){const r=R.rows[+t.dataset.i];if(R.st&&t.value!=='skip'&&BM.payout(r)){t.value='skip';toast('A payout is job payments you already counted, so it can\'t be added again. Match it on the next screen.')}r.v=t.value;const li=t.closest('.stl'),w=li.querySelector('.stwhy');li.classList.toggle('stskip',r.v==='skip');if(w){w.textContent=r.v===r.g?r.why:'You picked this';w.style.cssText=r.need&&r.v===r.g?'color:var(--warn);font-weight:600':''}cnt();return}
     if(t.dataset.show!==undefined){show=t.value;draw();return}
-    if(t.dataset.bulk!==undefined){if(!t.value)return;for(const r of R.rows)if(vis(r))r.v=t.value;t.value='';draw();return}
+    if(t.dataset.bulk!==undefined){if(!t.value)return;for(const r of R.rows)if(vis(r)&&!(R.st&&BM.payout(r)))r.v=t.value;t.value='';draw();return}
     if(t.dataset.flip!==undefined){R.flip=t.checked;stBuild(R,X);draw();return}
     if(t.dataset.col!==undefined){R.map[t.dataset.col]=+t.value;if(t.dataset.col==='amt'&&+t.value>=0){R.map.out=-1;R.map.inn=-1}stBuild(R,X);draw()}});
   o.addEventListener('click',ev=>{const b=ev.target.closest('[data-x]');if(!b)return;o.remove();res(b.dataset.x==='ok'?R:null)})})}
 /* ----- Step 3: save ----- */
-async function stSave(R){const b='imp-'+uid(),now=Date.now(),who=WHO(),B=bkOf(),rules={...(B.rules||{})};let nx=0,ni=0,tx=0,ti=0;
+async function stSave(R){if(!R.st&&await LK.sync()){const L=R.rows.filter(r=>r.v!=='skip'&&LK.locked(r.date));if(L.length){const ms=[...new Set(L.map(r=>r.date.slice(0,7)))].sort();if(!await ask(`${L.length} line${L.length===1?' is':'s are'} dated in a locked month (${LK.names(ms)}) and can't be added. Add the others?`,'Leave them out',false))return;for(const r of L)r.v=r.g='skip'}}
+  const b='imp-'+uid(),now=Date.now(),who=WHO(),B=bkOf(),rules={...(B.rules||{})};let nx=0,ni=0,tx=0,ti=0;const made=new Map();
   for(const r of R.rows){if(r.v!==r.g){const k=(R.t==='amazon'?'amz:':'')+stKey(r.desc);if(k&&k!=='amz:')rules[k]=r.v}
-    if(r.v==='skip')continue;const imp={b,h:r.h,t:R.t},vendor=R.t==='amazon'?'Amazon':r.desc.replace(/\s+/g,' ').slice(0,80),note=R.t==='amazon'?r.desc.slice(0,200):r.memo||'';
-    if(r.v.startsWith('i:')){ni++;ti+=r.amt;await putO('expenses',{id:'inc-'+uid(),kind:'inc',line:r.v.slice(2),date:r.date,amt:r2(r.amt),vendor,note,acct:R.acct,imp,by:who,createdAt:now})}
-    else{nx++;tx+=-r.amt;await putO('expenses',{id:'exp-'+uid(),date:r.date,cat:r.v.slice(2),amt:r2(-r.amt),miles:'',vendor,note,insp:'',rep:'',repUntil:'',rcpt:[],acct:R.acct,payM:R.t==='card'?'Card':'',imp,by:who,createdAt:now})}}
+    if(r.v==='skip')continue;const nid=(r.v.startsWith('i:')?'inc-':'exp-')+uid();made.set(r.h,nid);const imp={b,h:r.h,t:R.t},vendor=R.t==='amazon'?'Amazon':r.desc.replace(/\s+/g,' ').slice(0,80),note=R.t==='amazon'?r.desc.slice(0,200):r.memo||'';
+    if(r.v.startsWith('i:')){ni++;ti+=r.amt;await putO('expenses',{id:nid,kind:'inc',line:r.v.slice(2),date:r.date,amt:r2(r.amt),vendor,note,acct:R.acct,imp,by:who,createdAt:now})}
+    else{nx++;tx+=-r.amt;await putO('expenses',{id:nid,date:r.date,cat:r.v.slice(2),amt:r2(-r.amt),miles:'',vendor,note,insp:'',rep:'',repUntil:'',rcpt:[],acct:R.acct,payM:R.t==='card'?'Card':'',imp,by:who,createdAt:now})}}
+  const sid=R.st?await BM.save(R,b,made):'';
   const L=[{id:b,at:now,by:who,file:R.file,acct:R.acct,t:R.t,nx,ni,tx:r2(tx),ti:r2(ti),from:(R.rows[0]||{}).date||'',to:(R.rows[R.rows.length-1]||{}).date||''},...(B.imports||[])].slice(0,60);
-  bkSave({...B,rules,imports:L});await saveOff();toast(`Added ${nx} expense${nx===1?'':'s'}${ni?` and ${ni} income`:''} from ${R.file}`)}
-async function stImport(){const R=await stPick();if(!R)return false;const X=stCtx(R,await DB.all('expenses'),await DB.all('jobs'));
+  bkSave({...B,rules,imports:L});await saveOff();toast(`Added ${nx} expense${nx===1?'':'s'}${ni?` and ${ni} income`:''} from ${R.file}`);if(sid){S.stm=sid;S.stmF='need';if(S.view==='stmt')return;go('stmt')}}
+async function stImport(){if(BM.on()&&!can('analytics')){toast('Statements are matched by people who can open Bookkeeping. Ask a manager.');return false}
+  const R=await stPick();if(!R)return false;if(BM.on()&&R.t!=='amazon'&&!await BM.dates(R))return false;if(R.st&&await LK.sync()){const ms=LK.L.map(k=>k.m).filter(m=>R.st.from<=LK.end(m)&&R.st.to>=m+'-01');if(ms.length){await LK.tell(ms);return false}}const X=stCtx(R,await DB.all('expenses'),await DB.all('jobs'));
   if(!stLines(R).length){toast('No lines with a date and an amount were found. Open "Columns" to pick them.')}
   const ok=await stReview(R,X);if(!ok)return false;await stSave(R);return true}
 async function stUndo(id){const B=bkOf(),x=(B.imports||[]).find(i=>i.id===id);if(!x)return false;
   const recs=(await DB.all('expenses')).filter(e=>e.imp&&e.imp.b===id);
   if(!await ask(`Take out the ${recs.length} line${recs.length===1?'':'s'} added from ${x.file}? They go to Recently deleted for 30 days.`,'Take out'))return false;
-  for(const e of recs)await delO('expenses',e.id);bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==id)});await saveOff();toast(`Took out ${recs.length} line${recs.length===1?'':'s'}`);return true}
+  if(!await LK.may([...recs.map(e=>['expenses',e,null]),...(await DB.all('bank')).filter(s=>s.kind==='stmt'&&s.imp===id).map(s=>['bank',s,null])]))return false;
+  for(const e of recs)await delO('expenses',e.id);await BM.undone(id);bkSave({...B,imports:(B.imports||[]).filter(i=>i.id!==id)});await saveOff();toast(`Took out ${recs.length} line${recs.length===1?'':'s'}`);return true}
 /* Cards on the Bookkeeping page */
 function bkIncomeCards(y,oth,ed){const B=bkOf(),imps=(B.imports||[]).slice(0,8),tot=r2(oth.reduce((s,e)=>s+e.amt,0));
   return `<div class="card"><div class="row" style="align-items:center"><b class="grow">Income not from a job</b><b>${money(tot)}</b></div>
@@ -690,7 +712,7 @@ async function oopOwed(all){const rows=(await expRows({},'0000-01-01',today(),al
 /* "Owed back to your people" card (Expenses and Bookkeeping pages): each person, what they're owed, each expense (tap to open) */
 function oopCardHTML(owed,empty){if(!owed.length)return empty||'';
   return `<div class="card oopcard"><b>Owed back to your people</b><div class="muted">Bought for the business with their own money, all dates. Tap one to see its receipt or mark just that one paid back.${isSCorp()?' These count as business expenses once they are paid back.':''}</div>${owed.map(g=>`<div class="row" style="align-items:center;margin-top:8px"><span class="grow"><b>${esc(g.name)}</b><br><span class="muted">${g.n} expense${g.n===1?'':'s'}</span></span><b style="font-size:18px">${money(g.amt)}</b><button class="btn" data-a="o-reimb" data-p="${esc(g.id)}">Mark all paid back</button></div>
-   <div class="list oopl">${g.rows.slice(0,12).map(e=>`<button class="li" data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.date):''}"><span class="grow">${esc(e.vendor||expCat(e.cat)[3])}${(e.rcpt||[]).length?' &#128206;':''}<span class="muted"> · ${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</span></span><span>${money(e.amount)}</span></button>`).join('')}${g.rows.length>12?`<div class="muted">+ ${g.rows.length-12} more</div>`:''}</div>`).join('')}</div>`}
+   <div class="list oopl">${g.rows.slice(0,12).map(e=>`<button class="li" data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.occ):''}"><span class="grow">${esc(e.vendor||expCat(e.cat)[3])}${(e.rcpt||[]).length?' &#128206;':''}<span class="muted"> · ${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</span></span><span>${money(e.amount)}</span></button>`).join('')}${g.rows.length>12?`<div class="muted">+ ${g.rows.length-12} more</div>`:''}</div>`).join('')}</div>`}
 /* Expenses card on the Bookkeeping page (Jacob 2026-12-19): add one (camera first, or paid with own money), receipts missing, who is owed */
 function bkFormCard(y,ex,ed){const T=TF(),S=scorpSums(ex);
   return `<div class="card"><b>Business tax form</b><label class="f">Your business files<select data-bkform ${ed?'':'disabled'}><option value="scorp" ${T.sc?'selected':''}>Form 1120-S (S corporation)</option><option value="schc" ${T.sc?'':'selected'}>Schedule C (sole owner)</option></select></label>
@@ -723,7 +745,7 @@ async function vExpenses(){const {A,from,to,list,q,all}=await anList(),ex0=await
   const R=OFF.mileRates||{},years=[...new Set([...Object.keys(R),String(y)])].sort().reverse();
   const byMon=new Map();for(const e of ex){const k=e.date.slice(0,7);(byMon.get(k)||byMon.set(k,[]).get(k)).push(e)}
   const mName=k=>{const [yy,m]=k.split('-').map(Number);return new Date(yy,m-1,1).toLocaleDateString([],{month:'long',year:'numeric'})};
-  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="${e.work?'o-work':'o-job'}" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.date):''}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b>${e.rep?` <span class="pill" title="${esc(repLbl(e.rep))}">&#128257; ${esc(repLbl(e.rep).replace(/ \(.*\)/,''))}</span>`:''}${(e.rcpt||[]).length?` <span title="Receipt photo">&#128206;</span>`:''}<span class="muted"> · ${esc(fmtDate(e.date))}</span>${e.oopBy?(e.reimb?` <span class="pill ok">Paid back to ${esc(personName(e.oopBy))} ${esc(fmtDate(e.reimb.at))}</span>`:` <span class="pill warn">Owed to ${esc(personName(e.oopBy))}</span>`):''}<br><span class="muted">${esc(c[1])}${e.cat==='mile'?`${(inspById(e.insp)||{}).name?' · '+esc(inspById(e.insp).name):''} · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.work?' · work appointment':e.auto?' · from the job':''}${e.pend?' · counts once paid back':e.cat==='dist'?' · not an expense':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
+  const li=e=>{const c=expCat(e.cat);return `<button class="li exli" ${e.auto?`data-a="${e.work?'o-work':'o-job'}" data-id="${esc(e.jobId)}"`:`data-a="o-expe" data-id="${esc(e.sid||e.id)}" data-occ="${e.rep?esc(e.occ):''}"`}><span class="grow"><b>${esc(e.vendor||c[1])}</b>${e.rep?` <span class="pill" title="${esc(repLbl(e.rep))}">&#128257; ${esc(repLbl(e.rep).replace(/ \(.*\)/,''))}</span>`:''}${(e.rcpt||[]).length?` <span title="Receipt photo">&#128206;</span>`:''}<span class="muted"> · ${esc(fmtDate(e.date))}</span>${e.oopBy?(e.reimb?` <span class="pill ok">Paid back to ${esc(personName(e.oopBy))} ${esc(fmtDate(e.reimb.at))}</span>${e.occ!==e.date?`<span class="muted"> · bought ${esc(fmtDate(e.occ))}</span>`:''}`:` <span class="pill warn">Owed to ${esc(personName(e.oopBy))}</span>`):''}<br><span class="muted">${esc(c[1])}${e.cat==='mile'?`${(inspById(e.insp)||{}).name?' · '+esc(inspById(e.insp).name):''} · ${e.miles} mi × $${e.rate}`:''}${e.note?' · '+esc(e.note):''}${e.work?' · work appointment':e.auto?' · from the job':''}${e.pend?' · counts once paid back':e.cat==='dist'?' · not an expense':''}</span></span><span class="price">${money(e.ded)}${e.ded!==e.amount?`<br><span class="muted" style="font-weight:400">of ${money(e.amount)}</span>`:''}</span></button>`};
   return oTop('Expenses')+`<main>${anFilterCard(A,list,q,from,to,false)}
    <div class="row" style="flex-wrap:wrap"><button class="btn primary grow" data-a="o-expadd">+ Add expense</button><button class="btn grow" data-a="o-expmi">+ Log miles</button><button class="btn grow" data-a="o-stimp">&#11014; Import statement</button></div>
    ${oopCardHTML(owed)}

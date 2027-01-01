@@ -1,10 +1,10 @@
 /* ---------- Storage (IndexedDB, falls back to memory) ---------- */
-const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map(),bin:new Map()},
+const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photos:new Map(),settings:new Map(),clients:new Map(),realtors:new Map(),jobs:new Map(),quotes:new Map(),expenses:new Map(),receipts:new Map(),bank:new Map(),bin:new Map()},
   async open(){if(this.db||this.failed)return;
     try{
       this.db=await new Promise((res,rej)=>{
-        const r=indexedDB.open('field-inspector',8);
-        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts','bin','thumbs'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
+        const r=indexedDB.open('field-inspector',9);
+        r.onupgradeneeded=()=>{const d=r.result;for(const s of ['templates','inspections','photos','settings','clients','realtors','jobs','quotes','expenses','receipts','bank','bin','thumbs'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})};
         /* An older copy of the app open in another window holds the database until it closes */
         r.onblocked=()=>toast('Close the other Field Inspector windows or tabs to finish updating.');
         r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();toast('Field Inspector was updated in another window. Reopen the app.')};res(d)};r.onerror=()=>rej(r.error);});
@@ -48,7 +48,8 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
   /* Every change is stamped (_u) so sync knows which copy is newer. keep=true stores a record as-is (used by sync and built-in defaults). */
   w:0,
   /* bg=true: saved by the app on its own (calendar sync, a signed agreement coming in), so it is not an undo step (LHIST) */
-  async put(s,v,keep,bg){const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
+  /* hold=true: a change to a locked month waits for the owner instead of stopping with a message (LK, 08e-month-lock.js); bg saves always do */
+  async put(s,v,keep,bg,hold){if(!keep&&await LK.put(s,v,bg||hold))return v;const h=keep?null:await LHIST.before(s,v.id,bg),r=await this.put0(s,v,keep,bg);if(h)LHIST.after(s,OM.S.has(s)&&r&&r.id?r:v,h);return r},
   async put0(s,v,keep,bg){this.w=Date.now();const by0=bg&&s==='templates'?byKeep(v):null;if(s==='photos'&&v&&String(v.inspectionId||'').startsWith('tst-')){tstTrack(v.id);keep=true}
     if(!keep&&!String(v.id).startsWith('_')){if(!(this.db&&OM.S.has(s)))v._u=await this.nextU(s,v);/* OM.save stamps those itself: it needs the version this copy was read at */v._by=by0||byTag();Sync.soon();Sync.countSoon()}
     if(!this.db){this.mem[s].set(v.id,v);return}
@@ -57,7 +58,7 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     try{const was=await WIN.before(s,v.id),r=s==='photos'?await PHM.put(v):s==='inspections'?await IH.put(await LIB.strip(v)):await this.run(s,'readwrite',o=>o.put(s==='settings'?LIB.stripSet(v):v));SAVEERR.ok();WIN.after(s,v.id,was);return r}catch(e){SAVEERR.hit(e);throw e}},
   /* Deletes leave a tombstone so the delete reaches your other devices.
      bin (default: on for your own deletes) keeps a copy in Recently deleted for 30 days (BIN). */
-  async del(s,id,keep,bin){this.w=Date.now();if(bin===undefined)bin=!keep;
+  async del(s,id,keep,bin){if(!keep)await LK.del(s,id);this.w=Date.now();if(bin===undefined)bin=!keep;
     if(bin&&BIN.STORES.includes(s)&&!String(id).startsWith('_'))try{await BIN.keep(s,id,bin==='me'?'':keep?'sync':'')}catch(e){console.warn('recently deleted',e)}
     /* bin===false: the later dates of a repeating appointment, laid out again */
     if((!keep||bin==='me'||(s==='jobs'&&bin===false))&&LHIST.tracks(s,id))try{const r=await this.get(s,id);if(r)LHIST.gone(s,id,r)}catch(e){console.warn('undo step',e)}
@@ -241,7 +242,7 @@ const ERRLOG={K:'errlog',MAX:200,
     localSet(this.K,JSON.stringify(L.slice(-this.MAX)))}catch(e){}},
   text(){return `Field Inspector error log · version ${(()=>{try{return APP_BUILD.v}catch(e){return ''}})()} · ${navigator.userAgent}\n\n`+this.get().slice().reverse().map(e=>`${new Date(e.t).toLocaleString()} [${e.k}${e.w?' · '+e.w:''}${e.v?' · v'+e.v:''}]${e.n>1?' ×'+e.n:''}\n${e.m}`).join('\n\n')}};
 {const w=console.warn.bind(console),er=console.error.bind(console);console.warn=(...a)=>{ERRLOG.add('warning',a);w(...a)};console.error=(...a)=>{ERRLOG.add('error',a);er(...a)}}
-if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
+if(!EMBEDDED){addEventListener('unhandledrejection',ev=>{const e=ev.reason;if(!e||e.lock||e.name==='AbortError'||e.auth||e.guard||e.bad||SAVEERR.on)return;console.warn('unhandled',e);if(Date.now()-lastErrToast<10000)return;lastErrToast=Date.now();toast(errPlain(e))});
   addEventListener('error',ev=>{if(ev.error)ERRLOG.add('error',[ev.error]);if(!ev.error||Date.now()-lastErrToast<10000)return;console.warn('error',ev.error);lastErrToast=Date.now();toast(errPlain(ev.error))})}
 /* 10. Loading spinner: shows only when something takes longer than a quarter second */
 const BUSY={n:0,t:null,
@@ -282,8 +283,8 @@ const BADF={q:Promise.resolve(),
   add(key,why){return this.edit(m=>{const isNew=!m[key];m[key]={t:Date.now(),why:String(why||'').slice(0,120)};return isNew})},
   clear(key){return this.edit(m=>{if(!m[key])return false;delete m[key]})},
   async n(){return Object.keys(await this.map()).length}};
-const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors','quotes','expenses','receipts'],DAYS:30,
-  KIND:{inspections:'Inspection',templates:'Template',jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',photos:'Photo'},
+const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors','quotes','expenses','receipts','bank'],DAYS:30,
+  KIND:{inspections:'Inspection',templates:'Template',jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',bank:'Bank statement',photos:'Photo'},
   async keep(s,id,by){const r=await DB.get(s,id);if(!r)return;if(s==='photos'&&String(id).startsWith('tst-'))return;
     const e={id:s+'/'+id,s,rid:String(id),t:Date.now(),by:by||'',rec:r};if(!DB.db)DB.mem.bin.set(e.id,e);else await DB.run('bin','readwrite',o=>o.put(e));if(!by)UNDO.binned(e.id,s)},
   async all(){if(!DB.db)return [...DB.mem.bin.values()];return DB.run('bin','readonly',o=>o.getAll())},
@@ -294,6 +295,7 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
     case 'inspections':return (Array.isArray(I.address)?I.address.join(' '):I.address||'(no address)')+(I.date?' · '+fmtDate(I.date):'')+(I.client?' · '+I.client:'');
     case 'jobs':try{return jTitle(x)+(x.date?' · '+fmtDate(x.date):'')}catch(e){return x.address||'Job'}
     case 'quotes':return ((x.client||{}).name||'')+(x.address?' · '+x.address:'')||'Quote';
+    case 'bank':return BM.recName(x);
     default:return x.name||x.title||x.what||x.payee||x.vendor||x.address||'(no name)'}},
   /* Puts an inspection's photos back from Recently deleted. Returns how many were missing for good. */
   async photosBack(insp){let back=0,gone=0;for(const pid of inspPhotoIds(insp)){if(await DB.get('photos',pid))continue;const p=await this.get('photos/'+pid);
@@ -692,7 +694,7 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
    - on one device: a screen or a calendar push that saves an older copy (its _u is not the stored one) is combined with what was
      stored meanwhile. old keeps the replaced versions of this session for that.
    _b and _s never leave the device. Things that belong together (a payment, date and time, who the client is) move as one. */
-const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new Map(),
+const OM={S:new Set(['jobs','quotes','clients','realtors','expenses','bank']),old:new Map(),
   keepOld(s,r){const k=s+'/'+r.id+'/'+r._u;this.old.delete(k);this.old.set(k,r);if(WIN.others())WIN.send({k:'old',s,r});while(this.old.size>60)this.old.delete(this.old.keys().next().value)},
   strip(r){const x={...r};delete x._b;delete x._s;return x},
   core(r){const x={...r};for(const k of ['_b','_s','_h','_u'])delete x[k];return x},
@@ -715,8 +717,13 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
     if(m.esignX||t.esignX){const by=x=>new Map((x.esignX||[]).map(y=>[y.token,y])),B=by(b),M=by(m),T=by(t),L=[];
       for(const k of new Set([...T.keys(),...M.keys()])){const x=M.get(k),y=T.get(k);if(x&&y)L.push(meq(x,y)||meq(B.get(k),y)?x:meq(B.get(k),x)?y:x.agree?x:y.agree?y:later?x:y);else if(!B.has(k)||!meq(B.get(k),x||y))L.push(x||y)}
       if(L.length)out.esignX=L;else delete out.esignX}
+    if(out.kind==='lock'||out.kind==='held')return LK.mergeRec(b,m,t,out);
     if(m.calDirty||t.calDirty)out.calDirty=true;
     if(out.kind==='quote')out.total=jobTotal(out);
+    /* a statement line's answer (what it matches, or the reason) is one thing: never half of each device's */
+    if(out.kind==='stmt'&&Array.isArray(out.lines)){const by=x=>new Map((x.lines||[]).map(y=>[y.id,y.ans||null])),B=by(b),M=by(m),T=by(t);
+      for(const k of ['from','to','open','close'])take([k],side(b[k]??null,m[k]??null,t[k]??null)||(later?m:t));
+      out.lines=out.lines.map(l=>{if(!M.has(l.id)||!T.has(l.id))return l;const bb=B.get(l.id)||null,mm=M.get(l.id),tt=T.get(l.id),a=meq(mm,tt)||meq(bb,tt)?mm:meq(bb,mm)?tt:later?mm:tt,x={...l};if(a)x.ans=a;else delete x.ans;return x})}
     return out},
   /* the first payment (status, method, amount, date, note) is one thing; further payments and refunds are combined one by one */
   pay(b,m,t,later){b=b||{};m=m||{};t=t||{};const c=x=>{const {more,...r}=x;return r},B=c(b),M=c(m),T=c(t);
@@ -734,15 +741,16 @@ const OM={S:new Set(['jobs','quotes','clients','realtors','expenses']),old:new M
       v._h=unsent?old._h||[]:[...(old._h||[]),old._u||1].slice(-20);if(OG.on())v._b=unsent?old._b:this.strip(old);else if(old._b){v._b=old._b;v._s=old._s}}
     return v})},
   /* A copy from Drive. had: this device held the record when the sync began (gone now = deleted here meanwhile). Returns what is stored after. */
-  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const ru=rec._u||1;
-      if(!cur){if(had)return undefined;ch=true;return rec}const cu=cur._u||0;
+  pull(s,rec,had){let ch=false;rec=this.strip(rec);return this.tx(s,rec.id,cur=>{const out=this.pick(s,rec,had,cur,()=>{ch=true}),x=LK.pull(s,cur,rec,out);if(x!==out)ch=true;return x}).then(async r=>{await LK.flush();return {r,ch}})},
+  pick(s,rec,had,cur,hit){const ru=rec._u||1;
+      if(!cur){if(had)return undefined;hit();return rec}const cu=cur._u||0;
       if(cu===ru||(cur._h||[]).includes(ru))return cur;
-      const take=()=>{ch=true;this.keepOld(s,cur);return rec};
+      const take=()=>{hit();this.keepOld(s,cur);return rec};
       if((rec._h||[]).includes(cu))return take();
       if(!cur._b)return cu>=ru?cur:take();
       if(cur._b._u===ru)return cur;
       const m=this.merge(cur._b,cur,rec,cu>ru);if(meq(this.core(rec),m))return take();
-      ch=true;this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}}).then(r=>({r,ch}))},
+      hit();this.keepOld(s,cur);return {...m,_u:Math.max(Date.now(),cu+1,ru+1),_h:[...new Set([...(cur._h||[]),...(rec._h||[]),cu,ru])].sort((a,b)=>a-b).slice(-20),_b:rec}},
   /* after a bundle went up: remember which version of each record was sent */
   async sent(s,L){for(const x of L)if(x._b)await this.tx(s,x.id,cur=>{if(!cur||!cur._b)return cur;if(cur._u===x._u)return {...cur,_s:cur._u};
       return cur._s===x._u?cur:{...cur,_b:this.strip(x),_h:[...(cur._h||[]),x._u].slice(-20),_s:undefined}})}

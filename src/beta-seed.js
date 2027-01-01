@@ -383,7 +383,7 @@ const TS={err:'',busy:null,last:0,lastRes:null,live:0,
 };
 setInterval(()=>TS.auto(),60e3);
 /* A template saved in test goes to live a few seconds later */
-try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep,bg){const r=await _put(s,v,keep,bg);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
+try{const _put=DB.put.bind(DB);DB.put=async function(s,v,keep,...a){const r=await _put(s,v,keep,...a);if(s==='templates'&&!keep&&TS.on())TS.soon();return r}}catch(e){}
 /* The 1-hour Google pass ran out: the next tap renews it quietly (at most every 90 s), but not while an editor is open (see RENEW) */
 const tsGIS=()=>{if(!EMBEDDED&&navigator.onLine)Sync.loadGIS().catch(()=>{})};/* early, so a tap can open Google's window at once (phones block a late one) */
 document.addEventListener('click',e=>{if(!TS.on()||TS.token()||TS.qf||EDIT_VIEWS.includes(S.view)||!navigator.onLine||EMBEDDED||e.target.closest('[data-ts],[data-a="slightoff"]'))return;

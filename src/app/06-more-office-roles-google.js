@@ -10,7 +10,7 @@ const MG=[
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, address suggestions, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.addr','o.rcbtn']},
  {k:'loanutil',i:'&#128167;',c:'#0b6e99',t:'Loan and utilities',d:'Water, sewer, utilities and loan questions on bookings, and when to ask about a termite (WDI) inspection or well water testing',p:'office',x:['o.wloan','o.wwater','o.wsewer','o.wutils','o.wsvc']},
- {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
+ {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking, bank statement matching',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates (with their labels, summary and overview page), comment library, agreements and which inspection gets which, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
@@ -246,8 +246,10 @@ function travelFee(mi){return bandFee(OFF.tiers,'miles',mi,OFF.stepMiles,OFF.ste
 const noTrav=j=>!!j.noTravel||!!OFF.travelOff&&!travelFee(j.miles);
 const setMiles=(j,mi)=>{if(OFF.travelOff&&noTrav(j))j.noTravel=true;j.miles=mi};
 /* Home age: the band with the highest "N or more years old" that the house reaches */
-const ageOf=yr=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=new Date().getFullYear()-(+yr);return a>=0?a:null};
-function ageFee(yr){const a=ageOf(yr);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
+/* j = the booking. Once OFF.ageBy is 'insp' (06f-old-prices.js) the age is counted up to the inspection's year; before that, up to today's year. */
+const ageAt=j=>OFF.ageBy==='insp'&&j&&/^\d{4}-/.test(j.date||'')?+j.date.slice(0,4):new Date().getFullYear();
+const ageOf=(yr,j)=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=ageAt(j)-(+yr);return a>=0?a:null};
+function ageFee(yr,j){const a=ageOf(yr,j);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
 function sqftFee(sq){return bandFee(OFF.sqftTiers||[],'sqft',sq,OFF.sqftStepSize,OFF.sqftStepFee)}
 /* Add-ons count when the job has at least one service that uses them (set per service in Office settings) */
 /* Service lines (Jacob 2026-12-15): each line has a base price (x.price, copied from Pricing when tapped). The home age and size
@@ -255,28 +257,29 @@ function sqftFee(sq){return bandFee(OFF.sqftTiers||[],'sqft',sq,OFF.sqftStepSize
    on a line (x.manual) replaces that line's base plus add-ons; clearing it or "Use calculated" goes back. */
 const svcOf=x=>OFF.services.find(y=>y.id===x.id);
 const modOnSvc=x=>{const o=svcOf(x);return !!o&&o.mods!==false};
-const modIx=j=>{const sv=j.services||[];const m=sv.findIndex(x=>modOnSvc(x)&&/inspection/i.test(x.name||''));return m<0?sv.findIndex(modOnSvc):m};
+const modIx=j=>{const lk=LK.px(j,'m');if(lk!==undefined)return lk;const sv=j.services||[];const m=sv.findIndex(x=>modOnSvc(x)&&/inspection/i.test(x.name||''));return m<0?sv.findIndex(modOnSvc):m};
 const lnManual=x=>!!x&&has(x.manual);
 /* Home age add-on On/Off in Pricing (OFF.ageOff, Jacob 2026-12-31), the same idea as the travel fee: off never changes the price of something already booked or quoted.
    Bookings and quotes started while it is off carry j.noAge, and so does an older one without an age fee whose year comes in while it is off. A year being corrected is
    cleared and retyped, so whether it had the fee is remembered from before the first keystroke (AGEHAD). Set the year on an open booking or quote through setYear(). */
-const ageAdd=j=>j.noAge?0:ageFee(j.yearBuilt),AGEHAD=new WeakMap();
+/* LK.px: in a locked month these fees stay as they were when it was locked */
+const ageAdd=j=>j.noAge?0:LK.px(j,'a')??ageFee(j.yearBuilt,j),sizeAdd=j=>LK.px(j,'z')??sqftFee(j.sqft),AGEHAD=new WeakMap();
 const setYear=(j,y)=>{if(OFF.ageOff){if(!AGEHAD.has(j))AGEHAD.set(j,!!ageAdd(j));if(!AGEHAD.get(j))j.noAge=true}j.yearBuilt=y};
 const modsApply=j=>{const m=modIx(j);return m>=0&&!lnManual(j.services[m])};
-const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageAdd(j)},{n:sizeLbl(j),v:sqftFee(j.sqft)}].filter(x=>x.v);
+const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageAdd(j)},{n:sizeLbl(j),v:sizeAdd(j)}].filter(x=>x.v);
 const lnCalc=(j,i)=>Math.round(((+j.services[i].price||0)+lnMods(j,i).reduce((s,x)=>s+x.v,0))*100)/100;
 const lnTot=(j,i)=>lnManual(j.services[i])?+j.services[i].manual:lnCalc(j,i);
 const lnSub=x=>lnManual(x)?+x.manual:(+x.price||0);
 const jobAgeFee=j=>modsApply(j)?ageAdd(j):0;
-const jobSizeFee=j=>modsApply(j)?sqftFee(j.sqft):0;
-const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
+const jobSizeFee=j=>modsApply(j)?sizeAdd(j):0;
+const ageLbl=j=>`Home age${ageOf(j.yearBuilt,j)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt,j)} yrs)`:''}`;
 const sizeLbl=j=>`Home size${has(j.sqft)&&String(j.sqft).trim()?` (${Number(j.sqft).toLocaleString()} sq ft)`:''}`;
 const has=v=>v!==''&&v!=null&&!isNaN(+v);
 function modEx(){const y=new Date().getFullYear();
   return {age:(OFF.ageTiers||[]).length?'Examples: '+[10,30,50,80].map(a=>`${a} yrs (built ${y-a}): ${money(ageFee(y-a))}`).join(' · '):'',
     sqft:(OFF.sqftTiers||[]).length?'Examples: '+[1200,2000,3000,4500].map(q=>`${q.toLocaleString()} sq ft: ${money(sqftFee(q))}`).join(' · '):''}}
 const jobSub=j=>(j.services||[]).reduce((s,x)=>s+lnSub(x),0);
-const jobTravel=j=>has(j.travelManual)?+j.travelManual:j.noTravel?0:travelFee(j.miles);
+const jobTravel=j=>has(j.travelManual)?+j.travelManual:j.noTravel?0:LK.px(j,'t')??travelFee(j.miles);
 const jobGross=j=>jobSub(j)+jobTravel(j)+jobAgeFee(j)+jobSizeFee(j);
 /* Discounts: presets in Office settings (OFF.discounts), copied onto the job when tapped (j.discounts) so later changes to a preset
    don't change old jobs. kind 'amt' ($) or 'pct' (%). on: 'job' (whole price), a service id, or 'termite' (any termite / WDI service). */
@@ -320,7 +323,7 @@ function mePerson(){const id=localGet('mestaff')||localGet('myinsp');return peop
 function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...((OFF.roles||{})[r]||{})}}
 function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
-const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
+const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',mlock:'analytics',bsheet:'analytics',bsopen:'analytics',bsrec:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',
@@ -471,8 +474,8 @@ function rolesCard(){const on=!!OFF.rolesOn,me=mePerson(),edit=can('roles');
     </tbody></table></div><div class="muted">Manager always has everything, so nobody gets locked out.</div>${edit?'<button class="btn" data-a="o-roledef">Back to the suggested roles</button>':''}</details></div>`}
 /* Saving office records stamps them and schedules a sync; deletes leave an office tombstone */
 /* bg: the app saved this on its own, so it is not an undo step */
-async function putO(s,r,bg){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs'){accStamp(o,r);jLog(o,r,WHO())}}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg);OS.soon()}
-async function delO(s,id){if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
+async function putO(s,r,bg,hold){if(s==='jobs')try{AUTO&&AUTO.touch(r.id)}catch(e){}if(OM.S.has(s))try{const o=await DB.get(s,r.id);if(o&&DB.db)OM.fresh(s,r,o);if(s==='jobs'){accStamp(o,r);jLog(o,r,WHO())}}catch(e){console.warn('combine',e)}await DB.put(s,r,false,bg,hold);OS.soon()}
+async function delO(s,id){await LK.del(s,id);if(s==='jobs')try{AUTO&&AUTO.touch(id,true)}catch(e){}if(s==='jobs')try{const o=await DB.get('jobs',id);if(o){const L=Array.isArray(OFF.dellog)?OFF.dellog:(OFF.dellog=[]);L.push({t:Date.now(),by:WHO(),id,title:jTitle(o),log:(o.log||[]).slice(-20)});if(L.length>300)L.splice(0,L.length-300);await DB.put('settings',OFF)}}catch(e){}
   await OS.tomb(s,id);await DB.del(s,id,true,'me');OS.soon()}
 /* Who is using this device: office staff ("This is me" under Office staff) or an inspector ("This is me" under Inspectors) */
 const WHO=()=>{const s=(OFF.staff||[]).find(x=>x.id===localGet('mestaff'));if(s)return s.name||'Office staff';const i=localGet('myinsp')&&typeof inspById==='function'&&inspById(localGet('myinsp'));return i?(i.name||'Inspector'):'Unnamed device'};
@@ -637,7 +640,7 @@ OG.ensure=async()=>{try{const t=JSON.parse(localGet('otok')||'null');if(t&&t.exp
 /* Google sign-in counts as a problem only when it cannot renew by itself on the next tap */
 const gAuthBad=()=>OG.on()?(!OG.token()&&(RENEW.fail||!OG.acct())):(Sync.state==='auth'||!Sync.token());
 /* ---------- Office sync through the company Drive app folder ---------- */
-const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts'];
+const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts','bank'];
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
@@ -659,7 +662,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
      Each record keeps its own change stamp: newer wins, record by record. If two devices write the same bundle at once, the one
      whose change is missing sees that on its next sync and sends it again. Deletes still go through o/deleted.json.
      Older single-record files (o/<kind>/<id>) are read once, then removed from Drive a few hundred at a time. */
-  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16},
+  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16,bank:8},
   bkt(s,id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return 'o/b/'+s+'/'+((h>>>0)%this.NB[s])+'.json'},
   async pass(){const R=new Map();
     for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''})}
@@ -667,6 +670,8 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     if(tf){try{T=(await this.down(tf.fid))||{}}catch(e){T={}}}
     let dirty=false;for(const [k,v] of Object.entries(lt.map))if(!(T[k]>=v)){T[k]=v;dirty=true}
     await FRESH.check(T);
+    /* accounts, statements and month locks first: what comes after is checked against the locks */
+    await this.bsync(R,T,['bank'],2);await LK.offFix();
     const pool=async(jobs)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(i<jobs.length)await jobs[i++]()}))};
     const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
     /* 1. the office settings record, and older single-record files: one file per record, as before */
@@ -685,8 +690,8 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
           if(!recOK(s,rec,id))return bad('o/'+key,'not a complete record');
           const cur=await DB.get(s,id);if(cur&&(cur._u||0)>=ru)return;
           rec._u=ru;await DB.put(s,rec,true);BADF.clear('o/'+key);this.changed=true;if(s==='settings'){loadOff(rec);WHOME.look(true)}})}}
-    await pool(jobs);
-    await this.bsync(R,T,Object.keys(this.NB),4);
+    await pool(jobs);await LK.offFix();
+    await this.bsync(R,T,Object.keys(this.NB).filter(s=>s!=='bank'),4);
     /* 3. tidy up: older single-record files that are now in bundles (a few hundred per sync) */
     await pool(legacy.slice(0,300).map(fid=>()=>this.rm(fid).catch(e=>console.warn('office tidy',e))));
     if(dirty||(!tf&&Object.keys(T).length))await this.up('o/deleted.json',T,String(Date.now()),tf&&tf.fid);
@@ -698,7 +703,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
     const bad=async(n,why)=>{if(await BADF.add(n,why))this.badNew=(this.badNew||0)+1};
     const seen=(await DB.get('settings','_obseen'))||{id:'_obseen',map:{}},bj=[],groups=new Map();
     for(const s of stores){for(const r of await DB.all(s)){const key=s+'/'+r.id;
-        if(FRESH.dead(T,s,r.id,r._u||0,r)){await DB.del(s,r.id,true,true);this.changed=true;continue}
+        if(FRESH.dead(T,s,r.id,r._u||0,r)){const k=await LK.keep(s,r,T);if(k){const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(k);this.changed=true;continue}await DB.del(s,r.id,true,true);this.changed=true;continue}
         const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}
       for(const n of R.keys())if(n.startsWith('o/b/'+s+'/')&&!groups.has(n))groups.set(n,{s,recs:[]})}
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n];if(!rf||(sn&&sn.u===rf.u))continue;
@@ -708,7 +713,10 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
           if(OM.S.has(g.s)&&DB.db){const x=await OM.pull(g.s,rec,have.has(rec.id));if(x.r)have.set(rec.id,x.r);else have.delete(rec.id);if(x.ch){DB.w=Date.now();this.changed=true}continue}
           const cur=have.get(rec.id);if(cur&&(cur._u||0)>=(rec._u||1))continue;await DB.put(g.s,rec,true);have.set(rec.id,rec);this.changed=true}
         g.recs=[...have.values()].filter(r=>!FRESH.dead(T,g.s,r.id,r._u||0,r));seen.map[n]={u:rf.u,ids};BADF.clear(n)})}
-    await pool(bj);const up=[];
+    await pool(bj);if(stores.includes('bank'))await LK.load();
+    if(LK.any()){const ids=new Map(stores.map(s=>[s,new Set()]));for(const g of groups.values()){g.recs=await LK.sweep(g.s,g.recs,T);for(const r of g.recs)ids.get(g.s).add(r.id)}
+      for(const s of stores)for(const r of await LK.revive(s,ids.get(s),T)){const n=this.bkt(s,r.id);if(!groups.has(n))groups.set(n,{s,recs:[]});groups.get(n).recs.push(r)}}
+    await LK.flush();const up=[];
     for(const [n,g] of groups){const rf=R.get(n),sn=seen.map[n]||{ids:{}},L=g.recs;
       const need=!rf?L.length>0:L.some(r=>!((sn.ids||{})[r.id]>=(r._u||1)))||Object.keys(sn.ids||{}).some(id=>!L.some(r=>r.id===id));
       if(!need)continue;
@@ -723,10 +731,10 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
       const ot=(await DB.get('settings','_otomb'))||{id:'_otomb',map:{}},T=ot.map,tf=R.get('o/deleted.json');
       if(tf&&+localGet('otombu')!==tf.u){const rt=await this.down(tf.fid);let ch=false;for(const [k,v] of Object.entries(rt||{}))if(!(T[k]>=v)){T[k]=v;ch=true}
         if(ch){for(const [k,v] of Object.entries(((await DB.get('settings','_otomb'))||{}).map||{}))if(!(T[k]>=v))T[k]=v;await DB.put('settings',ot,true)}localSet('otombu',String(tf.u))}
-      await FRESH.check(T);
+      await FRESH.check(T);await this.bsync(R,T,['bank'],2);
       const of=R.get('o/settings/office');if(of){const cur=await DB.get('settings','office');if(!cur||(cur._u||0)<of.u){const rec=await this.down(of.fid,of.h);
         if(recOK('settings',rec,'office')){rec._u=of.u;await DB.put('settings',rec,true);loadOff(rec);WHOME.look(true);this.changed=true}}}
-      await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
+      await LK.offFix();await this.bsync(R,T,['jobs'],2);await CAL.flush();await CAL.pull();
       localSet('oqlast',String(Date.now()));return true}
     finally{this.qmode=false}},
   qlast:()=>+localGet('oqlast')||0,
@@ -762,7 +770,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
    device and in Drive, so a phone that was offline can't bring the old jobs back. Each device clears its own copy once,
    the first time it sees the mark. Anything saved after the mark (a job booked on a phone that was offline) is kept. */
 const FRESH={K:'!fresh',KC:'!freshc',
-  MAIN:['inspections','photos','jobs','quotes','expenses','receipts'],CONT:['clients','realtors'],
+  MAIN:['inspections','photos','jobs','quotes','expenses','receipts','bank'],CONT:['clients','realtors'],
   at(T,s){return this.CONT.includes(s)?+(T&&T[this.KC])||0:this.MAIN.includes(s)?+(T&&T[this.K])||0:0},
   /* a record stamped u is gone: deleted on its own, or saved before the fresh start (time off is always kept) */
   dead(T,s,id,u,rec){const t=T[s+'/'+id];if(t&&t>=u)return true;const f=this.at(T,s);return !!f&&(u||0)<=f&&!(s==='jobs'&&isOff(rec))},
@@ -801,6 +809,7 @@ const FRESH={K:'!fresh',KC:'!freshc',
   /* The office button: PIN, backup file, then clear here and mark Drive so every device clears too */
   async start(){
     if(Sync.running||OS.busy){toast('Sync is running. Try again in a moment.');return}
+    if(await LK.sync()){await pick('A month is locked',`${LK.names(LK.L.map(k=>k.m))} ${LK.L.length===1?'is':'are'} locked. Start fresh clears money records, so unlock first (Bookkeeping, Lock a month).`,[['ok','OK','primary']]);return}
     const c=await BUSY.wrap('Counting…',()=>this.counts());
     const contacts=await this.ask(c);if(contacts===null)return;
     if(!REP.delPin){if(!(await ask('Start fresh needs the delete PIN. Create one now?','Create PIN',false))||!(await delPinNew()))return}
