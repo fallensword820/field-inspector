@@ -79,6 +79,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .palrow{align-items:center}.palrow .sw{position:relative}.palx{display:none;position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;line-height:18px;text-align:center;font-weight:700}
 .rcrt:not(.aa) [data-rtewrap]{display:none!important}.rcrt .rte{min-height:52px}.rcpart{border-top:1px solid var(--line);padding:4px 0}.rcpart>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}.rcpart>summary::after{content:'\25BE';margin-left:auto;color:var(--muted)}.rcpart[open]>summary::after{content:'\25B4'}
 .palx.arm{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 45%,transparent);transform:scale(1.25)}.palrow.editing .palx{display:block}.palrow .palreset{display:none}.palrow.editing .palreset{display:inline-block}
+.rgbbox{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:flex-end;flex:1 0 100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.rgbbox label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:2px;color:var(--ink)}.palrow .rgbbox input[type=text]{width:52px;min-width:0;min-height:44px;font-size:16px;padding:4px 2px;text-align:center}.rgbsw{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);flex:none}.rgbsw.none{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 7px)}.rgbbox .btn{width:auto;min-height:44px;padding:4px 14px}
 .palplus{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)!important;overflow:hidden}.palplus input{opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .iconbtn{background:transparent;border:0;color:inherit;font-size:22px;width:44px;height:44px;border-radius:10px;cursor:pointer;flex:none}
@@ -3036,7 +3037,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1743","t":1798842658003};
+const APP_BUILD={"v":"1.1748","t":1798843942400};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4806,8 +4807,8 @@ const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].l
 const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
   :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
 const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
-function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
-   <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>
+function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}" data-cur="${esc(cur||'')}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
+   <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>${PRGB.btn}
    <button type="button" class="hlbtn paledit" data-paledit>Edit colors</button><button type="button" class="hlbtn palreset" data-palreset>Reset colors</button></div>`}
 /* Palette events work in dialogs and pages alike */
 document.addEventListener('click',e=>{
@@ -4823,13 +4824,15 @@ document.addEventListener('click',e=>{
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{const own=[...r.querySelectorAll('.palown')].find(n=>n.dataset.v===v);if(own)own.remove();
       if(!r.querySelector(`[data-paldel="${kind}|${CSS.escape(v)}"]`))r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,!!own))});toast('Color saved to your colors');return}
 },true);
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),kind=row.dataset.pal,mk=row.dataset.mk;
-  const v=kind==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase();
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.palpick===undefined)return;e.stopPropagation();const row=t.closest('.palrow');
+  palUse(row,row.dataset.pal==='bg'?t.value.slice(1).toUpperCase():t.value.toLowerCase())},true);
+/* Uses a color picked from the wheel or typed as RGB numbers (05k) */
+function palUse(row,v){const kind=row.dataset.pal,mk=row.dataset.mk;
   let b=[...row.querySelectorAll('.sw')].find(n=>n.querySelector(`[data-paldel="${kind}|${v}"]`));
   if(!b){row.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,mk,v,false));b=row.querySelector('.palplus').previousElementSibling;
     /* Picked colors are saved to "my colors" right away (Jacob 2026-12-06), so they are there for every other comment, section and template, and sync with the palette */
     if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal();document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{if(r!==row)r.querySelector('.palplus').insertAdjacentHTML('beforebegin',palBtn(kind,r.dataset.mk,v,false))});toast('Color added to your colors')}}
-  b.click()},true);
+  b.click()}
 const HLHEX={yellow:'FFF176',green:'B9F6CA',cyan:'B3ECFF',magenta:'F8BBD0',lightGray:'DFE3E8'};
 const plainRuns=txt=>String(txt||'').split('\n').map(l=>l?[{t:l}]:[]);
 const runsText=R=>R.map(p=>p.map(r=>r.t).join('')).join('\n');
@@ -5949,6 +5952,35 @@ $app.addEventListener('change',async e=>{const d=e.target.dataset;
   S.tpl.design=D;await rerender()});
 /* ...and the other way round: a new Small / Large in an Aa box takes the place of the points */
 const tszDrop=(D,k,was,now)=>{if(D.tsz&&D.tsz[k]&&szKey(was)!==szKey(now)){D.tsz={...D.tsz};delete D.tsz[k]}};
+/* ---------- Pick a color by its RGB numbers (Jacob 2027-01-01) ----------
+   An RGB button on every row of color buttons (palRow: text, highlight, heading and border, receipt) opens three boxes, 0 to 255. They start with the color in use,
+   so its numbers can be read and copied too. Use goes the same way as the color wheel (palUse), so the color joins "my colors" and syncs. */
+const PRGB={
+  btn:'<button type="button" class="hlbtn" data-palrgb aria-expanded="false" title="Type a color by its RGB numbers">RGB</button>',
+  /* the six hex digits of a palette color, as it looks on the button */
+  hex:(kind,v)=>v?String(kind==='text'?colOf(v).hex:kind==='hl'?(isHex(v)?v:HLHEX[v]||''):v).replace('#','').toUpperCase():'',
+  nums:h=>/^[0-9A-F]{6}$/.test(h)?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)):null,
+  /* The color in use: the button that is on, else what the row was drawn with, else the color of the selected words */
+  now(row){const kind=row.dataset.pal,on=row.querySelector('.sw.on'),x=on&&on.querySelector('[data-paldel]');
+    if(x)return this.hex(kind,x.dataset.paldel.split('|')[1]);if(on)return this.hex(kind,(on.closest('.palown')||{dataset:{}}).dataset.v);if(row.dataset.cur)return this.hex(kind,row.dataset.cur);
+    const w=row.dataset.mk==='rtefore'&&row.closest('[data-rtewrap]'),n=w&&RTE_SEL&&RTE_SEL.ed.dataset.rteed===w.dataset.rtewrap&&RTE_SEL.ed.isConnected&&RTE_SEL.r.startContainer;
+    return n?rgbHex(getComputedStyle(n.nodeType===1?n:n.parentElement).color)||'':''},
+  toggle(row){const b=row.querySelector('[data-palrgb]'),old=row.querySelector('.rgbbox');b.setAttribute('aria-expanded',!old);b.classList.toggle('on',!old);if(old){old.remove();return}
+    const v=this.nums(this.now(row))||['','',''];
+    row.insertAdjacentHTML('beforeend',`<span class="rgbbox" role="group" aria-label="Color by RGB numbers">${['Red','Green','Blue'].map((l,i)=>`<label>${l}<input type="text" inputmode="numeric" autocomplete="off" data-rgb="${i}" value="${v[i]}" placeholder="0-255"></label>`).join('')}<span class="rgbsw" aria-hidden="true"></span><button type="button" class="btn primary" data-rgbuse>Use</button></span>`);
+    this.paint(row);const i=row.querySelector('[data-rgb]');i.focus();i.select()},
+  read(row){const v=[...row.querySelectorAll('[data-rgb]')].map(i=>i.value.trim());return v.every(x=>/^\d{1,3}$/.test(x)&&+x<=255)?v.map(x=>(+x).toString(16).padStart(2,'0')).join(''):''},
+  paint(row){const h=this.read(row),s=row.querySelector('.rgbsw');s.style.background=h?'#'+h:'';s.classList.toggle('none',!h)},
+  use(row){const h=this.read(row);if(!h){toast('Type a number from 0 to 255 in all three boxes');const i=[...row.querySelectorAll('[data-rgb]')].find(i=>!i.value.trim());if(i)i.focus();return}
+    const kind=row.dataset.pal,same=PAL[kind].find(v=>this.hex(kind,v)===h.toUpperCase());this.toggle(row);palUse(row,same||(kind==='bg'?h.toUpperCase():'#'+h))}};
+document.addEventListener('click',e=>{const o=e.target.closest('[data-palrgb]'),u=e.target.closest('[data-rgbuse]');if(!o&&!u)return;e.preventDefault();e.stopPropagation();const row=(o||u).closest('.palrow');if(o)PRGB.toggle(row);else PRGB.use(row)},true);
+/* The boxes are only for picking: nothing else in the app listens to them, and Enter doesn't press Apply in a pop-up */
+document.addEventListener('keydown',e=>{if(e.target.dataset&&e.target.dataset.rgb!==undefined&&e.key==='Enter'){e.preventDefault();e.stopPropagation();PRGB.use(e.target.closest('.palrow'))}},true);
+document.addEventListener('change',e=>{if(e.target.dataset.rgb!==undefined)e.stopPropagation()},true);
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.rgb===undefined)return;e.stopPropagation();const row=t.closest('.palrow'),B=[...row.querySelectorAll('[data-rgb]')],P=t.value.match(/\d+/g)||[];
+  /* "31, 95, 168" pasted in one box fills all three */
+  if(P.length===3)P.forEach((x,i)=>{B[i].value=Math.min(255,+x)});else{const v=t.value.replace(/\D/g,'').slice(0,3),n=v&&+v>255?'255':v;if(n!==t.value)t.value=n}
+  PRGB.paint(row)},true);
 /* ---------- More: settings in 7 groups + "Find a setting" (Jacob 2026-12-17) ----------
    More lists the groups; each opens its own page (mgrp). On a wide screen (PC, Surface landscape) the open group shows
    beside the list instead. The cards still come from menuRaw(), vOffSet(true) and vRepSet(true), cut at their
@@ -8255,7 +8287,7 @@ async function vRcptSet(){const who=rcWhoCard(),R=rcFor(S.rcWho);
   <div class="card"><b>Color</b><div class="muted">Title and the line under the top</div>
    ${rcPal(R,'accent')}</div>
   <div class="card"><b>Text styles</b><div class="muted">Tap a part to set its font, bold and color. The first circle is the normal color.</div>
-   <div class="muted">Tap the rainbow circle to pick any color; it is saved for next time. Edit colors removes the ones you don't use.</div>
+   <div class="muted">Tap the rainbow circle to pick any color, or RGB to type its numbers; it is saved for next time. Edit colors removes the ones you don't use.</div>
    <label class="f">Font for the whole receipt${fs('font','Font for the whole receipt')}</label>
    ${RCTC.map(([k,l])=>`<details class="rcpart" data-det="rc-${k}"${OPEN.has('rc-'+k)?' open':''}><summary><span style="font-size:15px;font-weight:600;${rcS(R,k)}">${l}</span></summary><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">${fs('f_'+k,'Font: '+l)}<button type="button" class="hlbtn${rcB(R,k)?' on':''}" data-a="o-rcb" data-k="${k}" aria-pressed="${rcB(R,k)}" style="font-weight:800;min-width:44px;min-height:44px">B</button></div>${rcPal(R,k,`<button type="button" class="sw${rcC(R,k)?'':' on'}" style="background:var(--surface);border:2px dashed var(--line)" data-a="o-rcv" data-k="${k}" data-v="" aria-label="Normal color" title="Normal color"></button>`)}</details>`).join('')}</div>
   <div class="card"><b>Titles</b><div class="grid2">${tx('title','When money is owed','INVOICE')}${tx('titlePaid','When paid in full','RECEIPT')}</div></div>
@@ -16891,4 +16923,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-mydkh237';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mydl8l4w';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
