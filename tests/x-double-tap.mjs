@@ -34,12 +34,16 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{
   const rb=await p.locator('.mk [data-rm="0"]').boundingBox(),m=[rb.x+rb.width/2,rb.y+rb.height/2];await hit(m);await p.waitForTimeout(400);const n1=await n();await hit(m);await p.waitForTimeout(400);ok(n1===3&&await n()===2,size+': the camera strip needs a double tap too',n1+' '+await n());
   await T(`document.querySelectorAll('.mk').forEach(e=>e.remove())`);
   /* older ×: [name, screen, button, what it counts, question afterwards?] */
-  const tpl=`S.tpl=JSON.parse(JSON.stringify(await DB.get('templates','tpl-standard')));S.tpl.sections[0].hs={color:'red'};S.openCmt='0:0';S.view='tpl'`,off=g=>`S.view='menu';await render();mgOpen('${g}',null,1)`;
+  const tpl=`S.tpl=JSON.parse(JSON.stringify(await DB.get('templates','tpl-standard')));S.tpl.sections[0].hs={color:'red'};S.openCmt='0:0';S.view='tpl'`,rows=c=>tpl+`;{const it=S.tpl.sections[0].items[0];it.mrows=[{id:'x2r',name:'Test row',opts:['A','B']}];it.comments=[{t:'One'}${c?",{t:'Two',mg:'x2r|A'}":''}]}`,off=g=>`S.view='menu';await render();mgOpen('${g}',null,1)`;
   for(const [n,scr,sel,cnt,q] of [
     ['item',`S.insp=await DB.get('inspections','demo-insp-2');S.sec=0;S.view='sec'`,'[data-a=delitem]','S.insp.sections[0].items.filter(x=>!x.off).length'],
     ['section',`S.insp=await DB.get('inspections','demo-insp-2');S.secEdit=true;S.view='insp'`,'[data-a=secdel]','S.insp.sections.length'],
     ['template item',tpl,'[data-a=tidel]','S.tpl.sections[0].items.length'],['template section',tpl,'[data-a=tsdel]','S.tpl.sections.length'],
-    ['template comment',tpl,'[data-a=tcdel]','S.tpl.sections[0].items[0].comments.length',1],
+    /* Edit template: the double tap is enough (Jacob 2026-12-31); a question only where there is something to choose */
+    ['template comment',tpl,'[data-a=tcdel]','S.tpl.sections[0].items[0].comments.length'],
+    ['template label',tpl+`;OPEN.add('tlbl')`,'[data-a=tldel]','labelsOf(S.tpl).length'],
+    ['template row without comments',rows(0),'[data-a=tmrdel]','mrowsOf(S.tpl.sections[0].items[0]).length'],
+    ['template row with comments',rows(1),'[data-a=tmrdel]','mrowsOf(S.tpl.sections[0].items[0]).length',1],
     ['service price',off('booking'),'[data-a=o-sdel]','OFF.services.length'],['tap-to-fill option',`S.insp=await DB.get('inspections','demo-insp-2');S.view='info';S.foptEdit=FIELDS.find(f=>!f.fixed&&f.k!=='inspector'&&optsFor(f.k).length).k`,'[data-a=foptdel]','optsFor(S.foptEdit).length']]){
     await T(`(async()=>{document.querySelectorAll('.overlay').forEach(e=>e.remove());S.stack=[{view:'home',sec:0}];${scr};if(S.view!=='menu')await render();document.querySelectorAll('details').forEach(d=>{if(d.querySelector('${sel}'))d.open=true})})()`);await p.waitForTimeout(400);
     if(!await p.locator(sel).count()){ok(false,size+': '+n+': the × is on the screen');continue}
