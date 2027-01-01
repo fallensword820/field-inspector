@@ -42,6 +42,8 @@ const LK={V:1,S:new Set(['jobs','expenses','bank']),L:[],held:[],pxm:new Map(),g
       if(r.oopBy)for(const [d,x] of r.rep?Object.entries(r.reimbBy||{}):[[r.date,r.reimb]])if(x&&inm(x.at))out.push(['back',d,x.at,x.method||'',this.nm(r.amt),this.nm(r.miles)])}
     else if(s==='bank'&&r.kind==='stmt'){if(!r.from||!r.to||r.to<m+'-01'||r.from>this.end(m))return '';
       out.push(['stmt',r.acct,r.from,r.to,this.nm(r.open),this.nm(r.close),(r.lines||[]).filter(l=>inm(l.d)).map(l=>{const A=l.ans;return [l.id,l.d,r2(l.a),A?[A.why||'',A.note||'',[...(A.ref||[])].sort(),A.fee?[r2(A.fee.amt),A.fee.exp||'']:0]:0]})])}
+    else if(s==='bank'&&r.kind==='ev'){if(inm(r.date))out.push(['ev',r.t,r.date,...['amt','prin','fin','cost','dep'].map(k=>this.nm(r[k])),...['loan','who','dr','cr','exp','k'].map(k=>r[k]||'')])}
+    else if(s==='bank'&&r.kind==='open'){if(m>String(r.date).slice(0,7)){const o=x=>Object.entries(x||{}).map(([k,v])=>[k,this.nm(v)]).filter(x=>x[1]).sort((a,b)=>a[0]<b[0]?-1:1);out.push(['open',r.date,o(r.acct),o(r.loans),o(r.ol),...['cash','way','equip','dep','stax','ptax','stock','paid','re'].map(k=>this.nm(r[k])||0)])}}
     return out.length?JSON.stringify(out):''},
   fp(s,r,m){const c=this.cut(s,r,m);return c?LIB.fp(c):''},
   was:(k,s,id)=>k.data&&k.data.v===LK.V?(k.data.fz||{})[s+'/'+id]||'':null,
@@ -71,6 +73,8 @@ const LK={V:1,S:new Set(['jobs','expenses','bank']),L:[],held:[],pxm:new Map(),g
       if(!isWork(r))for(const p of payEvents(r))if(inm(p.date))out.push(`${p.amt<0?'Refund':'Payment'} ${$(Math.abs(p.amt))}${p.method?' by '+p.method:''} on ${fmtDate(p.date)}`)}
     else if(s==='expenses'){const n=`${isInc(r)?'Income':expCat(r.cat)[3]}${r.vendor?', '+r.vendor:''}`,v=isInc(r)?r2(r.amt):expAmt(r);for(const m of ms)for(const d of isInc(r)?[r.date].filter(inm):expOcc(r,m+'-01',this.end(m)))out.push(`${n}: ${$(v)} on ${fmtDate(d)}${r.oopBy?', paid by '+personName(r.oopBy):''}`);
       if(r.oopBy)for(const [,x] of r.rep?Object.entries(r.reimbBy||{}):[[r.date,r.reimb]])if(x&&inm(x.at))out.push(`${n}: ${$(v)} paid back on ${fmtDate(x.at)}`)}
+    else if(r.kind==='open')out.push(`Opening balances on ${fmtDate(r.date)}`);
+    else if(r.kind==='ev'){if(inm(r.date))out.push(`${BM.recName(r)}: ${$(r.prin||r.amt||r.fin||0)} on ${fmtDate(r.date)}`)}
     else if(r.kind==='stmt'){out.push(`Statement ${fmtDate(r.from)} to ${fmtDate(r.to)}, from ${has(r.open)?$(r.open):'no balance'} to ${has(r.close)?$(r.close):'no balance'}`);for(const l of r.lines||[])if(inm(l.d))out.push(`${l.n} ${$(l.a)}: ${!l.ans?'no answer':l.ans.why?(BM.WHY.find(w=>w[0]===l.ans.why)||['',l.ans.why])[1]:'matched to '+(l.ans.ref||[]).length+' record'+((l.ans.ref||[]).length===1?'':'s')}`)}
     return out},
   title(s,r){try{return s==='jobs'?[addrOf(r)||jTitle(r),cNames(r)].filter(Boolean).join(' · '):s==='expenses'?`${isInc(r)?'Income':'Expense'}${r.vendor?' · '+r.vendor:''}`:BM.recName(r)}catch(e){return 'Record'}},

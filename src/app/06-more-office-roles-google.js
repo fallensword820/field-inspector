@@ -246,8 +246,10 @@ function travelFee(mi){return bandFee(OFF.tiers,'miles',mi,OFF.stepMiles,OFF.ste
 const noTrav=j=>!!j.noTravel||!!OFF.travelOff&&!travelFee(j.miles);
 const setMiles=(j,mi)=>{if(OFF.travelOff&&noTrav(j))j.noTravel=true;j.miles=mi};
 /* Home age: the band with the highest "N or more years old" that the house reaches */
-const ageOf=yr=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=new Date().getFullYear()-(+yr);return a>=0?a:null};
-function ageFee(yr){const a=ageOf(yr);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
+/* j = the booking. Once OFF.ageBy is 'insp' (06f-old-prices.js) the age is counted up to the inspection's year; before that, up to today's year. */
+const ageAt=j=>OFF.ageBy==='insp'&&j&&/^\d{4}-/.test(j.date||'')?+j.date.slice(0,4):new Date().getFullYear();
+const ageOf=(yr,j)=>{yr=String(yr||'').trim();if(!/^\d{4}$/.test(yr))return null;const a=ageAt(j)-(+yr);return a>=0?a:null};
+function ageFee(yr,j){const a=ageOf(yr,j);if(a==null)return 0;let f=0,best=-1;for(const x of OFF.ageTiers||[])if(has(x.age)&&a>=+x.age&&+x.age>best){best=+x.age;f=+x.fee||0}return f}
 function sqftFee(sq){return bandFee(OFF.sqftTiers||[],'sqft',sq,OFF.sqftStepSize,OFF.sqftStepFee)}
 /* Add-ons count when the job has at least one service that uses them (set per service in Office settings) */
 /* Service lines (Jacob 2026-12-15): each line has a base price (x.price, copied from Pricing when tapped). The home age and size
@@ -261,7 +263,7 @@ const lnManual=x=>!!x&&has(x.manual);
    Bookings and quotes started while it is off carry j.noAge, and so does an older one without an age fee whose year comes in while it is off. A year being corrected is
    cleared and retyped, so whether it had the fee is remembered from before the first keystroke (AGEHAD). Set the year on an open booking or quote through setYear(). */
 /* LK.px: in a locked month these fees stay as they were when it was locked */
-const ageAdd=j=>j.noAge?0:LK.px(j,'a')??ageFee(j.yearBuilt),sizeAdd=j=>LK.px(j,'z')??sqftFee(j.sqft),AGEHAD=new WeakMap();
+const ageAdd=j=>j.noAge?0:LK.px(j,'a')??ageFee(j.yearBuilt,j),sizeAdd=j=>LK.px(j,'z')??sqftFee(j.sqft),AGEHAD=new WeakMap();
 const setYear=(j,y)=>{if(OFF.ageOff){if(!AGEHAD.has(j))AGEHAD.set(j,!!ageAdd(j));if(!AGEHAD.get(j))j.noAge=true}j.yearBuilt=y};
 const modsApply=j=>{const m=modIx(j);return m>=0&&!lnManual(j.services[m])};
 const lnMods=(j,i)=>i!==modIx(j)?[]:[{n:ageLbl(j),v:ageAdd(j)},{n:sizeLbl(j),v:sizeAdd(j)}].filter(x=>x.v);
@@ -270,7 +272,7 @@ const lnTot=(j,i)=>lnManual(j.services[i])?+j.services[i].manual:lnCalc(j,i);
 const lnSub=x=>lnManual(x)?+x.manual:(+x.price||0);
 const jobAgeFee=j=>modsApply(j)?ageAdd(j):0;
 const jobSizeFee=j=>modsApply(j)?sizeAdd(j):0;
-const ageLbl=j=>`Home age${ageOf(j.yearBuilt)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt)} yrs)`:''}`;
+const ageLbl=j=>`Home age${ageOf(j.yearBuilt,j)!=null?` (built ${j.yearBuilt}, ${ageOf(j.yearBuilt,j)} yrs)`:''}`;
 const sizeLbl=j=>`Home size${has(j.sqft)&&String(j.sqft).trim()?` (${Number(j.sqft).toLocaleString()} sq ft)`:''}`;
 const has=v=>v!==''&&v!=null&&!isNaN(+v);
 function modEx(){const y=new Date().getFullYear();
@@ -321,7 +323,7 @@ function mePerson(){const id=localGet('mestaff')||localGet('myinsp');return peop
 function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...((OFF.roles||{})[r]||{})}}
 function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
-const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',mlock:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
+const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',mlock:'analytics',bsheet:'analytics',bsopen:'analytics',bsrec:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',

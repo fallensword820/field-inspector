@@ -15,7 +15,7 @@ const BM={
   c:n=>Math.round((+n||0)*100),
   $:n=>{const v=Math.abs(n)/100;return (n<0?'-$':'$')+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})},
   payout:r=>r.amt>0&&/square|\bsq\b|paypal|stripe/i.test((r.desc||'')+' '+(r.memo||'')),
-  recName(x){return x.kind==='acct'?x.name||'(no name)':x.kind==='stmt'?`${x.from?fmtDate(x.from):''} to ${x.to?fmtDate(x.to):''}${x.file?' · '+x.file:''}`:x.name||'(no name)'},
+  recName(x){return x.kind==='acct'?x.name||'(no name)':x.kind==='stmt'?`${x.from?fmtDate(x.from):''} to ${x.to?fmtDate(x.to):''}${x.file?' · '+x.file:''}`:x.kind==='ev'?((BS.T[x.t]||{}).t||'Paid in cash')+(x.name?' · '+x.name:''):x.kind==='open'?'Opening balances':x.name||'(no name)'},
   day:(d,n)=>addDays(d,n),
   /* a balance as it is typed: what is owed on a card is stored as a minus number */
   typed(s){s=String(s==null?'':s).trim();if(!s)return '';const n=stNum(s);return isNaN(n)?NaN:r2(n)},
@@ -30,13 +30,13 @@ const BM={
   async recs(){const M=new Map(),add=r=>M.set(r.k,r);
     for(const j of await DB.view('jobs'))if(isJob(j))for(const p of payEvents(j)){const a=this.c(p.amt);if(!a)continue;
       add({k:`pay:${j.id}:${p.bid}:${p.first?'first':p.id||'n'+p.i}`,a,d:p.date,g:p.kind==='refund'?'refund':'pay',how:p.method||'',t:(p.vb?p.vb.to||{}:billTo(j,p.bid)).name||addrOf(j)||'Job',s:[p.kind==='refund'?'Refund given':'Job payment',p.method,p.vb?voidNo(j,p.vb):billNo(j,p.bid),addrOf(j)].filter(Boolean).join(' · ')})}
-    for(const e of await DB.view('expenses')){if(!e.date)continue;
+    for(const e of await DB.view('expenses')){if(!e.date)continue;if(e.bsi&&e.cat==='int')continue;/* interest inside a loan payment: the payment is the record (08f) */
       if(isInc(e)){add({k:'exp:'+e.id,a:this.c(e.amt),d:e.date,g:'inc',how:'',t:e.vendor||'Income',s:['Income not from a job',e.note].filter(Boolean).join(' · ')});continue}
       if(e.pr&&!e.oopBy){add({k:'exp:'+e.id,a:-this.c(e.amt),d:e.date,g:'pr',how:'',t:e.pr.name||e.vendor||'Payroll',s:'Employee pay · '+expCat(e.cat)[3]});continue}
       for(const d of expOcc(e,'0000-01-01','9999-12-31')){const at=e.rep?'@'+d:'',a=-this.c(expAmt(e));if(!a)continue;
         if(e.oopBy){const b=e.rep?(e.reimbBy||{})[d]:e.reimb;if(b&&b.at)add({k:'back:'+e.id+at,a,d:b.at,g:'back',how:b.method||'',t:'Paid back to '+personName(e.oopBy),s:[e.vendor||expCat(e.cat)[3],e.note,'bought '+fmtDate(d)].filter(Boolean).join(' · ')});continue}
-        if(e.cat==='mile')continue;add({k:'exp:'+e.id+at,a,d,g:'exp',how:e.payM||'',h:e.imp&&e.imp.h||'',t:e.vendor||expCat(e.cat)[3],s:[expCat(e.cat)[3],e.note,e.acct].filter(Boolean).join(' · ')})}}
-    return M},
+        if(e.cat==='mile')continue;add({k:'exp:'+e.id+at,a,d,g:'exp',how:e.payM||'',h:e.imp&&e.imp.h||'',c:e.cat,z:!!(e.imp&&e.imp.t==='amazon'),t:e.vendor||expCat(e.cat)[3],s:[expCat(e.cat)[3],e.note,e.acct].filter(Boolean).join(' · ')})}}
+    await BS.recs(add);return M},
   /* Is this line answered, and is the answer still right? {ok, kind, text} */
   state(l,X){const A=l.ans;if(!A)return {ok:false};
     if(A.why){const w=this.WHY.find(x=>x[0]===A.why);return {ok:true,kind:'why',text:A.why==='other'?A.note||'Other':(w?w[1]:A.why)+(A.note?': '+A.note:'')}}
@@ -65,7 +65,7 @@ const BM={
       if(C.length>1){out.set(l.id,{n:C.length});continue}
       if(l.pay){out.set(l.id,{pay:1});continue}
       const w=a<0&&STTAX.test(d)?'tax':STXFER.test(d)?(acct.type==='card'||/card|autopay|auto pay|payment thank|crcardpmt|epayment|e-payment/i.test(d)?'cardpay':'xfer'):a<0&&/amazon|amzn/i.test(d)?'amazon':'';
-      if(w==='amazon'&&!(X.amz||(X.amz=this.amz(X))).some(x=>stNear(x,l.d,10)))continue;if(w)out.set(l.id,{why:w,t:this.WHY.find(x=>x[0]===w)[1]})}
+      if(w==='tax'&&BS.on())continue;/* the balance sheet has to know which tax */if(w==='amazon'&&!(X.amz||(X.amz=this.amz(X))).some(x=>stNear(x,l.d,10)))continue;if(w)out.set(l.id,{why:w,t:this.WHY.find(x=>x[0]===w)[1]})}
     return out},
   amz:X=>[...X.recs.values()].filter(r=>/\bAmazon\b/.test(r.s)&&r.g==='exp').map(r=>r.d),
   /* In the books but on no statement: not cash, and inside days that every account has statements for. Money takes a few days to arrive. */
@@ -168,9 +168,9 @@ const BM={
       <input type="search" name="q" placeholder="Search by name, address or amount" aria-label="Search your books"><div class="list" id="bmrec"></div>
       ${inn?`<div class="grid2"><label class="f">Fee taken out ($)<input type="text" inputmode="decimal" name="fee" value="${A.fee?esc((+A.fee.amt).toFixed(2)):''}" placeholder="0.00"></label><label class="f" id="bmfw" hidden>What about the fee?<select name="fw"><option value="">Choose…</option><option value="add" ${A.fee&&A.fee.exp?'selected':''}>Add it to my expenses (Fees)</option><option value="no" ${A.fee&&!A.fee.exp?'selected':''}>Don't add it</option></select></label></div><div class="muted" id="bmfh" hidden>Use the fee on the ${l.pay?'payout':'deposit'} report, not the difference. Adding it lowers your profit, because it is a real cost. Already in your expenses? Leave this blank and tick that expense in the list instead.</div>`:''}
       <b style="margin-top:8px">Or give a reason</b><div class="muted">For lines that don't belong in your books. They never count as income or an expense.${inn?'':' To count an owner draw under Owner distributions, add it to your books below.'}</div>
-      <div class="qchips">${this.WHY.filter(w=>inn?!['tax','payroll','amazon'].includes(w[0]):true).map(([k,t])=>`<button type="button" class="qchip" data-w="${k}">${t}</button>`).join('')}</div>
+      <div class="qchips">${this.WHY.filter(w=>BS.on()&&w[0]!==A.why?['xfer','cardpay','amazon'].includes(w[0])&&!(inn&&w[0]==='amazon'):true).filter(w=>inn?!['tax','payroll','amazon'].includes(w[0]):true).map(([k,t])=>`<button type="button" class="qchip" data-w="${k}">${t}</button>`).join('')}</div>
       <label class="f" id="bmnote" hidden>Note<input type="text" name="note" maxlength="120" value="${esc(A.note||'')}"></label>
-      ${canAdd?`<b style="margin-top:8px">Or add it to your books</b><label class="f">What is it?<select name="cat"><option value="">Choose…</option>${inn?`<optgroup label="Income not from a job">${Object.entries(INCLN).map(([k,t])=>`<option value="i:${k}">${esc(t)}</option>`).join('')}</optgroup>`:''}<optgroup label="${inn?'Refund that lowers an expense':'Business expense'}">${EXPCAT.filter(c=>c[0]!=='mile'&&catOK(c[0])).map(c=>`<option value="x:${c[0]}">${esc(c[1])}</option>`).join('')}</optgroup></select></label>`:''}</div>
+      ${canAdd?`<b style="margin-top:8px">Or add it to your books</b><label class="f">What is it?<select name="cat"><option value="">Choose…</option>${BS.on()?`<optgroup label="Balance sheet">${Object.entries(BS.T).filter(([,x])=>x.dir===(inn?1:-1)).map(([k,x])=>`<option value="b:${k}">${esc(x.t)}</option>`).join('')}</optgroup>`:''}${inn?`<optgroup label="Income not from a job">${Object.entries(INCLN).map(([k,t])=>`<option value="i:${k}">${esc(t)}</option>`).join('')}</optgroup>`:''}<optgroup label="${inn?'Refund that lowers an expense':'Business expense'}">${EXPCAT.filter(c=>c[0]!=='mile'&&catOK(c[0])).map(c=>`<option value="x:${c[0]}">${esc(c[1])}</option>`).join('')}</optgroup></select></label>`:''}</div>
      <div id="bmsum" class="bmchk" role="status"></div><div class="row"><button type="button" class="btn grow" data-x="no">Cancel</button>${l.ans?'<button type="button" class="btn grow" data-x="clear">Clear answer</button>':''}<button type="button" class="btn grow primary" data-x="ok">Save</button></div></div>`;
     document.body.appendChild(o);const el=n=>o.querySelector(`[name="${n}"]`),fee=()=>{const e=el('fee');if(!e)return 0;const v=this.typed(e.value);return v===''?0:isNaN(v)||v<0?NaN:this.c(v)},cat=()=>(el('cat')||{}).value||'';
     const calc=()=>{const f=fee(),n=[...sel].reduce((t,k)=>t+X.recs.get(k).a,0),box=o.querySelector('#bmsum'),d=a-(n-(f||0)),hit=sel.size>0&&!isNaN(f)&&d===0;
@@ -185,6 +185,7 @@ const BM={
       const b=e.target.closest('[data-x]');if(!b||b.disabled)return;if(b.dataset.x==='no'){o.remove();return}
       if(b.dataset.x==='clear'){o.remove();await this.answer(s.id,[[id,null]]);await rerender();return}
       b.disabled=true;let ans;const acct=X.acct(s.acct)||{},v=cat(),now=Date.now();
+      if(v[0]==='b'&&v[1]===':'){o.remove();const k=await BS.dlg(v.slice(2),null,{date:l.d,amt:Math.abs(a)});if(k)await this.answer(s.id,[[id,{ref:[k]}]]);await rerender();return}
       if(v){const c0={date:l.d,acct:acct.name||'',by:WHO(),createdAt:now,vendor:l.n.replace(/\s+/g,' ').slice(0,80),note:l.m||''};made=(v[0]==='i'?'inc-':'exp-')+uid();
         await putO('expenses',v[0]==='i'?{id:made,kind:'inc',line:v.slice(2),amt:r2(l.a),...c0}:{id:made,cat:v.slice(2),amt:r2(-l.a),miles:'',insp:'',rep:'',repUntil:'',rcpt:[],payM:acct.type==='card'?'Card':'',...c0});ans={ref:['exp:'+made]}}
       else if(why){const n=el('note').value.trim();ans={why,...(n?{note:n}:{})}}
