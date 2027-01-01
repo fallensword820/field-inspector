@@ -26,7 +26,7 @@ const TSZ={PT:[7,8,9,10,11,12,13,14,15,16,18,20,22,24,28,32],U:1.18,/* px per po
     return `<div id="dz-sizes" class="tszbox"><b>Size of each part</b><div class="muted">Auto follows the size picked above. A part with its own size keeps it.</div>
    ${this.sel(D,'sec','Section','Roof')}${this.sel(D,'item','Item','Electric')}${this.sel(D,'row','Row','Outlets:')}${this.sel(D,'opt','Row options','Aluminum, Concrete')}${this.sel(D,'cmt','Comment','Comments without a label size, and extra notes')}
    <div class="muted">Labels (comments with that label)</div>${labelsOf(t).map(l=>this.sel(D,'l:'+l.k,l.name,'',l)).join('')}
-   <div class="muted">Always-in-report comments</div>${this.sel(D,'ref','Always in report','To give one line its own size, tap the line in Edit template and pick Size')}
+   <div class="muted">Comments that are always in the report</div>${this.sel(D,'ref','Always in report','To give one line its own size, tap the line in Edit template and pick Size')}
    ${own.length?`<div class="muted">${esc(own.join(', '))} ${own.length===1?'has its':'have their'} own Small or Large heading (Aa in the section), so ${own.length===1?'it prints':'they print'} a little smaller or larger than this.</div>`:''}</div>`},
   /* Sample for the design preview: an item with two rows, and one comment for each label */
   sample(t){const L=labelsOf(t);return {name:'Electric',rating:'',mat:[],mrows:[{id:'o',name:'Outlets'},{id:'l',name:'Lights'}],msel:{o:['Three-prong'],l:['LED']},
