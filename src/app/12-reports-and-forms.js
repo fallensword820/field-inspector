@@ -278,7 +278,7 @@ const phLine=async(id,r)=>{const o=await photoOut(r);return JSON.stringify(typeo
 const phRec=async(id,v)=>{if(typeof v==='string')v={d:v};return v.o?{id,blob:await dataURLToBlob(v.d),orig:await dataURLToBlob(v.o),marks:v.m}:{id,blob:await dataURLToBlob(v.d)}};
 async function backupBlob(photos=true){const ins=await DB.all('inspections'),tpls=await DB.all('templates');
   const settings=[];for(const id of ['report','fieldopts','palette','office','cmtlib']){const r=await DB.get('settings',id);if(r)settings.push(r)}
-  const office={};for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])office[k]=await DB.all(k);
+  const office={};for(const k of ['clients','realtors','jobs','quotes','expenses','receipts','bank'])office[k]=await DB.all(k);
   const ids=await photoKeysAll();
   let parts=[JSON.stringify({format:'field-inspector/backup',version:2,exportedAt:new Date().toISOString(),photos:photos===true?'inline':photos||'none',photoIds:ids,templates:tpls,inspections:ins,settings,office})+'\n'],n=0,sz=0;
   if(photos===true)for(const id of ids){const r=await DB.get('photos',id);if(!r||!r.blob)continue;const l=await phLine(id,r)+'\n';parts.push(l);n++;sz+=l.length;
@@ -309,7 +309,7 @@ async function phFromFolder(dir,ids){let ph=null;try{ph=await dir.getDirectoryHa
   const have=new Map();if(ph)for await(const [n,e] of ph.entries())if(e.kind==='file')have.set(n,e);
   const L=(ids||[]).filter(id=>have.has(bkPhName(id)));
   return {n:L.length,missing:(ids||[]).length-L.length,async each(fn){for(const id of L){let v;try{v=JSON.parse(await (await have.get(bkPhName(id)).getFile()).text())}catch(e){continue}await fn(id,await phRec(id,v))}}}}
-const BK_KINDS=[['inspections','inspections'],['templates','templates'],['jobs','jobs'],['clients','clients'],['realtors','agents'],['quotes','quotes'],['expenses','expenses'],['receipts','receipts']];
+const BK_KINDS=[['inspections','inspections'],['templates','templates'],['jobs','jobs'],['clients','clients'],['realtors','agents'],['quotes','quotes'],['expenses','expenses'],['receipts','receipts'],['bank','bank accounts and statements']];
 const BK_SET=['report','fieldopts','palette','office','cmtlib'];
 const stampOf=r=>(r&&(r._u||r.updatedAt))||0;
 /* Shows what's in a backup, then restores it the way you pick. A restore point is saved first. Nothing on this device is deleted. */

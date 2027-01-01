@@ -342,7 +342,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.cimap!==undefined){if(t.value!=='auto')C.map[d.cimap]=+t.value<0?[]:[+t.value];ciBuild();await rerender();return}});
 $app.addEventListener('input',e=>{const t=e.target;if(t.dataset.ciq===undefined||!S.ci)return;S.ci.q=t.value;S.ci.n=200;clearTimeout(S.ciT);S.ciT=setTimeout(()=>swapParts(['cires']),200)});
 function ciBar(){const b=document.getElementById('cigo');if(b){b.textContent=ciBtnText();b.disabled=!ciCounts().on}}
-const OVIEWS={books:()=>BILLM.during(vBooks),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+const OVIEWS={books:()=>BILLM.during(vBooks),bmatch:()=>BILLM.during(()=>BM.vList()),stmt:()=>BILLM.during(()=>BM.vStmt()),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);

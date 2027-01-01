@@ -5,7 +5,7 @@ const BK={
   can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
   async dir(){try{const r=await DB.get('settings','_bkdir');return r&&r.h||null}catch(e){return null}},
   /* remembered until something is saved again (DB.w), so Home doesn't read every job and client each time */
-  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.view('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts'])for(const x of await DB.view(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
+  async lastChange(){if(this._lc!=null&&this._lcAt>DB.w)return this._lc;const at=Date.now();let t=0;for(const i of await IH.all())if(!i.example)t=Math.max(t,i.updatedAt||0,i._u||0);for(const x of await DB.view('templates'))t=Math.max(t,x._u||x.updatedAt||0);for(const k of ['clients','realtors','jobs','quotes','expenses','receipts','bank'])for(const x of await DB.view(k))t=Math.max(t,x._u||0);this._lc=t;this._lcAt=at;return t},
   last:()=>+localGet('lastbackup')||0,
   mins:()=>+localGet('bkint')||10,
   remH:()=>+localGet('bkrem')||24,

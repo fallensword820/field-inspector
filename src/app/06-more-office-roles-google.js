@@ -10,7 +10,7 @@ const MG=[
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, address suggestions, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.addr','o.rcbtn']},
  {k:'loanutil',i:'&#128167;',c:'#0b6e99',t:'Loan and utilities',d:'Water, sewer, utilities and loan questions on bookings, and when to ask about a termite (WDI) inspection or well water testing',p:'office',x:['o.wloan','o.wwater','o.wsewer','o.wutils','o.wsvc']},
- {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
+ {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking, bank statement matching',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
  {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates (with their labels, summary and overview page), comment library, agreements and which inspection gets which, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
@@ -320,7 +320,7 @@ function mePerson(){const id=localGet('mestaff')||localGet('myinsp');return peop
 function rolePerms(r){if(r==='manager')return ALLP;return {...(ROLE0[r]||{}),...((OFF.roles||{})[r]||{})}}
 function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return false;return !!rolePerms(personRole(me))[p]}
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
-const VIEW_PERM={books:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
+const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
   sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',
@@ -637,7 +637,7 @@ OG.ensure=async()=>{try{const t=JSON.parse(localGet('otok')||'null');if(t&&t.exp
 /* Google sign-in counts as a problem only when it cannot renew by itself on the next tap */
 const gAuthBad=()=>OG.on()?(!OG.token()&&(RENEW.fail||!OG.acct())):(Sync.state==='auth'||!Sync.token());
 /* ---------- Office sync through the company Drive app folder ---------- */
-const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts'];
+const OSTORES=['settings','clients','realtors','jobs','quotes','expenses','receipts','bank'];
 const OS={busy:false,again:false,timer:null,err:'',changed:false,
   last:()=>+localGet('olast')||0,
   soon(ms=6000){if(EMBEDDED||!OG.on())return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
@@ -659,7 +659,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
      Each record keeps its own change stamp: newer wins, record by record. If two devices write the same bundle at once, the one
      whose change is missing sees that on its next sync and sends it again. Deletes still go through o/deleted.json.
      Older single-record files (o/<kind>/<id>) are read once, then removed from Drive a few hundred at a time. */
-  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16},
+  NB:{jobs:32,clients:32,quotes:32,realtors:8,expenses:16,receipts:16,bank:8},
   bkt(s,id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return 'o/b/'+s+'/'+((h>>>0)%this.NB[s])+'.json'},
   async pass(){const R=new Map();
     for(const f of await this.list()){if(R.has(f.name)){await this.rm(f.id);continue}R.set(f.name,{fid:f.id,u:+(f.appProperties||{}).u||0,h:f.h||''})}
@@ -762,7 +762,7 @@ const OS={busy:false,again:false,timer:null,err:'',changed:false,
    device and in Drive, so a phone that was offline can't bring the old jobs back. Each device clears its own copy once,
    the first time it sees the mark. Anything saved after the mark (a job booked on a phone that was offline) is kept. */
 const FRESH={K:'!fresh',KC:'!freshc',
-  MAIN:['inspections','photos','jobs','quotes','expenses','receipts'],CONT:['clients','realtors'],
+  MAIN:['inspections','photos','jobs','quotes','expenses','receipts','bank'],CONT:['clients','realtors'],
   at(T,s){return this.CONT.includes(s)?+(T&&T[this.KC])||0:this.MAIN.includes(s)?+(T&&T[this.K])||0:0},
   /* a record stamped u is gone: deleted on its own, or saved before the fresh start (time off is always kept) */
   dead(T,s,id,u,rec){const t=T[s+'/'+id];if(t&&t>=u)return true;const f=this.at(T,s);return !!f&&(u||0)<=f&&!(s==='jobs'&&isOff(rec))},

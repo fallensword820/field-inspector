@@ -17,7 +17,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
   /* what the current tap goes on to save is not a step (restoring a backup) */
   skip(){this.no=this.G},
   clear(){this.past=[];this.next=[];UR.paint()},
-  SETS:new Set(['office','report','fieldopts','cmtlib','palette']),STORES:new Set(['jobs','clients','realtors','quotes','expenses','receipts','templates','inspections']),
+  SETS:new Set(['office','report','fieldopts','cmtlib','palette']),STORES:new Set(['jobs','clients','realtors','quotes','expenses','receipts','bank','templates','inspections']),
   /* parts that are never a step and never put back */
   SKIP:{'*':['id','updatedAt','createdAt','_u','_by','_base','_b','_h','_s','_un'],jobs:['log','calDirty','ev','evx','esign','esignX','agree','agreeDoc','repSent','invNo','invAt','invOld','reqMarked','noAuto','online','webSt','walk'],
     quotes:['no','sentAt','sentVia','lastSent','sends','follows','reqMarked','total'],office:['dellog','bkStart','signSecret','pinVault','pinResets'],report:['delPin']},
@@ -67,7 +67,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
     keepdays:'Days kept on this device',wake:'Keep screen on',pkplace:'Place of picked comments',edcol:'Edit template colors',edcolc:'Edit template color',devname:'Device name',pinchsize:'Pinch to change size',rbi:'Item colors',rbr:'Row colors',rbc:'Comment colors',tightx:'Schedule warning',sremno:'Reminder',offdone:'Reminder'},
   pref(k,b,a){if(!this.live||this.busy||this.no===this.G||(b||'')===(a||''))return;const l=k.startsWith('net_')?'Sync on Wi-Fi or mobile data':this.PREF[k];if(l)this.push({s:'device',id:k,key:k,k:'pref',b,a:String(a),label:l+(['tightx','sremno','offdone'].includes(k)?' dismissed':' changed')},this.G)},
   /* ---- words ---- */
-  KIND:{jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',templates:'Template',inspections:'Inspection'},
+  KIND:{jobs:'Job',clients:'Client',realtors:'Agent',quotes:'Quote',expenses:'Expense',receipts:'Receipt',bank:'Bank statement',templates:'Template',inspections:'Inspection'},
   title(s,r){try{return s==='jobs'?jTitle(r):s==='quotes'?'Quote '+(r.no||''):this.KIND[s]+' '+BIN.name({s,rec:r})}catch(e){return this.KIND[s]||'Record'}},
   OFFL:{accBtns:'Access buttons',utBtns:'Utilities buttons',address:'Office address',mapsKey:'Google Maps key',addrSt:'Address suggestions',addrOff:'Address suggestions',dur:'Usual inspection length',start:'Usual start time',buffer:'Time between jobs',inspectors:'Inspectors',staff:'Office staff',services:'Services and prices',travelOff:'Travel fee by distance',tiers:'Travel fees',stepMiles:'Travel fees',stepFee:'Travel fees',ageOff:'Home age add-on',ageTiers:'Age fees',sqftTiers:'Square feet fees',sqftStepSize:'Square feet fees',sqftStepFee:'Square feet fees',
     mileRates:'Mileage rates',mileJobs:'Mileage log',discounts:'Discounts',quote:'Quote settings',esMail:'Agreement email',signPage:'Signing page',webReq:'Website requests',auto:'Automatic emails',bk:'Bookkeeping',roles:'Roles',rolesOn:'Roles',need:'Still needed list',srem:'Sync reminder',setup:'Setup to-do list',rptDrive:'Reports in Google Drive',taxCats:'Bookkeeping'},
@@ -81,7 +81,7 @@ const LHIST={__proto__:HIST,past:[],next:[],obj:null,cur:new Map(),busy:false,MA
     return l+' changed'},
   name(st){const E=st.e,m=this.main(st),w=m.k==='new'?m.label+' added':m.k==='del'?m.label+' deleted':m.label;
     const n=E.filter(x=>x.s===m.s).length,t=n>3?`${n} ${{jobs:'bookings',clients:'clients',realtors:'agents',expenses:'expenses',templates:'templates',receipts:'receipts',quotes:'quotes'}[m.s]||'changes'} ${m.k==='new'?'added':m.k==='del'?'deleted':'changed'}`:w;return t.length>110?t.slice(0,107)+'…':t},
-  main(st){const R=['inspections','jobs','quotes','expenses','realtors','clients','receipts','templates','settings','device'];return [...st.e].sort((a,b)=>R.indexOf(a.s)-R.indexOf(b.s))[0]},
+  main(st){const R=['inspections','jobs','quotes','expenses','realtors','clients','receipts','bank','templates','settings','device'];return [...st.e].sort((a,b)=>R.indexOf(a.s)-R.indexOf(b.s))[0]},
   /* only settings changed: such a step can also be undone on a screen that has its own steps */
   side(st){return !!st&&st.e.every(x=>x.s==='settings')},
   /* ---- putting back ---- */
