@@ -89,7 +89,7 @@ document.addEventListener('click',e=>{if(Date.now()-swipedAt<350&&e.target.close
 const LSNAP={};
 const jstr=(o,skip)=>JSON.stringify(o,(k,v)=>skip.includes(k)?undefined:v);
 const GUARD={
-  tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_base']),save:'tplsave',what:'this template'},
+  tpl:{obj:()=>S.tpl,str:o=>jstr(o,['design','updatedAt','_u','_by','_base']),save:()=>S.tpl&&S.tpl.locked?'tplunlock':'tplsave',what:'this template'},
   design:{obj:()=>S.tpl,str:o=>JSON.stringify(o.design||null),save:'dzsave',what:'the report design',undo:o=>{const v=LSNAP.design.json;if(v==='null')delete o.design;else o.design=JSON.parse(v)}},
   contact:{obj:()=>S.contact&&S.contact.r,str:o=>JSON.stringify(o),save:'o-csave',what:'this contact'},
   job:{dirty:()=>!!S.jobDirty,save:()=>S.job&&S.job.hold?'o-jhold':'o-jsave',what:'this job',undo:()=>{S.jobDirty=false}},

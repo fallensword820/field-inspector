@@ -33,7 +33,7 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   await p.locator('#tl_1').fill('Safety issue');ok(await p.locator('[data-sumn="safety"]').innerText()==='Safety issue',N+'renamed label shows in the Summary list');
   await p.shot('labels','[data-det="tlbl"]');
   ok(await T(`(async()=>!(await DB.get('templates',__a)).lbls)()`),N+'nothing stored before Save template');
-  await p.waitForTimeout(700);await T(`THIST.note()`);await p.locator('[data-a="tldel"][data-li="0"]').dblclick();await p.locator('.overlay button',{hasText:'Remove'}).click();await p.waitForFunction(()=>window.__T('S.tpl.lbls.length')===1);
+  await p.waitForTimeout(700);await T(`THIST.note()`);await p.locator('[data-a="tldel"][data-li="0"]').dblclick();await p.waitForFunction(()=>window.__T('S.tpl.lbls.length')===1);
   await T(`(async()=>{THIST.note();await THIST.go(true)})()`);ok(await T(`S.tpl.lbls.length`)===2,N+'Undo brings a deleted label back',await T(`JSON.stringify(S.tpl.lbls)`));
   /* overviews for inspection types */
   await T(`(async()=>{OPEN.add('tov');await rerender()})()`);await p.locator('#ovtbox').waitFor();ok(await p.locator('[data-ovf="name"]').count()===1,N+'its overview for an inspection type is listed');

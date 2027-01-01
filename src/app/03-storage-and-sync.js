@@ -252,7 +252,7 @@ const BUSY={n:0,t:null,
 /* 8. Save button pinned at the bottom of editing screens that have one (template, contact) */
 function saveBar(){const g=GUARD[S.view];if(!g||!g.save||S.view==='agree'||document.querySelector('#app .stickybar'))return;
   const act=typeof g.save==='function'?g.save():g.save,orig=document.querySelector(`#app [data-a="${act}"]`);if(!orig)return;
-  const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${esc(orig.textContent.trim()||'Save')}</button>`;
+  const nav=document.createElement('nav');nav.className='stickybar savebar';nav.innerHTML=`<button type="button" class="btn primary">${act==='tplunlock'?'&#128274; Locked and saved. Tap to unlock':esc(orig.textContent.trim()||'Save')}</button>`;
   nav.firstChild.onclick=()=>orig.click();$app.appendChild(nav)}
 /* 5. Keyboard shortcuts on a PC */
 const KEYS=[['Ctrl + S','Save the screen you are on'],['Esc','Close a box, or go back'],['Ctrl + F  or  /','Search on this screen'],['Ctrl + Z','Undo the last change'],['Ctrl + Y','Put back what you undid'],['Alt + → / Alt + ←','Next / previous section (in an inspection)'],['Alt + ↓ / Alt + ↑','Next / previous item in a section'],['?','Show these shortcuts']];
@@ -261,7 +261,7 @@ if(!EMBEDDED)document.addEventListener('keydown',e=>{const tg=e.target||{},typin
   if(e.key==='Escape'){const ov=[...document.querySelectorAll('.overlay')].pop();if(ov){if(ov.dataset.lock)return;const c=ov.querySelector('[data-x=""],[data-x="0"],[data-x="ok"]');if(c)c.click();else ov.remove();e.preventDefault();return}
     if(typing){tg.blur();return}const bk=document.querySelector('#app .top [data-a="back"]');if(bk){e.preventDefault();bk.click()}return}
   if(document.querySelector('.overlay'))return;
-  if(ctrl&&k==='s'){e.preventDefault();tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
+  if(ctrl&&k==='s'){e.preventDefault();if(TLOCK.on()){toast('This master is locked and already saved');return}tg.blur&&tg.blur();const g=GUARD[S.view],act=g&&g.save&&(typeof g.save==='function'?g.save():g.save),b=act&&document.querySelector(`#app [data-a="${act}"]`);
     if(b){b.click();if(S.view==='tpl'&&typing&&tg.isConnected)tg.focus({preventScroll:true});return}if(S.insp&&['insp','sec','info'].includes(S.view)){saveInsp().then(()=>toast('Saved'));return}toast('This screen saves by itself');return}
   if((ctrl&&k==='f')||(!typing&&!ctrl&&e.key==='/')){const q=document.querySelector('#app input[type=search]');if(q){e.preventDefault();q.focus();q.select()}return}
   /* While typing, Ctrl+Z is the box's own undo */
