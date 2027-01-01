@@ -457,7 +457,7 @@ Owner's rule (2026-12-26): every × that removes something needs a double tap, o
 | Deploy identity | `.github/workflows/firebase-hosting.yml` and `rollback.yml` (keyless; no secrets in the repo) |
 | Inspectors, roles, PINs, services, prices, travel fees, office address, time zone, Google Maps key, automations, Apps Script URLs | Inside the app: More (Company and people, Booking and prices, Google and automations). Stored per company in the Drive app folder, never in the repo. |
 | Report design and templates | Inside the app (Templates), synced through Drive |
-| Test vs live separation | `build-beta.mjs` (database `field-inspector-beta`, localStorage prefix `fib_`, cache prefix `fib-`) |
+| Test vs live separation | `build-beta.mjs` (database `field-inspector-beta`, localStorage prefix `fib_`, cache prefix `fib-`). The build stops if any part of `src/app/` opens another database. Test: `tests/beta-separate.mjs` |
 
 ### Known pitfalls
 
