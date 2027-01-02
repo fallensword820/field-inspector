@@ -3046,7 +3046,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1783","t":1798853624626};
+const APP_BUILD={"v":"1.1790","t":1798855245055};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4913,7 +4913,7 @@ async function overviewOf(insp){const t=insp._tpl||(await DB.all('templates')).f
   return o}
 async function designOf(insp){const t=insp._tpl||(await DB.all('templates')).find(x=>x.name===insp.templateName);const d=designFrom(t||{design:insp.design});if(insp.kind==='reinsp'){d._re=true;if(!t||t.id!==RE_TPL){d.ovOn=true;d.ovIntro=true;d.ovRate=false;d.ovTitle='Re-Inspection Report';d.summary=true;if(d.propAt==='own')d.propAt='ov'}}if(t){d._tn=(t.sections||[]).map(x=>x.name);d._sph=Object.fromEntries((t.sections||[]).filter(x=>x.phUse).map(x=>[x.name,x.phUse]))}if(insp.kind==='reinsp')d._tn=[...new Set(insp.sections.map(baseName))];
   await FNT.need(JSON.stringify([insp.sections,d,t&&t.sections]));d.sumLbl=TRS.sum(t);d._phsz=insp.phsz||{};d._hw=await HFW.make(d,insp.info||{});return withSecOpts(d,t)}
-const withSecOpts=(d,t)=>{d._lsz=TSZ.lsz(t);d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.rh={};d.oh={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=1;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs;if(x.rhs)d.rh[x.name]=x.rhs;if(x.ohs)d.oh[x.name]=x.ohs}return d};
+const withSecOpts=(d,t)=>{d._lsz=TSZ.lsz(t);d.hp={};d.hpw={};d.rp={};d.sh={};d.ih={};d.rh={};d.oh={};d.tb={};d.sbs={};for(const x of (t&&t.sections)||[]){if(x.sbs)d.sbs[x.name]=x.sbs;if(x.table)d.tb[x.name]=1;if(x.hphoto)d.hp[x.name]=x.hphoto;if(x.hpL)(d.hpl=d.hpl||{})[x.name]=x.hpL;if(x.hpR)(d.hpr=d.hpr||{})[x.name]=x.hpR;if(x.hpW)d.hpw[x.name]={f:x.hpW,h:x.hpH||'',y:x.hpY||''};if(x.refsPos)d.rp[x.name]=x.refsPos;if(x.hs)d.sh[x.name]=x.hs;if(x.ihs)d.ih[x.name]=x.ihs;if(x.rhs)d.rh[x.name]=x.rhs;if(x.ohs)d.oh[x.name]=x.ohs}return d};
 /* Always-in-report items above (top) or below the section's comments: set in each section only (Jacob 2026-12-31 removed the template-wide choice).
    design.refsPos is what a template saved with that old choice: a section never set by hand keeps printing where it did. Nothing changes it any more. */
 const refsPosOf=(sec,d)=>sec.refsPos||((d&&d.refsPos)==='top'?'top':'bottom');
@@ -4977,8 +4977,8 @@ function besideHead(it,D){const M=matBlocks(it,pkJoin(it)),blocks=M.blocks.map(b
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id),SB=SBS.plan(BH.blocks,D,D._sbs,{head:D._sbs&&SBS.head(it,D,BH)}),
     row=R=>`${R.label?TSZ.row(D,R.label):''}${TSZ.opt(D,R.val,R.sep)}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;
   const grid=(u,n)=>u.length?gridHTML(u,D,n):'';
-  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}>${SB.hd?`<div class="sbs"><div style="min-width:calc(${(SB.hd.at*100).toFixed(2)}% - ${SBS.GAP}px)">`:''}<span style="${hsCSS(D.itemHead||H0,'',TSZ.head(D,'item',D.itemHead))}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?TSZ.row(D,x.label):''}${TSZ.opt(D,x.val,x.sep)}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}${SB.hd?`</div><div class="ctext">${row(SB.hd.R2)}</div></div>`:''}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
-    mat:SB.rows.map(({R,R2,at})=>{return (R2?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${SBS.html(row(R),row(R2),at)}</div>`:R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${row(R)}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
+  const B={head:`<div class="rhead"${pfA('pfit',it.id)}${ri?' style="border-bottom:0;padding-bottom:0;font-size:inherit"':''}>${(h=>SB.hd.length?SBS.html(h,SB.hd,row,'ctext'):h)(`<span style="${hsCSS(D.itemHead||H0,'',TSZ.head(D,'item',D.itemHead))}">${esc(it.name+locTxt(it))}</span>${r?` <span class="rbadge" style="background:${RCOL[r.k]}">${r.label.toUpperCase()}</span>`:''}${BH.bits.map(x=>(x.label||x.val?` <span class="ctext">${x.label?TSZ.row(D,x.label):''}${TSZ.opt(D,x.val,x.sep)}</span>`:' ')+(x.cm?`<span class="ctext"${pc(x.cm)} style="font-weight:normal;${styleCSS(effStyle(x.cm,D))}">${esc(x.cm.text)}</span>`:'')).join('')}`)}</div>${D._re&&(it.prev||[]).length?`<div class="rmat" style="margin:2px 0 6px"><b>Original finding${it.prevDate?' ('+esc(fmtDate(it.prevDate))+')':''}:</b> ${it.prev.map(p=>esc(p.text)).join(' ')}</div><div class="rmat"><b>Re-inspection:</b></div>`:''}`,
+    mat:SB.rows.map(({R,more})=>{return (more.length?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${SBS.html(row(R),more,row)}</div>`:R.label||R.val||R.first?`<div class="ctext" style="margin-top:var(--sp-m,6px)">${row(R)}</div>`:'')+R.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join('')}).join(''),
     cmt:BH.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap;${TSZ.css(TSZ.of(D,'cmt'))}">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
@@ -4988,7 +4988,7 @@ const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):HU.w?wideHPHTML(HU.w,HU.wo||{},hpGapOf(D).px):'';
   if(isTbl(s,D)){D={...D,...TSZ.secs(s,D)};let rows='',ph='';for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating];
-      rows+=`<tr><th${TSZ.of(D,'item')?` style="${TSZ.css(TSZ.of(D,'item'))}"`:''}>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;const row=R=>`${R.label?TSZ.row(D,R.label):''}${TSZ.opt(D,R.val,R.sep)}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;return SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows.map(({R,R2,at})=>{return (R2?SBS.html(row(R),row(R2),at):R.label||R.val||R.first?`<div>${row(R)}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
+      rows+=`<tr><th${TSZ.of(D,'item')?` style="${TSZ.css(TSZ.of(D,'item'))}"`:''}>${esc(it.name+locTxt(it))}</th><td>${r&&!(it.picked||[]).length?esc(r.label):''}${(()=>{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pc=p=>`<div><span style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</span></div>${subsHTML(p,D)}`;const row=R=>`${R.label?TSZ.row(D,R.label):''}${TSZ.opt(D,R.val,R.sep)}${R.first?`<span style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;return SBS.plan(M.blocks.map(b=>blkRow(b,one)),D,SBS.on(s,D),{W:SBS.TD}).rows.map(({R,more})=>{return (more.length?SBS.html(row(R),more,row):R.label||R.val||R.first?`<div>${row(R)}</div>`:'')+R.rest.map(pc).join('')}).join('')+M.rest.map(pc).join('')})()}${it.notes?`<div style="white-space:pre-wrap;${styleCSS(effStyle({},D))}">${esc(it.notes)}</div>`:''}</td></tr>`;
       for(const p of it.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""><figcaption class="muted">${esc(it.name)}</figcaption></figure>`}
     for(const p of s.photos||[])ph+=`<figure style="margin:0"><img src="${await photoURL(p)}" alt=""></figure>`;
     if(D.phPage!==false&&ph){const U=[];for(const p of [...s.items.flatMap(it=>it.photos||[]),...(s.photos||[])])U.push(await photoURL(p));return bandHTML(s.name,D,secHS(s,D),1)+head+`<table class="ptbl">${rows}</table>`+gridHTML(U,D,PHOTO[D.photo].per,'rgrid rcap')+more}
@@ -5889,35 +5889,40 @@ const TLOCK={OK:new Set(['tplcopy','tplunlock','exword','expdf','tsttpl','tplkey
     t.locked=on;t.updatedAt=Date.now();await DB.put('templates',t);if(S.view!=='tpl'||S.tpl!==t)return;
     LSNAP.tpl={obj:t,json:GUARD.tpl.str(t)};await rerender();toast(on?'Saved and locked as a master':'Unlocked')}};
 new MutationObserver(()=>TLOCK.look()).observe($app,{childList:true,subtree:true});
-/* Short rows side by side (Jacob 2027-01-01), On / Off per template section (section.sbs, Edit template > + Setting; off unless turned on):
-   two named rows of ONE item that follow each other share a printed line when both fit on it whole ("Adequate Flow: Adequate   Adequate Drainage: Adequate").
-   Never more than two, never cut or made smaller, and a row with more comments or bullets under it keeps its own line. A named row on the heading line
-   ([Electric] Outlets: ...) can take the next row too; a comment there without a row name can't.
-   The fit is worked out once, with Calibri's letter widths on any device, so the screen, the PDF and Word pair the same rows. If a device's own letters are wider, the second row just moves under the first. */
+/* Short rows side by side (Jacob 2027-01-01, up to 3 since 2027-01-02), per template section (section.sbs, Edit template > + Setting): unset = every row on its own line, 1 = up to 2 on a line (the first "On"), 3 = up to 3.
+   Named rows of ONE item that follow each other share a printed line when they fit on it whole ("Adequate Flow: Adequate   Adequate Drainage: Adequate").
+   With 3, a line that has no room for three takes two. Never cut or made smaller, and a row with more comments or bullets under it keeps its own line. A named row on the heading line
+   ([Electric] Outlets: ...) can take the next rows too; a comment there without a row name can't.
+   The fit is worked out once, with Calibri's letter widths on any device, so the screen, the PDF and Word put the same rows together. If a device's own letters are wider, the last row just moves under the first. */
 const SBS={GAP:24,W:672,TD:470,/* px at 96 per inch: between the two, the page's text, the right cell of a section printed as a table */
-  on:(s,D)=>{const M=D.sbs||{};return !!(M[baseName(s)]??M[s.name])},
+  on:(s,D)=>{const M=D.sbs||{};const v=M[baseName(s)]??M[s.name];return v?v===3?3:2:0},/* most rows on one line, 0 = off */
   /* Width of [[text, {b, sz, font}]...] with base letters of px pixels */
   cx:null,
   w(runs,px){const c=this.cx||(this.cx=document.createElement('canvas').getContext('2d')),T='The quick brown fox jumps over the lazy dog. INSPECTION 0123456789';c.font='100px Calibri,Carlito,sans-serif';const k=CALIBRI_W/c.measureText(T).width;let w=0;
-    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*(o.pt?o.pt*96/72:px*SZ[szKey(o.sz)].k)*(own?1:k)}return w*1.02},
+    for(const [t,o={}] of runs){if(!t)continue;const own=o.font&&o.font!=='Calibri';c.font=`${o.b?'700 ':''}100px ${own?`'${o.font}',`:''}Calibri,Carlito,sans-serif`;w+=c.measureText(t).width/100*(o.pt?o.pt*96/72:px*SZ[szKey(o.sz)].k)*(own?1:k)+(hlKey(o.hl)?6:0)}return w*1.02},
   px:D=>TEXT[D.text].pt*96/72,
   runs(R,D){const e=R.first?effStyle(R.first,D):{};return [[R.label?R.label+': ':'',TSZ.sbs(D,'row')],[R.val+R.sep,TSZ.sbs(D,'opt')],[R.first?R.first.text:'',{...e}]]},
   can:R=>!!(R&&R.label&&(R.val||R.first)&&!R.rest.length&&!/\n/.test(R.first?R.first.text:'')),
-  /* Where the second row starts (px from the left): the middle of the line, so pairs line up under each other, or right after a longer first row. 0 = no room */
-  x(a,b,W){const G=this.GAP,at=a+G<=W/2&&b<=W/2?W/2:a+G;return at+b<=W?at:0},
-  /* blocks (blkRow results) -> [{R, R2, at}]: at = the second row's start as a share of the line. head = what stands on the heading line: {w, R} */
-  plan(blocks,D,on,{W=this.W,head=null}={}){const px=this.px(D),out=[],wd=R=>this.w(this.runs(R,D),px);let k=0,hd=null;
-    if(on&&head&&this.can(blocks[0])){const x=this.x(head,wd(blocks[0]),W);if(x)hd={R2:blocks[k++],at:x/W}}
-    while(k<blocks.length){const R=blocks[k++],n=blocks[k],x=on&&this.can(R)&&this.can(n)?this.x(wd(R),wd(n),W):0;if(x){out.push({R,R2:n,at:x/W});k++}else out.push({R})}
+  /* Where the rows after the first start (px from the left), from their widths: at the next column (halves or thirds of the line), so lines match up under each other,
+     or else right after the row before. null = no room */
+  at(ws,W,n){const G=this.GAP,C=W/n;for(const col of [1,0]){const out=[];let end=ws[0],ok=true;for(const w of ws.slice(1)){const x=col?Math.ceil((end+G)/C-1e-6)*C:end+G;if(x+w>W+.01){ok=false;break}out.push(x);end=x+w}if(ok)return out}return null},
+  /* blocks (blkRow results) -> [{R, more: [{R, at}]}]: more = the rows beside it, at = where each starts as a share of the line. n = most rows on a line (SBS.on). head = width of what stands on the heading line; hd = the rows beside that */
+  plan(blocks,D,n,{W=this.W,head=0}={}){const px=this.px(D),out=[],wd=R=>this.w(this.runs(R,D),px);let k=0,hd=[];
+    const take=w=>{const c=[];while(c.length<n-1&&this.can(blocks[k+c.length]))c.push(blocks[k+c.length]);
+      for(;c.length;c.pop()){const at=this.at([w,...c.map(wd)],W,n);if(at){k+=c.length;return c.map((R,i)=>({R,at:at[i]/W}))}}return []};
+    if(n&&head)hd=take(head);
+    while(k<blocks.length){const R=blocks[k++];out.push({R,more:n&&this.can(R)?take(wd(R)):[]})}
     return {hd,rows:out}},
   /* Width of the heading line, when its only row is a named one and the rows print right under it; else 0 */
   head(it,D,BH){const b=BH.bits[0],o=D.order||[];if(BH.bits.length!==1||!b.label||!(b.val||b.cm)||/\n/.test(b.cm?b.cm.text:'')||o.indexOf('mat')!==o.indexOf('head')+1)return 0;
     const h=D.itemHead||H0,px=this.px(D),r=RMAP[it.rating];
     return this.w([[it.name+locTxt(it),{b:h.b!==false,sz:h.sz,font:h.font,pt:TSZ.head(D,'item',h)/(12/11)}]],px*12/11)+(r?this.w([['  '+r.label.toUpperCase()+'  ',{b:1}]],px)+8:0)+14+this.w(this.runs({label:b.label,val:b.val,sep:b.sep,first:b.cm},D),px)},
-  /* Screen and PDF: two boxes that wrap under each other when they don't fit after all */
-  html:(a,b,at)=>`<div class="sbs"><div style="min-width:calc(${(at*100).toFixed(2)}% - ${SBS.GAP}px)">${a}</div><div>${b}</div></div>`,
+  /* Screen and PDF: boxes that wrap under each other when they don't fit after all. a = the first row's HTML, more = [{R, at}], row = draws one */
+  html(a,more,row,cls=''){const X=[0,...more.map(m=>m.at)];return `<div class="sbs">${[a,...more.map(m=>row(m.R))].map((h,i)=>`<div${i&&cls?` class="${cls}"`:''}${i<more.length?` style="min-width:calc(${((X[i+1]-X[i])*100).toFixed(2)}% - ${SBS.GAP}px)"`:''}>${h}</div>`).join('')}</div>`},
   /* Edit template */
-  opt(s,si){const d=S.tpl.sections.filter(x=>x!==s&&!!x.sbs!==!!s.sbs).length;return `<div class="foldopt"><span>Short rows side by side in the report</span>${foldSeg('tsbs',s.sbs?1:0,si,[[0,'Off'],[1,'On']])}</div><div class="muted" style="font-size:13px">On: two short rows of the same item print on one line when both fit.</div>${d?`<button type="button" class="btn small" data-a="tsbsall" data-si="${si}" style="align-self:flex-start">Turn it ${s.sbs?'on':'off'} in the other ${d===1?'section':d+' sections'} too</button>`:''}`}};
+  set(s,v){if(+v)s.sbs=+v;else delete s.sbs},
+  txt:v=>v?v===3?'up to 3':'up to 2':'1',
+  opt(s,si){const d=S.tpl.sections.filter(x=>x!==s&&(x.sbs||0)!==(s.sbs||0)).length;return `<div class="foldopt"><span>Short rows on one line in the report</span>${foldSeg('tsbs',s.sbs||0,si,[[0,'1'],[1,'Up to 2'],[3,'Up to 3']])}</div><div class="muted" style="font-size:13px">2 or 3: short rows of the same item (Brand, Age, Serial Number) print beside each other when they fit. A long row keeps its own line.</div>${d?`<button type="button" class="btn small" data-a="tsbsall" data-si="${si}" style="align-self:flex-start">Use ${this.txt(s.sbs)} in the other ${d===1?'section':d+' sections'} too</button>`:''}`}};
 /* ---------- Text size of each part of the report (Jacob 2027-01-01) ----------
    Per template, in Report design & layout > Text size: design.tsz = {sec, item, row, opt, cmt, ref, 'l:<label key>'} in points; a part that isn't there
    follows the overall text size (design.text), as before. Row = the row's name, opt = what is picked in it, ref = always-in-report comments.
@@ -5949,7 +5954,7 @@ const TSZ={MIN:5,MAX:72,U:1.18,/* px per point in an app preview; the same numbe
   opt(D,val,sep){const h=D.optHead,p=this.head(D,'opt',h),t=esc(val)+sep.trimEnd();return (h||p)&&t?`<span class="ropt" style="${hsCSS(h||this.O0,'',p)}">${t}</span>${sep.slice(sep.trimEnd().length)}`:esc(val)+sep},
   optW(D,val,sep,TextRun,Z,INK){const h=D.optHead,s=sep.trimEnd(),sp=sep.slice(s.length);return h||this.of(D,'opt')?[new TextRun(hsRun(val+s,h||this.O0,INK,this.of(D,'opt')*2||Z(22))),...(sp?[new TextRun({text:sp})]:[])]:[new TextRun({text:val+sep})]},
   /* Width of row names and picked values for SBS */
-  sbs(D,k){const h=D[k==='row'?'rowHead':'optHead'];return {b:h?h.b!==false:k==='row',pt:this.head(D,k,h),sz:h&&h.sz,font:h&&h.font}},
+  sbs(D,k){const h=D[k==='row'?'rowHead':'optHead'];return {b:h?h.b!==false:k==='row',pt:this.head(D,k,h),sz:h&&h.sz,font:h&&h.font,hl:h&&h.hl}},
   /* Always-in-report lines: their own size, else the one for all of them */
   runs(r,D){const b=this.of(D,'ref'),R=r.capR||plainRuns(r.caption);return b?R.map(p=>p.map(x=>x.pt?x:{...x,pt:b})):R},
   /* What a part prints at while it follows the overall size, in points */
@@ -13818,7 +13823,7 @@ async function exportWord(insp){insp=prnInsp(insp);
   /* Row spacing (SPI / SPR). An empty spacing paragraph is a whole line high; with Tight it shrinks to almost nothing */
   /* One row of an item, and the tab before a second row on the same line (SBS) */
   const rowRuns=(R,DR)=>[...(R.label?TSZ.rowW(DR,R.label,TextRun,Z,INK):[]),...(R.val?TSZ.optW(DR,R.val,R.sep,TextRun,Z,INK):[]),...(R.first?[new TextRun(wordRun(R.first.text,effStyle(R.first,D)))]:[])],
-    sbTab=(at,W=SBS.W)=>({tabStops:[{type:window.docx.TabStopType.LEFT,position:Math.round(at*W*15)}]}),tabRun=()=>new TextRun({children:[new window.docx.Tab()]});
+    sbTab=(more,W=SBS.W)=>more.length?{tabStops:more.map(m=>({type:window.docx.TabStopType.LEFT,position:Math.round(m.at*W*15)}))}:{},sbRuns=(more,D)=>more.flatMap(m=>[new TextRun({children:[new window.docx.Tab()]}),...rowRuns(m.R,D)]);
   const IG=n=>Math.round(n*spI(D).w),RG=n=>Math.round(n*spR(D).w),spacer=s=>new Paragraph(D.spI==='S'?{spacing:{before:IG(s.before||0),after:IG(s.after||0),line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}:{spacing:{before:IG(s.before||0),after:IG(s.after||0)},children:[]});
   const K=TEXT[D.text].pt/11,Z=n=>Math.round(n*K);const NAVY=D.accent,INK='1B2530',MUTED='5F6B77',LIGHT='EEF1F4';
   const COL={S:'2E7D4F',M:'A86A00',D:'B3261E',NI:'5F6B77',NP:'5F6B77'};
@@ -13994,7 +13999,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     if(isTbl(s,D)){const DH={...D,...TSZ.secs(s,D)},BD={style:BorderStyle.SINGLE,size:10,color:'000000'},CB={top:BD,bottom:BD,left:BD,right:BD},rows=[],phs=[];
       for(const it of s.items){if(!D.unrated&&!hasContent(it))continue;const r=RMAP[it.rating],right=[];
         if(r&&!(it.picked||[]).length)right.push(P(r.label,{spacing:{after:RG(40)}}));{const M=matBlocks(it,pkJoin(it)),one=matLines(it).length===1&&matLines(it)[0].n==='',pw=p=>wSubs(p,D,RG(40));
-        for(const {R,R2,at} of SBS.plan(M.blocks.map(b=>blkRow(b,one)),DH,SBS.on(s,D),{W:SBS.TD}).rows){if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},...(R2?sbTab(at,SBS.TD):{}),children:[...rowRuns(R,DH),...(R2?[tabRun(),...rowRuns(R2,DH)]:[])]}));right.push(...R.rest.flatMap(pw))}
+        for(const {R,more} of SBS.plan(M.blocks.map(b=>blkRow(b,one)),DH,SBS.on(s,D),{W:SBS.TD}).rows){if(R.label||R.val||R.first)right.push(new Paragraph({spacing:{after:RG(40)},...sbTab(more,SBS.TD),children:[...rowRuns(R,DH),...sbRuns(more,DH)]}));right.push(...R.rest.flatMap(pw))}
         right.push(...M.rest.flatMap(pw))}
         if(it.notes)for(const l of it.notes.split('\n'))right.push(new Paragraph({spacing:{after:RG(40)},children:[new TextRun(wordRun(l,effStyle({},D)))]}));
         rows.push(new TableRow({children:[new TableCell({width:{size:27,type:WidthType.PERCENTAGE},borders:CB,verticalAlign:VerticalAlign.CENTER,margins:{left:100,right:100,top:IG(40),bottom:IG(40)},children:[P(it.name,{spacing:{after:0},run:TSZ.w(TSZ.of(D,'item'))})]}),
@@ -14011,12 +14016,12 @@ async function exportWord(insp){insp=prnInsp(insp);
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH,...TSZ.secs(s,D)},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
       const B={
-        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...(SB.hd?sbTab(SB.hd.at):{}),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
+        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...sbTab(SB.hd),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
-          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?TSZ.rowW(DH,x.label,TextRun,Z,INK):[]),...(x.val?TSZ.optW(DH,x.val,x.sep.trimEnd()+(x.cm&&x.sep?' ':''),TextRun,Z,INK):[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...(SB.hd?[tabRun(),...rowRuns(SB.hd.R2,DH)]:[])]}),
+          ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?TSZ.rowW(DH,x.label,TextRun,Z,INK):[]),...(x.val?TSZ.optW(DH,x.val,x.sep.trimEnd()+(x.cm&&x.sep?' ':''),TextRun,Z,INK):[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...sbRuns(SB.hd,DH)]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
             new Paragraph({spacing:{after:RG(40)},children:[new TextRun({text:'Re-inspection:',bold:true,color:MUTED,size:Z(20)})]})]:[])],
-        mat:()=>SB.rows.flatMap(({R,R2,at})=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,...(R2?sbTab(at):{}),children:[...rowRuns(R,DH),...(R2?[tabRun(),...rowRuns(R2,DH)]:[])]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
+        mat:()=>SB.rows.flatMap(({R,more})=>{return [...(R.label||R.val||R.first?[new Paragraph({spacing:{before:RG(60),after:RG(R.rest.length?40:80)},keepNext:!!R.rest.length,...sbTab(more),children:[...rowRuns(R,DH),...sbRuns(more,DH)]})]:[]),...R.rest.flatMap(p=>wSubs(p,D,RG(80)))]}),
         cmt:()=>BH.rest.flatMap(p=>wSubs(p,D,RG(80))),
         notes:()=>lines(it.notes,{spacing:{after:RG(100)},run:TSZ.w(TSZ.of(D,'cmt'))}),
         photos:async()=>{const g=await photoGrid(iph);if(g.length&&D.spI==='S')g[g.length-1]=spacer({after:120});return g}};
@@ -16420,8 +16425,8 @@ $app.addEventListener('click',async e=>{
   case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
   case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
-  case 'tsbs':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.sbs=1;else delete s.sbs;await rerender();break}
-  case 'tsbsall':{const on=S.tpl.sections[+b.dataset.si].sbs;for(const s of S.tpl.sections)if(on)s.sbs=1;else delete s.sbs;await rerender();toast(`Short rows side by side: ${on?'on':'off'} in every section`);break}
+  case 'tsbs':{const s=S.tpl.sections[+b.dataset.si];SBS.set(s,b.dataset.v);await rerender();break}
+  case 'tsbsall':{const v=S.tpl.sections[+b.dataset.si].sbs;for(const s of S.tpl.sections)SBS.set(s,v);await rerender();toast(`Short rows on one line: ${SBS.txt(v)} in every section`);break}
   case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tisna':await FADE.tap(b.dataset.k,b.dataset.r,b.dataset.kind);break;/* 11j */
@@ -16977,4 +16982,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fi-mydr03zm';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fi-mydryubj';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
