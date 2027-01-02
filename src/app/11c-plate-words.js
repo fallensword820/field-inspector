@@ -23,7 +23,7 @@ const fillPlate=(t,r,ref,gap='not known')=>{const v=plateVals(r||{},ref||plateRe
 const plateKnown=it=>{const r={...((it&&it.plate)||{})};for(const k of ['serial','model','size']){const v=(((it&&it.msel)||{})['pl_'+k]||[])[0];if(v)r[k]=v}return r};
 /* Asks for the missing ones. Resolves to the finished text, or null when cancelled */
 function plateAsk(t,it){const r=plateKnown(it),miss=plateNeeds(t).filter(k=>!plateHas(r,k)),ref=plateRef();if(!miss.length)return Promise.resolve(fillPlate(t,r,ref));
-  const kind=it&&plateKind(it)||'wh',yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);
+  const kind=it&&plateKindOf(it)||'wh',yrs=[];for(let y=ref.getFullYear();y>=1965;y--)yrs.push(y);
   return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog pwask" role="dialog" aria-modal="true" aria-label="Fill in the data plate details"><b>Fill in the data plate details</b><div class="fillprev" data-pv></div>
      ${miss.map(k=>k==='age'?`<div class="grid2"><label class="f">Year made<select name="y"><option value="0">Not known</option>${yrs.map(y=>`<option>${y}</option>`).join('')}</select></label><label class="f">Month made<select name="m"><option value="0">Not known</option>${PLATE_MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('')}</select></label></div>`
