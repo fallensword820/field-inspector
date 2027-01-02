@@ -8,7 +8,8 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
     const i=S.insp=await DB.get('inspections','demo-insp-2');i.sections[0].items[0].photos=['mo-0'];await DB.put('inspections',i);S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';OPEN.add('xt_'+i.sections[0].items[0].id);await render()})()`);
   const mk=p.locator('.mk'),cv=mk.locator('canvas'),tap=s=>mk.locator(s).click(),openM=async()=>{await p.locator('.ph .edit[data-pid="mo-0"]').evaluate(e=>e.click());await cv.waitFor();await p.waitForTimeout(150)};
   const drag=async(x,y,X,Y)=>{const b=await cv.boundingBox();await p.mouse.move(b.x+b.width*x,b.y+b.height*y);await p.mouse.down();await p.mouse.move(b.x+b.width*X,b.y+b.height*Y,{steps:4});await p.mouse.up()};
-  const save=async()=>{await tap('[data-save]');await mk.waitFor({state:'detached'});return J(`DB.get('photos','mo-0').then(r=>r.marks)`)},on=()=>mk.locator('[data-col].on').evaluateAll(L=>L.map(x=>x.dataset.col).join());
+  /* "Photo saved" comes after the screen is redrawn */
+  const save=async()=>{await p.evaluate(()=>document.querySelectorAll('.toast').forEach(x=>x.remove()));await tap('[data-save]');await p.locator('.toast',{hasText:'Photo saved'}).waitFor();return J(`DB.get('photos','mo-0').then(r=>r.marks)`)},on=()=>mk.locator('[data-col].on').evaluateAll(L=>L.map(x=>x.dataset.col).join());
   const fits=()=>mk.evaluate(m=>{const B=[...m.querySelectorAll('button,input[type=text]')].filter(x=>x.offsetParent&&!x.closest('.palx')).map(x=>x.getBoundingClientRect());return B.every(r=>r.left>=0&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5)&&B.every((a,i)=>B.every((b,j)=>j<=i||a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5))});
   const big=()=>cv.evaluate(c=>{const a=c.getBoundingClientRect(),s=c.parentElement.getBoundingClientRect();return a.top>=s.top-1&&a.bottom<=s.bottom+1&&a.height>innerHeight*.4});
   await openM();say(await on()==='#ff2d2d'&&await mk.locator('[data-wide="1"].on').count()===1,'starts red and normal');say(await fits()&&await big(),'everything fits and the photo stays big');
@@ -25,7 +26,7 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   let M=await save();say(M.map(m=>m.t+m.c+m.w).join()==='circle#ff2d2d8,arrow#ff2d2d16,circle#ff2d2d25.6,circle#ff00c825.6,arrow#00c85325.6','every mark keeps its own color and thickness, old ones too',JSON.stringify(M));
   await p.shot('3-section','.ph .edit[data-pid="mo-0"]');
   /* remembered */
-  await p.reload();await p.ready();await T(`(async()=>{S.insp=await DB.get('inspections','demo-insp-2');S.stack=[{view:'home',sec:0},{view:'insp',sec:0}];S.sec=0;S.view='sec';OPEN.add('xt_'+S.insp.sections[0].items[0].id);await render()})()`);
+  await p.reload();await p.ready();await p.locator('.ph .edit[data-pid="mo-0"]').waitFor();await p.waitForTimeout(400);/* the app opens the section again by itself (PLACE) */
   await openM();say(await on()==='#00c853'&&await mk.locator('[data-wide="3.2"].on').count()===1&&(await J('PAL.mark')).length===7,'color, thickness and added colors are remembered');
   /* remove the color in use: two taps, and the next mark is not drawn in it */
   await tap('[data-paledit]');await p.shot('4-edit');const x=mk.locator('[data-col="#00c853"] .palx');await x.click();say((await J('PAL.mark')).includes('#00c853'),'one tap removes nothing');await x.click();await p.waitForTimeout(100);
