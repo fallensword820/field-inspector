@@ -7,7 +7,7 @@ const WANT={
   Tub:['Tub Show signs of normal wear and tear with no observed deterioration.','Adequate Flow: Adequate | Adequate Drainage: Adequate','Whirlpool Tub: All the jets in the whirlpool tub operated properly.','Pump Access: A hatch was provided for access to the pump on the left side.'],
   Fan:['Fan Operated normally'],
   Electric:['Electric Outlets: Operated Normally | Lights: Operate Normally'],
-  Sink:['Sink Faucet: Worked | Drain: Worked','Stopper: Missing. Replace the stopper.','Water did not hold.','Trap: PVC'],
+  Sink:['Sink Faucet: Worked | Drain: Worked','Stopper: Missing - Replace the stopper.','Water did not hold.','Trap: PVC'],
   Long:['Long Show signs of normal wear.','Window: Opened and closed without any trouble on the day of the visit | Lock: Worked'],
   Three:['Three Show signs of normal wear.','A: Yes | B: Yes','C: Yes']};
 for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){const p=await open(size),T=p.T,N=size+': ';

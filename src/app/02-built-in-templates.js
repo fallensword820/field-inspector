@@ -602,11 +602,16 @@ function matBlocks(it,list){const C=(it.comments||[]).map(cm).filter(c=>c.mg);li
   for(const R of rows){const L=list.filter(p=>p.mg&&keys.includes(p.mg)&&p.mg.split('|')[0]===R.id).sort((a,b)=>keys.indexOf(a.mg)-keys.indexOf(b.mg));L.forEach(p=>used.add(p));
     if(R.v.length)out.push({line:{n:R.n,v:R.v},list:L});else if(L.length)out.push({head:R.id==='m'||!L.every(p=>p.mg.endsWith('|*'))?L.map(p=>mgVal0(p.mg)).filter(v=>v!=='*')[0]||R.n:R.n,list:L})}
   return {blocks:out,rest:list.filter(p=>!used.has(p))}}
-/* Jacob 2026-12-15: every row prints in the same style, "Row name: value. first comment", and the rest of that row's comments under it.
+/* What stands between a picked option and the words after it: a dash, not a period (Jacob 2027-01-01: "Concrete - Showing wear"). Returns [value, separator].
+   A period typed at the end of the option itself gives way to the dash; an option ending in ! ? or a dash, or a comment that starts with a dash, gets no second one.
+   The space before the dash doesn't break, so a line never starts with the dash. */
+const optDash=(val,next)=>/[!?:\-–—]\s*$/.test(val)||/^\s*[-–—]/.test(next||'')?[val,' ']:[val.replace(/([^.])\.\s*$/,'$1'),'\u00a0- '];
+/* Jacob 2026-12-15: every row prints in the same style, "Row name: value - first comment", and the rest of that row's comments under it.
    No value picked: the first comment starts right after the row name. one = the only line and it has no name (table layout). */
 function blkRow(b,one){const label=b.line?(one||!b.line.n?'':b.line.n):(b.head||''),val=b.line?b.line.v.join(', '):'',f=b.list[0],first=(label||val)&&f&&!(f.subs||[]).length?f:null;
   const v2=first&&val&&first.text.trim().toLowerCase().startsWith(val.toLowerCase())?'':val; /* the comment already names the value ("3 Tab Asphalt Shingles (Average life…)"): print it once */
-  return {label,val:v2,first,rest:first?b.list.slice(1):b.list,sep:v2&&first?(/[.!?]$/.test(v2)?' ':'. '):''}}
+  const [v3,sep]=v2&&first?optDash(v2,first.text):[v2,''];
+  return {label,val:v3,first,rest:first?b.list.slice(1):b.list,sep}}
 const pkGrouped=it=>(it.picked||[]).some(p=>p.mg&&mgKeys(it).includes(p.mg));
 /* Location tags (Jacob 2026-12-09): optional, per item; the list comes from the item, else its section, else the standard list */
 const LOC0=['North','South','East','West','1st Floor','2nd Floor','Basement'];
