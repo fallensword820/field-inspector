@@ -667,7 +667,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
       const c=ctx.top?(k==='info'?{info:true}:k==='library'?{quiet:true}:{}):ctx;
       const v=val(b[k],m[k],t[k],c,k);if(v!==undefined)out[k]=v}
     return out}
-  function set(b,m,t){const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
+  function set(b,m,t){/* only the other side changed the order (photos, 04t): start from its order */const o=(x,y)=>meq(x.filter(v=>y.includes(v)),y.filter(v=>x.includes(v)));if(o(b,m)&&!o(b,t))[m,t]=[t,m];
+    const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
   function list(b,m,t,ctx,key){const B=new Map(b.map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x]));
     const sub=x=>key==='sections'?{...ctx,sec:x,item:null}:key==='items'?{...ctx,item:x}:ctx;
     const one=id=>{const bb=B.get(id),mm=M.get(id),tt=T.get(id);

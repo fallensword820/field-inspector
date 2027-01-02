@@ -119,6 +119,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04r-search-to-top.js` | On touch, tapping a comment search (report editor and Edit template) moves it right under the header, and its list fits above the on-screen keyboard (`SUP`; Jacob 2027-01-02). `.sup` adds scroll room under the page until it can go without a jump. Test: `tests/search-to-top.mjs` (the keyboard is simulated) |
 | `04r-report-check.js` | "Is anything missing?" (`RCHK`; owner, 2027-01-02): asked before Proofread & edit, Word and PDF. Missing: a box lists it by section, a tap on a line opens that item (`goItem`), "anyway" goes on. Nothing missing: says so and goes on by itself. Same rules as `secStats`; a cover photo counts only when the template prints one. Test: `tests/report-check.mjs` |
 | `04s-camera-roll.js` | Photos taken in the app also go to the camera roll (`ROLL`; owner, 2027-01-02). See "Photos in the camera roll". Test: `tests/camera-roll.mjs` |
+| `04t-photo-order.js` | Order of the photos (`PORD`; owner, 2027-01-02): each photo in a grid shows its number, a tap on it opens the photos small, a tap on a place moves it there. Header photos have no number and are passed over, also by Move earlier / later in Proofread & edit. The numbers are CSS counters (`.ord`). The report prints photos in list order, items' photos before Section photos. `merge3` keeps a new order made on one device when the other only added photos. Test: `tests/photo-order.mjs` |
 | `05k-rgb-color.js` | RGB button on every row of color buttons (`PRGB`; owner, 2027-01-01): three boxes, 0 to 255, that start with the color in use. The color is used and saved by `palUse` (`05`), the same as one from the color wheel. A new color row made with `palRow` gets it by itself. Test: `tests/rgb-color.mjs` |
 | `03f-packed-files.js` | Inspections packed small for Google Drive (`PACK`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
@@ -428,7 +429,7 @@ Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the sh
 
 **Marked-up photos** (Jacob 2026-12-27): the photo's stamp (`PHM.rec`) carries `k: 1` when it has markup; `THUMB.marked(id)` reads it. Photo grids then add the class `mkd` (whole photo instead of a square cut-out) and `penTag(true)` (green "✓ Mark up"). The thumbnail is drawn from the original photo with thicker marks (`drawMark`); reports keep the normal lines. `THUMB.oldMarks` does photos marked up before this, once per device. Test: `node tests/markup-mark.mjs`.
 
-Photo grid buttons (`.ph` in `00-page.html`): 44 px high, under the photo, so nothing covers it: the open header spots as TL / TC / TR (`hpBtns`), then Mark up (`penTag`) and Move. Only the × is on the photo (38 px, double tap). Two photos in a row on a phone, whatever the text size. Test: `node tests/header-buttons.mjs`.
+Photo grid buttons (`.ph` in `00-page.html`): 44 px high, under the photo, so nothing covers it: the open header spots as TL / TC / TR (`hpBtns`), then Mark up (`penTag`) and Move. Only the × (38 px, double tap) and the photo's number (38 px, `PORD`) are on the photo. Two photos in a row on a phone, whatever the text size. Test: `node tests/header-buttons.mjs`.
 
 ### Photos in the camera roll
 

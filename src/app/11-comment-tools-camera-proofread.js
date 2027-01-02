@@ -839,7 +839,7 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       <button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
       d.querySelectorAll('[data-rot]').forEach(x=>x.onclick=async()=>{x.disabled=true;await rotPhoto(k,+x.dataset.rot);i.updatedAt=Date.now();d.querySelector('.pfprev').src=await photoURL(k);x.disabled=false;S.pfDirty=1});
       d.querySelectorAll('[data-sz]').forEach(x=>x.onclick=()=>{const v=+x.dataset.sz;i.phsz={...(i.phsz||{})};if(v)i.phsz[k]=v;else delete i.phsz[k];close();pfRedraw()});
-      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const L=W.list,ix=L.indexOf(k),j=ix+ +x.dataset.mv;if(j<0||j>=L.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(ix,1);L.splice(j,0,k);close();pfRedraw()});
+      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=async()=>{const L=W.list,used=await PORD.used(k),n=L.filter(p=>!used.has(p)),j=n.indexOf(k)+ +x.dataset.mv;/* header photos are passed over */if(j<0||j>=n.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(0,L.length,...PORD.move(L,k,j,used));close();pfRedraw()});
       const mk=d.querySelector('[data-mk]');if(mk)mk.onclick=async()=>{close();S.pfY=scrollY;await openMarkup(W.it,k)};
       const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
       d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}

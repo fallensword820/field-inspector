@@ -482,6 +482,14 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ph .hpbs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 4px}.ph .hpbs .hpb{padding:0;background:#1f5fa8}
 .ph .hpbs .tl{grid-column:1}.ph .hpbs .tc{grid-column:2}.ph .hpbs .tr{grid-column:3}.ph .hpbs .fw{grid-column:1/-1}
 .ph button[data-a=delphoto]{position:absolute;top:4px;right:4px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:22px;line-height:1;padding:0;cursor:pointer}
+/* Number of the photo, tap to change the order (PORD). Counted here, without photos in the header or still being added; hidden when there is only one */
+.photos{counter-reset:pord}.ph:not(.inhp,.phwait){counter-increment:pord}
+.ph .ord{position:absolute;top:4px;left:4px;min-width:38px;height:38px;min-height:0;border-radius:19px;border:2px solid #fff;background:#1f5fa8;color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1;padding:0 8px;cursor:pointer}
+.ph .ord::before{content:counter(pord)}.ph .ord::after{content:"";position:absolute;inset:-5px}
+.photos:not(:has(.ph:not(.inhp,.phwait)~.ph:not(.inhp,.phwait))) .ord{display:none}
+.pordg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.pordb{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--na-bg);cursor:pointer}
+.pordb img{width:100%;height:100%;object-fit:cover;display:block}.pordb b{position:absolute;top:4px;left:4px;min-width:34px;height:34px;line-height:34px;border-radius:17px;background:#1f5fa8;color:#fff;font-size:18px;text-align:center}
+.pordb.on{outline:4px solid #e08a00;outline-offset:-4px}.pordb.on img{opacity:.55}.pordb span{position:absolute;left:0;right:0;bottom:0;background:#e08a00;color:#111;font-size:14px;font-weight:700;padding:4px 0}
 /* Marked-up photos (Jacob 2026-12-27): green checkmark and the whole photo instead of a square cut-out, so no mark is hidden */
 .ph .pen.on{background:#1d7a3a}.ph.mkd{outline:2px solid #1d7a3a;outline-offset:-2px}.ph.mkd img{object-fit:contain}
 .photos{align-items:start}.xtph img.mkd{object-fit:contain;background:var(--na-bg);outline:2px solid #1d7a3a}

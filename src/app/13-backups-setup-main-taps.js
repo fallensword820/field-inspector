@@ -475,6 +475,7 @@ $app.addEventListener('click',async e=>{
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
+  case 'phord':await PORD.ask(b.dataset.item,b.dataset.pid);break;
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
