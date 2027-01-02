@@ -43,7 +43,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(
 const SHOTS={q:Promise.resolve(),
   keep(sh,it,id){const i=S.insp;if(!i||i.test)return;const r={id:'_shot-'+sh.id,i:id||i.id,it:it.id,blob:sh.blob,t:Date.now()};this.q=this.q.then(()=>DB.put('settings',r,true)).catch(()=>{})},
   drop(L){const ids=L.map(x=>'_shot-'+x.id);return this.q=this.q.then(async()=>{for(const id of ids)await DB.del('settings',id,true)}).catch(()=>{})},
-  async back(){let n=0;for(const r of (await DB.all('settings')).filter(x=>String(x.id).startsWith('_shot-')).sort((a,b)=>a.t-b.t)){const id=r.id.slice(6),i=await DB.get('inspections',r.i);
+  async back(){let n=0;for(const r of (await DB.pre('_shot-')).sort((a,b)=>a.t-b.t)){const id=r.id.slice(6),i=await DB.get('inspections',r.i);
       if(i&&!i.archived&&r.blob){const it=i.sections.find(s=>'sp-'+s.id===r.it)||i.sections.flatMap(s=>s.items).find(x=>x.id===r.it);
         if(it&&!(it.photos||[]).includes(id)){await DB.put('photos',{id,blob:r.blob,inspectionId:i.id});(it.photos=it.photos||[]).push(id);i.updatedAt=Date.now();await DB.put('inspections',i);n++}}
       await DB.del('settings',r.id,true)}return n}};

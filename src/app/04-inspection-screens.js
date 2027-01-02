@@ -791,7 +791,7 @@ async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const
     for(const x of list)if(!have.has(x.t)){have.add(x.t);it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});if(x.def)hasDef=true}}
   for(const [k,list] of Object.entries(J.MT||{})){const [sn,inm]=k.split('|'),it=item(sn,inm);if(it)it.mats=[...new Set([...(it.mats||[]),...list])]}
   t.updatedAt=Date.now();await DB.put('templates',t,false,true);localSet('mcf',MASTER_FILE_V)}
-async function masterCmtPatch(){const t=await DB.get('templates','tpl-master');if(!t)return;let ch=false;
+async function masterCmtPatch(){if(Object.entries(MASTER_CMTS).every(([k,l])=>localGet('mc:'+k+':'+l.length)))return;const t=await DB.get('templates','tpl-master');if(!t)return;let ch=false;
   for(const [k,list] of Object.entries(MASTER_CMTS)){const f='mc:'+k+':'+list.length;if(localGet(f))continue;const [sn,inm]=k.split('|');
     const sec=t.sections.find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);
     if(it){it.comments=(it.comments||[]).map(cm);const hasDef=it.comments.some(y=>y.def);for(const x of list)if(!it.comments.some(y=>y.t===x.t)){it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});ch=true}}localSet(f,'1')}

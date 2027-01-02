@@ -864,6 +864,7 @@ html.pinchsz{touch-action:pan-x pan-y}
 .busybox{display:flex;gap:12px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:600;box-shadow:0 6px 24px #0003}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.opbar{background:var(--opbar,#16324f);color:#fff;font-weight:700;font-size:17px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}.opmid{display:flex;gap:12px;align-items:center;justify-content:center;padding-top:30vh;font-size:17px;font-weight:600;color:var(--ink)}
 :root[data-hc]{--bg:#ffffff;--surface:#ffffff;--surface-2:#f1f3f5;--line:#4d5863;--ink:#000000;--ink-2:#1d2731;--na:#26313b;--na-bg:#e4e8ec;--warn:#6b4200;--ok:#1b5733;--bad:#9c1c15;--accent:#0f4c92}
 :root[data-hc] :is(.card,.btn,.chip,.qchip,.li,input,select,textarea,.hgrp,.banner,.secnavb){border-width:2px}
 :root[data-hc] .muted{font-weight:500}
@@ -875,6 +876,8 @@ html.pinchsz{touch-action:pan-x pan-y}
 .jobli .t,.pcover,.report .kv,.pkv td:last-child{overflow-wrap:anywhere}
 </style>
 
-<div id="app"></div>
+<!-- Opening screen: shows at once, before the big script below is read; the first render() replaces it. Same colors as the app (fi_barc is saved by applyTheme). -->
+<div id="app"><div class="opening" role="status"><div class="opbar">Field Inspector</div><div class="opmid"><span class="spin"></span><span id="optxt">Opening&hellip;</span></div></div></div>
+<script data-opening>try{(function(){var r=document.documentElement,m=localStorage.getItem('fi_'+'uimode')||'outdoor',b=localStorage.getItem('fi_'+'barc');if(m!=='auto')r.setAttribute('data-theme',m==='outdoor'?'light':m);if(m==='outdoor')r.setAttribute('data-hc','');if(b)r.style.setProperty('--opbar',b);if(localStorage.getItem('fi_'+'place'))document.getElementById('optxt').textContent='Opening where you left off\u2026'})()}catch(e){}</script>
 
 <script>
