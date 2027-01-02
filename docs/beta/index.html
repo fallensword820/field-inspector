@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 9:56 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 10:08 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -870,6 +870,7 @@ html.pinchsz{touch-action:pan-x pan-y}
 .busybox{display:flex;gap:12px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:600;box-shadow:0 6px 24px #0003}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.opbar{background:var(--opbar,#16324f);color:#fff;font-weight:700;font-size:17px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}.opmid{display:flex;gap:12px;align-items:center;justify-content:center;padding-top:30vh;font-size:17px;font-weight:600;color:var(--ink)}
 :root[data-hc]{--bg:#ffffff;--surface:#ffffff;--surface-2:#f1f3f5;--line:#4d5863;--ink:#000000;--ink-2:#1d2731;--na:#26313b;--na-bg:#e4e8ec;--warn:#6b4200;--ok:#1b5733;--bad:#9c1c15;--accent:#0f4c92}
 :root[data-hc] :is(.card,.btn,.chip,.qchip,.li,input,select,textarea,.hgrp,.banner,.secnavb){border-width:2px}
 :root[data-hc] .muted{font-weight:500}
@@ -881,7 +882,9 @@ html.pinchsz{touch-action:pan-x pan-y}
 .jobli .t,.pcover,.report .kv,.pkv td:last-child{overflow-wrap:anywhere}
 </style>
 
-<div id="app"></div>
+<!-- Opening screen: shows at once, before the big script below is read; the first render() replaces it. Same colors as the app (fi_barc is saved by applyTheme). -->
+<div id="app"><div class="opening" role="status"><div class="opbar">Field Inspector</div><div class="opmid"><span class="spin"></span><span id="optxt">Opening&hellip;</span></div></div></div>
+<script data-opening>try{(function(){var r=document.documentElement,m=localStorage.getItem('fib_'+'uimode')||'outdoor',b=localStorage.getItem('fib_'+'barc');if(m!=='auto')r.setAttribute('data-theme',m==='outdoor'?'light':m);if(m==='outdoor')r.setAttribute('data-hc','');if(b)r.style.setProperty('--opbar',b);if(localStorage.getItem('fib_'+'place'))document.getElementById('optxt').textContent='Opening where you left off\u2026'})()}catch(e){}</script>
 
 <script>
 /* App display size (per device): scales icons, menus, buttons and boxes. Reports are not affected. */
@@ -901,7 +904,7 @@ const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}html:root[data-hc]{--accent:${uiTheme()==='blue'?'#0f4c92':mixC(a,'#000000',.2)}}`;/* Outdoor: the picked color, a little darker */
-  let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
+  let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b;try{localStorage.setItem('fib_'+'barc',b)}catch(e){}/* for the opening screen in 00-page.html */};
 applyTheme();
 const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fib_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
 /* Pop-up boxes sit in the part of the screen that shows, above the on-screen keyboard (.overlay uses --kbt, --kbb, --kbl and --kbr) */
@@ -1741,9 +1744,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings'),q=[];let lo=null;
       for(const p of ['_ih-','_lib-','_pm-','_tb-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
       t.oncomplete=()=>res(Promise.all(q.flatMap(x=>x.result).map(v=>LIB.fillSet(v))));t.onerror=()=>rej(t.error)});
-    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
+    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)mendInsp(await LIB.fill(v));else if(s==='templates')a.forEach(mendTpl);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
-    return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+    return s==='inspections'?mendInsp(await LIB.fill(v)):s==='settings'?LIB.fillSet(v):s==='templates'?mendTpl(v):v},
   /* ---------- Lists kept in memory for drawing screens (Jacob 2026-12-26: faster switching between screens) ----------
      view(store) = all(store), but read from the device only when something in that store was written since. Use it in code that draws a
      screen. The records are shared by every screen: NEVER change one (use all() or get() for a record you will change; tests/speed.mjs
@@ -2031,13 +2034,12 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
 /* An inspection is deleted: its photos go too, except ones another inspection uses */
 async function inspPhotosGone(i){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);for(const p of inspPhotoIds(i))if(!used.has(p))await DB.del('photos',p)}
 /* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
-async function checkData(){let n=0;
-  for(const i of await DB.all('inspections')){let ch=false;if(!i.info||typeof i.info!=='object'){i.info={};ch=true}
-    if(!Array.isArray(i.sections)){i.sections=[];ch=true}for(const sec of i.sections)if(sec&&!Array.isArray(sec.items)){sec.items=[];ch=true}
-    if(!Array.isArray(i.library)){i.library=[];ch=true}if(!i.updatedAt){i.updatedAt=i.createdAt||Date.now();ch=true}
-    if(ch){await DB.put('inspections',i,true);n++}}
-  for(const t of await DB.all('templates')){if(!Array.isArray(t.sections)){t.sections=[];await DB.put('templates',t,true);n++}}
-  if(n)console.warn('checkData: filled in',n,'incomplete records');return n}
+/* A record with missing parts (an old backup, a damaged file) is filled in when it is read, so no screen trips over it. It is saved that way the next
+   time it changes. Until 2027-01-02 every inspection was read and checked at each start, which kept the screen white. */
+function mendInsp(i){if(!i)return i;if(!i.info||typeof i.info!=='object')i.info={};if(!Array.isArray(i.sections))i.sections=[];for(const s of i.sections)if(s&&!Array.isArray(s.items))s.items=[];
+  /* library can be a getter that parses the whole template copy: look only whether it is there */
+  const d=Object.getOwnPropertyDescriptor(i,'library');if(!d||(!d.get&&!Array.isArray(d.value)))i.library=[];if(!i.updatedAt)i.updatedAt=i.createdAt||1;return i}
+const mendTpl=t=>{if(t&&!Array.isArray(t.sections))t.sections=[];return t};
 /* Same house? Lower case, no punctuation, common street words shortened */
 const ADDR_AB={street:'st',road:'rd',avenue:'ave',drive:'dr',lane:'ln',court:'ct',circle:'cir',boulevard:'blvd',place:'pl',terrace:'ter',highway:'hwy',parkway:'pkwy',north:'n',south:'s',east:'e',west:'w',trail:'trl'};
 const normAddr=a=>String(Array.isArray(a)?a.join(' '):a||'').toLowerCase().replace(/[.,#]/g,' ').split(/\s+/).filter(Boolean).map(w=>ADDR_AB[w]||w).join(' ');
@@ -3059,7 +3061,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1855 test","t":1798901785069};
+const APP_BUILD={"v":"1.1859 test","t":1798902491822};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3615,7 +3617,7 @@ async function masterFilePatch(){if(localGet('mcf')===MASTER_FILE_V)return;const
     for(const x of list)if(!have.has(x.t)){have.add(x.t);it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});if(x.def)hasDef=true}}
   for(const [k,list] of Object.entries(J.MT||{})){const [sn,inm]=k.split('|'),it=item(sn,inm);if(it)it.mats=[...new Set([...(it.mats||[]),...list])]}
   t.updatedAt=Date.now();await DB.put('templates',t,false,true);localSet('mcf',MASTER_FILE_V)}
-async function masterCmtPatch(){const t=await DB.get('templates','tpl-master');if(!t)return;let ch=false;
+async function masterCmtPatch(){if(Object.entries(MASTER_CMTS).every(([k,l])=>localGet('mc:'+k+':'+l.length)))return;const t=await DB.get('templates','tpl-master');if(!t)return;let ch=false;
   for(const [k,list] of Object.entries(MASTER_CMTS)){const f='mc:'+k+':'+list.length;if(localGet(f))continue;const [sn,inm]=k.split('|');
     const sec=t.sections.find(x=>x.name===sn),it=sec&&sec.items.find(x=>x.name===inm);
     if(it){it.comments=(it.comments||[]).map(cm);const hasDef=it.comments.some(y=>y.def);for(const x of list)if(!it.comments.some(y=>y.t===x.t)){it.comments.push({t:x.t,color:'',hl:'',uses:0,...(x.def&&!hasDef?{def:true}:{})});ch=true}}localSet(f,'1')}
@@ -4122,7 +4124,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(
 const SHOTS={q:Promise.resolve(),
   keep(sh,it,id){const i=S.insp;if(!i||i.test)return;const r={id:'_shot-'+sh.id,i:id||i.id,it:it.id,blob:sh.blob,t:Date.now()};this.q=this.q.then(()=>DB.put('settings',r,true)).catch(()=>{})},
   drop(L){const ids=L.map(x=>'_shot-'+x.id);return this.q=this.q.then(async()=>{for(const id of ids)await DB.del('settings',id,true)}).catch(()=>{})},
-  async back(){let n=0;for(const r of (await DB.all('settings')).filter(x=>String(x.id).startsWith('_shot-')).sort((a,b)=>a.t-b.t)){const id=r.id.slice(6),i=await DB.get('inspections',r.i);
+  async back(){let n=0;for(const r of (await DB.pre('_shot-')).sort((a,b)=>a.t-b.t)){const id=r.id.slice(6),i=await DB.get('inspections',r.i);
       if(i&&!i.archived&&r.blob){const it=i.sections.find(s=>'sp-'+s.id===r.it)||i.sections.flatMap(s=>s.items).find(x=>x.id===r.it);
         if(it&&!(it.photos||[]).includes(id)){await DB.put('photos',{id,blob:r.blob,inspectionId:i.id});(it.photos=it.photos||[]).push(id);i.updatedAt=Date.now();await DB.put('inspections',i);n++}}
       await DB.del('settings',r.id,true)}return n}};
@@ -17487,14 +17489,15 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   await DB.open();
   if(DB.failed)SAVEERR.bar();
   WIN.start();
-  PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
-  try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
+  /* Opening speed (Jacob 2027-01-02: white screen of 2.5 s when reopening): until the first render() below, read only what that screen needs.
+     Never read every inspection, photo or settings record here; do that after the first screen (BIN.purge at the bottom). Test: tests/open-speed.mjs */
+  PERSIST.check().then(()=>{if(PLACE.on&&S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(PLACE.on&&S.view==='home'&&SPACE.pct()>=80)rerender()});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   try{const of=await DB.get('settings','office');if(of)loadOff(of);await LK.load()}catch(e){}
   try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}
-  let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
-  let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
+  let tpls=0;try{tpls=DB.db?await DB.run('templates','readonly',o=>o.count()):DB.mem.templates.size}catch(e){}
+  let fresh=false;if(!tpls){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
@@ -17517,7 +17520,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   const shots=await SHOTS.back().catch(()=>0),kept=await PLACE.back().catch(e=>{console.warn('place',e);return false});PLACE.on=true;
   render().then(()=>{if(kept)PLACE.land();if(shots)toast(`${shots} photo${shots>1?'s':''} from the camera put back in the inspection`)});
-  OFFR.start();
+  OFFR.start();setTimeout(()=>BIN.purge().catch(()=>{}),6000);
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact().then(()=>LIB.sweepSoon()),20000);setTimeout(()=>THUMB.fill().catch(e=>console.warn('thumbnails',e)),12000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);
@@ -17527,4 +17530,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myejocva';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myek3i6t';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
