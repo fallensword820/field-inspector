@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 8:01 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 8:04 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -972,7 +972,7 @@ const uniLabels=()=>Array.isArray(REP.labels)?REP.labels:(MLBL||LBL0());
 const labelsOf=t=>t&&Array.isArray(t.lbls)?t.lbls:uniLabels();
 /* the template's own list, to change; id = k so sync can combine changes from two devices label by label */
 const lblOwn=t=>{if(!Array.isArray(t.lbls))t.lbls=uniLabels().map(x=>({...x,id:x.k}));return t.lbls};
-const lblRowsHTML=t=>labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS(l)};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
+const lblRowsHTML=t=>labelsOf(t).map((l,li)=>`<div class="tplitem" style="gap:6px;flex-wrap:wrap"><input type="text" id="tl_${li}" data-tlbl="${li}" value="${esc(l.name)}" aria-label="Label name" style="font-weight:700;flex:1 1 220px;min-width:0"><button class="stylebtn" data-a="tlstyle" data-li="${li}" style="${styleCSS({...l,sz:''})};white-space:nowrap">Aa Sample</button><button class="mini" data-a="tlup" data-li="${li}" aria-label="Move up">&#8593;</button><button class="mini" data-a="tldel" data-li="${li}" data-x2="this label" title="Tap twice to remove" aria-label="Remove label">&times;</button></div>`).join('')+`<button class="btn small" data-a="tladd">+ Add a label</button>`;
 /* Fill in missing labels (Jacob 2026-12-18): suggests a label for every template comment that has none of the current labels.
    Typical cracking = maintenance/recommendation; broken outlets or electrical = safety; mold or leaks = area of concern;
    operated / where an item is / plain fact = standard. He reviews every suggestion (tap to change or skip) before it is applied. */
@@ -3036,7 +3036,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1750 test","t":1798851661380};
+const APP_BUILD={"v":"1.1752 test","t":1798851890311};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -5919,7 +5919,7 @@ const TSZ={MIN:5,MAX:72,U:1.18,/* px per point in an app preview; the same numbe
   card(D,t){const own=(t.sections||[]).filter(s=>this.of(D,'sec')&&s.hs&&szKey(s.hs.sz)||this.of(D,'item')&&s.ihs&&szKey(s.ihs.sz)||this.of(D,'row')&&s.rhs&&szKey(s.rhs.sz)||this.of(D,'opt')&&s.ohs&&szKey(s.ohs.sz)).map(s=>s.name);
     return `<div id="dz-sizes" class="tszbox"><b>Each part</b><div class="muted">Aa Style sets the font, color, highlight, bold and underline. Comments get theirs from their label (Edit template, Comment styles &amp; labels). Type any size, also halves such as 10.5. An empty box is Auto: it follows the size picked above. A part with its own size keeps it.</div>
    ${this.sel(D,'sec','Section','Roof')}${this.sel(D,'item','Item','Electric')}${this.sel(D,'row','Row','Outlets:')}${this.sel(D,'opt','Row options','Aluminum, Concrete')}${this.sel(D,'cmt','Comment','Comments without a label size, and extra notes')}
-   <div class="muted">Labels (comments with that label)</div>${labelsOf(t).map(l=>this.sel(D,'l:'+l.k,l.name,'',l)).join('')}
+   <div class="muted">Labels (comments with that label)</div>${labelsOf(t).map(l=>this.sel(D,'l:'+l.k,l.name,szKey(l.sz)&&!this.of(D,'l:'+l.k)?`Auto keeps the ${SZ[l.sz].l} picked for this label earlier`:'',l)).join('')}
    <div class="muted">Comments that are always in the report</div>${this.sel(D,'ref','Always in report','To give one line its own size, tap the line in Edit template and type its Size')}
    ${own.length?`<div class="muted">${esc(own.join(', '))} ${own.length===1?'has its':'have their'} own Small or Large heading (Aa in the section), so ${own.length===1?'it prints':'they print'} a little smaller or larger than this.</div>`:''}</div>`},
   /* Sample for the design preview: an item with two rows, and one comment for each label */
@@ -12160,21 +12160,21 @@ function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
   o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const t=ta.value.trim();if(!t)return;o.remove();res({t,m,orig})}})}
-/* Color & highlight picker. Resolves {color,hl,save} or null. */
-function styleDialog(cur,{title='Style: font, size, bold, underline, color & highlight',saveLabel='',text='',bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
+/* Color & highlight picker. Resolves {color,hl,save} or null. size:false leaves out the text size and keeps the one it had (labels: Jacob 2027-01-02). */
+function styleDialog(cur,{title='Style: font, size, bold, underline, color & highlight',saveLabel='',text='',bg=false,size=true}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
   let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u,sz=szKey(cur.sz);const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
    <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
    <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
    ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button><button type="button" class="hlbtn" data-bg="blank" title="No heading at all: the section name is not printed and takes no space">Blank</button>`)}<div class="muted" data-blanknote style="font-size:12.5px" hidden>Blank: the section name is not printed and takes no space in the report. Use it when your own header photo shows the section.</div>`:''}
    ${FNT.btns(font)}
-   <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
+   ${size?`<div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>`:'<div class="muted">Text size is set in the template settings: Aa Text sizes, fonts and colors.</div>'}
    <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
    <div class="muted">Highlight</div>${palRow('hl','hl','',`<button type="button" class="hlbtn" data-hl="">None</button>`)}
    ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
   document.body.appendChild(o);
-  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz,font}));
+  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz:size?sz:'',font}));
     o.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x.dataset.sz===sz));o.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===font));
     if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:bgc==='blank'?bg:(bgc||bg);o.querySelector('[data-blanknote]').hidden=bgc!=='blank';pv.style.opacity=bgc==='blank'?'.35':'';pv.style.textDecoration=bgc==='blank'?'line-through':'';
       pv.style.background=c?'#'+c:'';if(!color)pv.style.color=c&&!isLight(c)?'#fff':'';}
@@ -16355,10 +16355,10 @@ $app.addEventListener('click',async e=>{
   case 'tsdel':S.tpl.sections.splice(+b.dataset.si,1);render();break;
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=lblOwn(S.tpl),li=+b.dataset.li;OPEN.add('tlbl');
-    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
+    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label',size:false});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
     else if(a==='tldel')L.splice(li,1)
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
-    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;if(S.tpl.design)tszDrop(S.tpl.design,'l:'+L[li].k,L[li].sz,r.sz);Object.assign(L[li],sty(r))}
+    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name,size:false});if(!r)break;Object.assign(L[li],sty(r))}
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
@@ -17363,4 +17363,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mydpu164';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mydpyxtb';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
