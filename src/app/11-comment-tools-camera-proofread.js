@@ -534,7 +534,7 @@ async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh
      <div class="plpickrow"${f.serial||f.model||f.age?'':' style="display:none"'}><span class="muted">Wrong or missing? Read one line from the photo:</span> ${f.serial?'<button type="button" class="btn small" data-x="pick" data-k="serial">&#128269; Serial</button>':''}${f.model?'<button type="button" class="btn small" data-x="pick" data-k="model">&#128269; Model</button>':''}${f.age?'<button type="button" class="btn small" data-x="pick" data-k="date">&#128269; Date made</button>':''}</div>
      <div class="grid2"><label class="f"${hide('size')}>Size<input type="text" name="size" placeholder="${kind==='wh'?'40 gallons':kind==='cool'?'3 ton':'80,000 BTU input'}"></label><label class="f"${hide('fuel')}>Type<select name="fuel"><option value="">Not known</option>${(PLATE_TYPES[kind]||[]).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label></div>
      <div class="plplan"><b>What will be tapped on ${esc(it.name)}</b><div data-plan class="muted">Nothing yet.</div></div>
-     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" checked style="width:auto"> Add the photo to this item</label>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="addph" style="width:auto"> Add the photo to this item</label>
      <details><summary class="muted" style="cursor:pointer">Text the reader saw</summary><pre data-raw style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto"></pre></details>
      <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
     document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
@@ -619,6 +619,7 @@ async function plateApply(it,r){if(!r)return;
   const ref=plateRef(),done=[];for(const {c} of r.fills||[]){const txt=await pickAsk(fillPlate(fillRoom(c.t,secOfItem(it),it,c.mg),r.r,ref));if(txt!==null)done.push({c,txt})}
   r.steps=plateLinesLeft(r.steps,new Set(done.flatMap(({c})=>plateNeeds(c.t))));
   if(['brand','model','serial','size','fuel','y'].some(k=>r.r[k]))it.plate={...r.r};
+  /* The plate photo is kept only when he ticks it: the box starts off every time (Jacob 2027-01-02) */
   if(r.addph){const id=uid();await DB.put('photos',{id,blob:r.blob,inspectionId:S.insp.id});it.photos.push(id)}
   it.mat=it.mat||[];const newOpts=[],newRows=[],was=optSnap(it);
   for(const s of r.steps){

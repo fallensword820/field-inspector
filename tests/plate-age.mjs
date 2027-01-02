@@ -28,8 +28,14 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   is(!/Age (button|line)|Less than/.test(t),'no age button beside the year made comment',t);
   await p.locator('.plplan').evaluate(e=>e.scrollIntoView({block:'center'}));await p.shot('1-check');
   await p.locator('.plcm input').first().click();t=await plan();is(/Age button: .*at least 5 or more years old/.test(t),'unticking the year offers the 5 or more button',t);
+  const box=p.locator('.plate [name="addph"]'),nph=()=>T('S.insp.sections[0].items[0].photos.length');is(!await box.isChecked(),'the plate photo starts off');
+  await box.evaluate(e=>e.scrollIntoView({block:'center'}));await p.shot('3-photo-off');
   await p.locator('.plcm input').first().click();await p.locator('.plate [data-x="1"]').click();await p.waitForSelector('.plate',{state:'detached'});await p.waitForTimeout(500);
   is(eq((await picked()).sort(),['19024LY34F','2019']),'only the year and serial are picked',JSON.stringify(await picked()));await p.shot('2-item');
+  is(await nph()===0,'left off: the photo is not kept',await nph());
+  const again=async on=>{await p.setInputFiles('#plate_'+iid,{name:'plate.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await p.waitForSelector('.plate');await p.waitForFunction(()=>/Check each|Could not|did not work/.test(document.querySelector('.plate [data-st]').textContent),null,{timeout:90000});
+    const was=await box.isChecked();if(on)await box.check();await p.locator('.plate [data-x="1"]').click();await p.waitForSelector('.plate',{state:'detached'});await p.waitForTimeout(500);return was};
+  await again(true);is(await nph()===1,'ticked: the photo is kept',await nph());is(await again(false)===false&&await nph()===1,'the next plate starts off again',await nph());
   /* ---- a wrong age picked before the fix goes away when the plate is read again; one that fits stays ---- */
   await T(`S.insp.sections[0].items[0].picked.push({id:uid(),text:${JSON.stringify(LESS)}},{id:uid(),text:${JSON.stringify(at(5))},src:${JSON.stringify(PICK)}})`);
   let r=await read(2019);is(!r.picked.includes(LESS)&&r.picked.includes(at(5)),'reading again removes an age that does not fit',JSON.stringify(r));
