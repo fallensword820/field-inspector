@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 10:52 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 11:15 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -214,6 +214,7 @@ textarea{min-height:70px;resize:vertical}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
 .cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
+.andb{flex:none;min-width:52px;min-height:44px;padding:4px 10px;border:2px solid var(--accent);border-radius:9px;background:var(--surface);color:var(--accent);font:700 15px/1.1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}.andb.on{background:var(--accent);color:var(--accent-ink)}.crow>.andb{margin-left:4px;width:74px;padding:4px 2px}.andk{min-height:40px}.pk:not(.pkf)>.andf{display:none}.pk.pkf>.andf{margin:4px 0}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 /* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
    None of these touch the background, so each comment's own highlight color stays visible. */
@@ -242,7 +243,7 @@ textarea{min-height:70px;resize:vertical}
 /* A minimized picked comment: one line, tap it to open */
 .pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
-.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
+.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline,.andb){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
 .picked:has(>.pkf+.pkf){row-gap:10px}
 .pkpseg{flex-wrap:wrap}
 details.tcrow{display:block!important;margin-top:2px}
@@ -1602,7 +1603,8 @@ function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promis
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
 const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},ro=new Set([...(ti.msro&&!x.mat.length?['m']:[]),...(ti.mrows||[]).filter(r=>r.sro).map(r=>r.id)])/* rows that start faded (11j) */,L=slotDefs(x,k=>(slotAll(k)||mgOn(x,k))&&!(k&&ro.has(k.split('|')[0])));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
-const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
+/* Another comment was picked or typed: the row's ★ defaults go, except one with And on (p.and, 11k) */
+const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||p.and||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,...(ti.from?{from:ti.from,base:ti.base}:{}),rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),...(ti.hid?{hid:ti.hid}:{}),...(ti.mhid?{mhid:ti.mhid}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(ti=>{const n=newItem(ti);if(ti.soff&&!ti.npma)n.off=1/* starts faded (11j) */;return n}),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)fillPicks(it,ns);return ns};
@@ -3061,7 +3063,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1863 test","t":1798905138778};
+const APP_BUILD={"v":"1.1867 test","t":1798906509096};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3360,7 +3362,7 @@ function cmtChipsHTML(it,chip){const all=orderComments(it),keys=mgKeys(it);if(!a
 /* Item comments on the inspection screen. One "Comments" button holds all of an item's comments, unless comments sit under the item's rows
    (Jacob 2026-12-15: "a different comment button for roof covering, approx age, and condition"): then each row gets its own button right under it,
    holding only that row's comments, and the rest go under "Other comments". */
-const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<div class="crow"><button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(fillRoom(c.t,null,it,c.mg)))}</button>${cStar(it,c,ci)}</div>`}
+const cmtChip0=(it,fol)=>([c,ci])=>{const on=pkOn(it,c);return `<div class="crow"><button class="chip ${on?'on':''}${fol?' fol':''}" style="${styleCSS(c)}" data-a="cmt" data-item="${it.id}" data-c="${ci}" aria-pressed="${on}">${isLead({lead:c.lead,text:c.t})?'<span class="leadmk" title="Lead-in: comments you tap next go under it as a list" aria-label="Lead-in">&#9776;</span>':''}${c.uses&&showUses()?`<span class="uses" title="Times used">${c.uses}×</span>`:''}${esc(cmtShow(fillRoom(c.t,null,it,c.mg)))}</button>${c.def?ANDD.chip(it,c,ci):''}${cStar(it,c,ci)}</div>`}
 /* ★ beside every comment (Jacob 2026-12-22): tap it to make the comment the default for its option. Replaces the "Default for..." pickers that sat under each list. */
 const cStar=(it,c,ci)=>`<button type="button" class="cstar${c.def?' on':''}" data-a="cdef" data-item="${it.id}" data-c="${ci}" aria-pressed="${!!c.def}" aria-label="Default comment: ${esc(c.t.slice(0,60))}" title="${c.def?'Default comment (tap to turn off)':'Make this the default comment'}">${c.def?'&#9733;':'&#9734;'}</button>`;
 const pkOn=(it,c)=>(it.picked||[]).some(p=>pkIs(it,p,c));
@@ -3709,7 +3711,7 @@ function pkAllSync(){const b=$app.querySelector('[data-a="pkfoldall"]');if(b)b.i
 const pkCard=(it,{p,sb,ld,LL,num,kc})=>`<div class="pk${sb?' sub':''}${ld?' lead':''}${pkShut(p)?' pkf':''}"${kc?` style="--kc:${kc}"`:''}><span class="pknum">${sb?'&bull; ':''}${num}</span><button type="button" class="pkline" style="${styleCSS(p)}" data-a="pkfold" data-pk="${p.id}" aria-expanded="false" title="Tap to open this comment">${pkLine(p.text)}</button>
        <textarea id="pk_${p.id}" class="ctext" style="${styleCSS(p)}" data-pk="${it.id}:${p.id}" rows="${Math.max(2,Math.ceil(p.text.length/40))}" aria-label="Comment text">${esc(p.text)}</textarea>
        ${S.lbls.length&&(S.pkOpen||{})[p.id]?`<div class="lbls" role="group" aria-label="Comment label">${S.lbls.map((l,li)=>`<button class="lbl${p.label===l.k?' on':''}" style="${styleCSS(l)}" data-a="pklbl" data-item="${it.id}" data-pk="${p.id}" data-li="${li}" aria-pressed="${p.label===l.k}">${esc(l.name)}</button>`).join('')}</div>`:''}
-       <div class="pkbar"><button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<button type="button" class="pkmv pktpl" id="pkt_${p.id}" data-a="pktpl" data-item="${it.id}" data-pk="${p.id}" title="Update the template comment or add this one to the template"${pkShowTpl(it,p)?'':' hidden'}>&#128190; Save to template</button><span class="grow"></span>
+       ${ANDD.card(it,p,'andf')}<div class="pkbar">${ANDD.card(it,p,'andk')}<button class="stylebtn" style="${styleCSS(p)}" data-a="pkstyle" data-item="${it.id}" data-pk="${p.id}">Aa Style</button>${micBtn('pk_'+p.id)}${S.lbls.length?(()=>{const cl=S.lbls.find(l=>l.k===p.label),op=(S.pkOpen||{})[p.id];return `${cl?`<button type="button" class="pklblcur" style="${styleCSS(cl)}" data-a="pklblx" data-pk="${p.id}" title="Change label">${esc(cl.name)}</button>`:''}<button type="button" class="pkplus" data-a="pklblx" data-pk="${p.id}" aria-expanded="${!!op}" aria-label="${op?'Hide labels':'Show labels'}" title="${op?'Hide labels':cl?'Change label':'Add a label'}">${op?'&minus;':'+'}</button>`})():''}<button type="button" class="pkmv pktpl" id="pkt_${p.id}" data-a="pktpl" data-item="${it.id}" data-pk="${p.id}" title="Update the template comment or add this one to the template"${pkShowTpl(it,p)?'':' hidden'}>&#128190; Save to template</button><span class="grow"></span>
        ${sb?`<button type="button" class="pkmv" data-a="pksep" data-item="${it.id}" data-pk="${p.id}" title="Take this out of the list and print it as its own comment">&#8676; Make separate</button>`:LL&&!isStdPick(it,p)?`<button type="button" class="pkmv" data-a="pkjoin" data-item="${it.id}" data-pk="${p.id}" title="Put this under the lead-in as a bullet">&#8627; Put in list</button>`:''}
        <span class="pkend"><button type="button" class="mini pkfold" data-a="pkfold" data-pk="${p.id}" aria-expanded="true" aria-label="Minimize this comment" title="Minimize this comment">&#9652;</button><button class="mini" data-a="pkdel" data-x2="this comment" data-item="${it.id}" data-pk="${p.id}" aria-label="Remove comment (tap twice)" title="Tap twice to remove">&times;</button></span></div>${ld?`<div class="leadhint">&#9776; Lead-in: the comments you tap next print under it as a list.</div>`:''}</div>`;
 async function vSection(){
@@ -13981,6 +13983,24 @@ const FADE={
       o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))return done(null);const b=e.target.closest('[data-all]');if(b)for(const c of o.querySelectorAll('input'))c.checked=!!b.dataset.all});
       o.querySelector('form').onsubmit=e=>{e.preventDefault();done(new Set([...o.querySelectorAll('input:checked')].map(c=>+c.value)))};
       document.body.appendChild(o)})}};
+
+/* ---------- "And" on a default comment (Jacob 2027-01-02) ----------
+   "On default comments give me a 'and' button. If I select this the default keeps its current place and does not remove if I add additional comments."
+   p.and on a picked ★ default: dropAuto (02) leaves it alone. Off at first, in this inspection only. A default he ticked himself (no p.auto) already stays, so it
+   shows as on. The button is beside every default in the comment list (always there, so the list doesn't shift when the default goes) and on its picked box, also when
+   that is minimized. Tapped beside a default that is not in the report, it puts that default back, in first place. */
+const ANDD={
+  is:(it,p)=>!!p&&(!!p.auto||(it.comments||[]).some(c=>{c=cm(c);return c.def&&pkIs(it,p,c)})),
+  on:p=>!p.auto||!!p.and,
+  html(it,p,x='',ci){const on=!!p&&this.on(p);return `<button type="button" class="andb${on?' on':''}${x}" data-a="pkand" data-item="${it.id}" ${p?`data-pk="${p.id}"`:`data-c="${ci}"`} aria-pressed="${on}" aria-label="And: keep this default when I add other comments" title="${on?'This default stays when you add other comments (tap to turn off)':'Keep this default when I add other comments'}">${on?'&#10003; ':''}And</button>`},
+  chip(it,c,ci){return this.html(it,(it.picked||[]).find(p=>pkIs(it,p,c)),'',ci)},
+  card(it,p,x){return this.is(it,p)?this.html(it,p,' '+x):''},
+  async tap(iid,pid,ci){const it=findItem(iid);let p=it&&(it.picked||[]).find(x=>x.id===pid);
+    if(it&&!p&&ci!==undefined){const c=cm((it.comments||[])[+ci]);if(!c||!c.def)return;const {auto,...q}=autoPk(c,secOfItem(it),it),k=(it.picked=it.picked||[]).findIndex(x=>pkRow(it,x)===cRow(it,c));
+      it.picked.splice(k<0?it.picked.length:k,0,q);await itRedraw(it);await saveInsp();toast('The default is back, and stays when you add other comments');return}
+    if(!p)return;const on=!this.on(p);
+    if(on)p.and=1;else{delete p.and;p.auto=true}
+    await itRedraw(it);await saveInsp();toast(on?'And is on: this default stays when you add other comments':'And is off: adding another comment removes this default')}};
 /* ---------- Word report ---------- */
 let docxLoading=null;
 function loadDocx(){if(window.docx)return Promise.resolve();
@@ -16303,6 +16323,7 @@ $app.addEventListener('click',async e=>{
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});USES.add(it,it.comments[+b.dataset.c]=c)}
     /* seen first, saved right after */
     await itRedraw(it);await saveInsp();break}
+  case 'pkand':await ANDD.tap(b.dataset.item,b.dataset.pk,b.dataset.c);break;
   case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -17610,4 +17631,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myelo8lb';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myemhlxz';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
