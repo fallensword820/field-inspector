@@ -4,14 +4,16 @@ import fs from 'node:fs';import {execFileSync} from 'node:child_process';import 
 const {open,ok,done}=await start(),SHOTS=process.env.SHOTS||'',OUT=SHOTS||'/tmp/beside-heading';fs.mkdirSync(OUT,{recursive:true});
 /* What the heading line says, and what prints under it */
 const WANT={
-  porch:['Front Porch Concrete. Showing signs of normal wear. Always keep it sloped to move water away from the home and foundation.',['Second comment.']],
-  walk:['Walkway Gravel. Uneven in places.',[]],
+  porch:['Front Porch Concrete - Showing signs of normal wear. Always keep it sloped to move water away from the home and foundation.',['Second comment.']],
+  walk:['Walkway Gravel - Uneven in places.',[]],
   deck:['Deck Wood',[]],
   steps:['Steps Functional at the time of inspection.',[]],
-  roof:['Roof Covering Covering: Asphalt shingles. Lifted shingles noted.',['Second roof comment.','Approx. age: 10 years. Mid life.','Condition: Average wear.','General roof comment.']],
-  panel:['Main Panel Amperage: 200. Main wire: Copper. Labels are missing.',[]],
+  roof:['Roof Covering Covering: Asphalt shingles - Lifted shingles noted.',['Second roof comment.','Approx. age: 10 years - Mid life.','Condition: Average wear.','General roof comment.']],
+  panel:['Main Panel Amperage: 200 - Main wire: Copper - Labels are missing.',[]],
   drive:['Driveway Asphalt',['They were:','Cracked','Heaved']],
-  named:['Rail Metal rail is loose.',[]]};
+  named:['Rail Metal rail is loose.',[]],
+  /* No second period, question mark or dash */
+  dot:['Patio Poured concrete - Cracked.',[]],quest:['Fence Wood? Could not tell.',[]],dash:['Gate Steel - sticks.',[]]};
 for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){const p=await open(size),T=p.T,N=size+': ';
   await T(`(async()=>{window.print=()=>{};localSet('colorhint','1');const i=await DB.get('inspections','demo-insp-2'),C=(id,text,x={})=>({id,text,color:'blue',...x}),
     I=(id,name,mat,picked,x={})=>({id,name,rating:'',mat,mats:mat,notes:'',photos:[],comments:[],picked,...x});
@@ -21,7 +23,8 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
       I('roof','Roof Covering',['Asphalt shingles'],[C('d1','Lifted shingles noted.',{mg:'m|Asphalt shingles'}),C('d2','Second roof comment.',{mg:'m|Asphalt shingles'}),C('d3','Mid life.',{mg:'age|10 years'}),C('d4','Average wear.',{mg:'cond|*'}),C('d5','General roof comment.')],{matName:'Covering',mrows:[{id:'age',name:'Approx. age',opts:['10 years']},{id:'cond',name:'Condition',opts:[]}],msel:{age:['10 years']}}),
       I('panel','Main Panel',['200'],[C('e1','Labels are missing.')],{matName:'Amperage',mrows:[{id:'w',name:'Main wire',opts:['Copper']}],msel:{w:['Copper']}}),
       I('drive','Driveway',['Asphalt'],[C('f1','They were:',{mg:'m|Asphalt',lead:true}),C('f2','Cracked',{mg:'m|Asphalt',under:'f1'}),C('f3','Heaved',{mg:'m|Asphalt',under:'f1'})]),
-      I('named','Rail',['Metal'],[C('g1','Metal rail is loose.',{mg:'m|Metal'})])]}];
+      I('named','Rail',['Metal'],[C('g1','Metal rail is loose.',{mg:'m|Metal'})]),
+      I('dot','Patio',['Poured concrete.'],[C('h1','Cracked.',{mg:'m|Poured concrete.'})]),I('quest','Fence',['Wood?'],[C('j1','Could not tell.',{mg:'m|Wood?'})]),I('dash','Gate',['Steel'],[C('k1','- sticks.',{mg:'m|Steel'})])]}];
     i.phsz={};await DB.put('inspections',i);S.insp=i;const t=(await DB.all('templates')).find(x=>x.name===i.templateName);t.locked=false;t.design={...designFrom(t),runin:true,itemHead:{b:true,color:'#FFFFFF',hl:'#333333'}};await DB.put('templates',t);window.__t=t.id})()`);
   const setD=o=>T(`(async()=>{const t=await DB.get('templates',__t);t.design={...t.design,...${JSON.stringify(o)}};await DB.put('templates',t)})()`);
   const rep=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.innerHTML=r.html;const q=x=>x.textContent.replace(/\\s+/g,' ').trim(),o={};
@@ -37,6 +40,7 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   await setD({order:['head','mat','cmt','notes','photos'],runin:false});R=await rep();ok(R['Front Porch'][0]==='Front Porch'&&R['Front Porch'][1].length===2&&R.Steps[0]==='Steps'&&R.Rail[1].join()==='Metal rail is loose.',N+'"Comment under the heading" is unchanged',JSON.stringify([R['Front Porch'],R.Rail]));
   /* A section printed as a table: a comment that starts with the type's own name was left out of the report */
   await T(`(async()=>{const t=await DB.get('templates',__t);t.sections.push({id:'bhx',name:'Exterior',items:[],table:true});await DB.put('templates',t)})()`);
+  ok(await T(`(async()=>{const d=document.createElement('div');d.innerHTML=(await pdfHTML(await DB.get('inspections','demo-insp-2'))).html;return /Concrete\\s- Showing signs/.test(d.textContent)})()`),N+'table section: a dash after the option');
   ok(await T(`(async()=>(await pdfHTML(await DB.get('inspections','demo-insp-2'))).html.includes('Metal rail is loose.'))()`),N+'table section keeps a comment that starts with the type');
   await T(`(async()=>{const t=await DB.get('templates',__t);t.sections=t.sections.filter(x=>x.id!=='bhx');await DB.put('templates',t)})()`);
   await setD({runin:true});

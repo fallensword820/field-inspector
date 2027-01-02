@@ -203,7 +203,7 @@ function besideHead(it,D){const M=matBlocks(it,pkJoin(it)),blocks=M.blocks.map(b
     else if(plain(R.rest[0])){bits.push({label:'',val:'',sep:'',cm:R.rest[0]});blocks[0]={...R,rest:R.rest.slice(1)}}
     if(own)open=false}
   if(open&&plain(rest[0]))bits.push({label:'',val:'',sep:'',cm:rest.shift()});
-  bits.forEach((x,i)=>{if(i<bits.length-1&&!x.cm&&x.val)x.sep=/[.!?]$/.test(x.val)?' ':'. '});
+  bits.forEach((x,i)=>{if(i<bits.length-1&&!x.cm&&x.val){const n=bits[i+1];[x.val,x.sep]=optDash(x.val,n.label||n.val?'':n.cm.text)}});
   o.on=bits.length>0;return o}
 function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=besideHead(it,D),ri=BH.on,pc=p=>pfA('pfcm',it.id+':'+p.id),SB=SBS.plan(BH.blocks,D,D._sbs,{head:D._sbs&&SBS.head(it,D,BH)}),
     row=R=>`${R.label?TSZ.row(D,R.label):''}${TSZ.opt(D,R.val,R.sep)}${R.first?`<span${pc(R.first)} style="${styleCSS(effStyle(R.first,D))}">${esc(R.first.text)}</span>`:''}`;
