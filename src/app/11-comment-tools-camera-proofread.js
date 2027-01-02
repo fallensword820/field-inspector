@@ -307,7 +307,7 @@ const pWk=(w,y,now)=>{w=+w;return w>=1&&w<=53?{y:typeof y==='number'?y:pYY(y,now
 const pMo=(m,y,now)=>{m=+m;return m>=1&&m<=12?{y:typeof y==='number'?y:pYY(y,now),m}:null};
 const D4='[0-9OIL]';const rx=s=>new RegExp(s.replace(/#/g,D4));
 /* Date codes, checked from published serial guides (building-center.org, Energy Trust, InspectAPedia, NACHI, PICKHVAC; Dec 2026).
-   Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool */
+   Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool. They only choose between a brand's own codes (Rheem water heater or Rheem A/C). */
 const HV=['heat','cool'],WH=['wh'],ALL=['wh','heat','cool'];
 const PLATE_CODES=[
   {brands:['Rheem','Ruud','Richmond','GE','Marathon','Intertherm'],kinds:WH,how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
@@ -363,14 +363,18 @@ const PLATE_CODES=[
   {brands:['Mitsubishi'],kinds:HV,how:'Mitsubishi serial: 1st digit is the last digit of the (April-to-March) year, 2nd the month (X, Y, Z = Oct, Nov, Dec); the decade is not in the code',
     f:(s,now)=>{const m=s.match(/^(\d)([1-9XYZ])/);if(!m)return null;const mm='123456789XYZ'.indexOf(m[2])+1;let y=now.getFullYear()-(now.getFullYear()%10)+ +m[1]+(mm<=3?1:0);while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=10;return [{y,m:mm},{y:y-10,m:mm}]}}
 ];
+/* What the plate itself says it is, for an item whose name does not tell */
+const plateKindText=t=>{const U=String(t||'').toUpperCase();return /WATER\s*HEATER|GALLONS?\b|\bGAL\b/.test(U)?'wh':/FURNACE|BOILER/.test(U)?'heat':/COMPRESSOR|REFRIGERANT|CONDENS|HEAT\s*PUMP|R-?(?:410A|22|32|454B)\b/.test(U)?'cool':''};
 /* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean */
 function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
+  /* A kind this brand has no code for (or none known) must not hide the codes it has: Goodman on an item named "A/C" (Jacob 2027-01-02) */
+  const B=PLATE_CODES.filter(c=>c.brands.includes(brand)),K=B.filter(c=>c.kinds.includes(kind));
   const ok=r=>r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1));const out=[];
-  for(const c of PLATE_CODES){if(!c.brands.includes(brand)||!c.kinds.includes(kind||'wh'))continue;let r;try{r=c.f(s,now)}catch(e){r=null}
+  for(const c of K.length?K:B){let r;try{r=c.f(s,now)}catch(e){r=null}
     for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how})}
   if(!out.length)return null;return {...out[0],alts:out.slice(1)}}
 const plateCovered=()=>[...new Set(PLATE_CODES.flatMap(c=>c.brands))].sort((a,b)=>a.localeCompare(b));
-function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);
+function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);kind=kind||plateKindText(U);
   const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
   for(const [n,re] of PLATE_BRANDS)if(re.test(U)){out.brand=n;break}
   const val=(labelRe,minLen)=>{for(let i=0;i<lines.length;i++){const m=lines[i].match(labelRe);if(!m)continue;
@@ -405,6 +409,11 @@ function plateAge(y,m,ref=new Date()){if(!y)return '';const mo=(ref.getFullYear(
 /* PLATE-PARSE END */
 function plateKind(it){const n=(it.name||'').toLowerCase();if(/water heater/.test(n))return 'wh';if(/heating (system|equipment|unit)|furnace|boiler/.test(n))return 'heat';
   if(/cooling (system|equipment|unit)|a\/c unit|air condition|condenser|condensing unit|heat pump/.test(n))return 'cool';return ''}
+/* The same for an item where he turned the reader on himself, whatever he named it: "A/C", "AC 2", "Mini split", or "Unit" in the section "Exterior A/C". '' = the names do not tell.
+   Separate from plateKind, which also decides where the reader is on by itself. */
+function plateKindOf(it){const k=plateKind(it);if(k)return k;const sec=secOfItem(it);
+  for(const n of [it.name,sec&&sec.name]){const t=String(n||'').toLowerCase(),L=[/water heater|tankless/.test(t)&&'wh',/\bheat(ing|er)?\b(?! pump)|furnace|boiler/.test(t.replace(/water heater/g,''))&&'heat',/\ba\/?c\b|air.?condition|cooling|condens|heat pump|mini.?split/.test(t)&&'cool'].filter(Boolean);if(L.length===1)return L[0];if(L.length)return ''}
+  return ''}
 /* The reader: loaded on first use, kept for a couple of minutes */
 const OCR={w:null,t:null,wp:null,onp:null,
   /* One worker, even when the button tap (warm-up) and the photo ask at the same time */
@@ -488,14 +497,14 @@ function platePlan(it,cfg,r,ref){const f=cfg.f||{},opts=matsOf(it),find=v=>v&&op
   if(f.serial&&r.serial)steps.push({k:'serial',how:'line',label:'Serial line',val:r.serial,row:'Serial number'});
   if(f.model&&r.model)steps.push({k:'model',how:'line',label:'Model line',val:r.model,row:'Model number'});
   if(f.size&&r.size){const g=(r.size.match(/^(\d+)\s*gallons/)||[])[1],o=find(r.size)||(g&&find(g));steps.push(o?{k:'size',how:'btn',label:'Size button',val:o,opt:o}:{k:'size',how:'line',label:'Size line',val:r.size,row:'Size'})}
-  if(f.fuel&&r.fuel){const kind=plateKind(it)||'wh',tr=mrowsOf(it).find(x=>/^(type|fuel)\b/i.test(x.name||'')),ro=tr&&(tr.opts||[]).find(x=>pNorm(x)===pNorm(r.fuel)),o=!ro&&find(r.fuel);
+  if(f.fuel&&r.fuel){const kind=plateKindOf(it)||'wh',tr=mrowsOf(it).find(x=>/^(type|fuel)\b/i.test(x.name||'')),ro=tr&&(tr.opts||[]).find(x=>pNorm(x)===pNorm(r.fuel)),o=!ro&&find(r.fuel);
     steps.push(ro?{k:'fuel',how:'rowbtn',label:(tr.name||'Type')+' button',val:ro,opt:ro,rid:tr.id}:o?{k:'fuel',how:'btn',label:'Type button',val:o,opt:o}
       :{k:'fuel',how:'newrow',label:'New Type button',val:r.fuel,opt:r.fuel,rid:tr?tr.id:'rtype',rowName:tr?tr.name:'Type',opts:PLATE_TYPES[kind]||[r.fuel]})}
   return steps}
 /* Data plate lines live in the item's material rows (id pl_*), so they print in Word and PDF like Material / type */
 function plateSetRow(it,k,name,val){it.mrows=mrowsOf(it).slice();let row=it.mrows.find(x=>x.id==='pl_'+k);if(!row){row={id:'pl_'+k,name,opts:[]};it.mrows.push(row)}it.msel={...(it.msel||{}),['pl_'+k]:[val]}}
 /* The check-and-fix screen */
-async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=plateRef(),f=plateFields(cfg),tick=new Map();
+async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh',ref=plateRef(),f=plateFields(cfg),tick=new Map();
   /* Open at once with the photo as taken; the smaller copy for the report is made while it reads */
   let src=file,url=URL.createObjectURL(file),blobP=shrinkImage(file),blob=null,rot=0,raw='',z=1,tx=0,ty=0,crops=[];
   const brands=[...new Set([...matsOf(it).filter(x=>!/^\d|unknown|uknown|electric|gas|oil|heat pump|on demand|propane|tankless/i.test(x)),...PLATE_BRANDS.map(b=>b[0])])].sort((a,b)=>a.localeCompare(b));
@@ -525,16 +534,16 @@ async function plateDlg(it,file,cfg){const kind=plateKind(it)||'wh',ref=plateRef
       const {steps,fills}=planNow(r),P=plateLinesLeft(steps,plateSaid(fills.filter(x=>x.on)));const html=P.length||fills.length?fills.map((x,i)=>x.miss.length?`<div class="plstep"><span>&#9998;</span><span class="muted"><b>Comment not filled in:</b> ${esc(x.val)}<br>Still needs the ${esc(x.miss.map(k=>PLATE_LBL[k]).join(' and '))}. Type it in above to use this comment.</span></div>`:`<label class="plstep plcm"><input type="checkbox" data-pc="${i}"${x.on?' checked':''}><span><b>Comment:</b> <span class="ctext" style="${styleCSS(x.c)}">${esc(x.val)}</span></span></label>`).join('')+P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.';
       /* Leaving a text box runs this again: redrawing the same list would swallow the tap on a tick box */
       if(html!==planHtml){planHtml=html;o.querySelector('[data-plan]').innerHTML=html}};
-    F.addEventListener('input',e=>{if(e.target.dataset.pc!==undefined)tick.set(fillsNow[+e.target.dataset.pc].c.t,e.target.checked);if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,kind,ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
+    F.addEventListener('input',e=>{if(e.target.dataset.pc!==undefined)tick.set(fillsNow[+e.target.dataset.pc].c.t,e.target.checked);if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,known||plateKindText(raw),ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
     F.addEventListener('change',upd);
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
       try{const prog=m=>{if(m.status==='recognizing text'){pg.style.width=(10+m.progress*90)+'%';st.textContent='Reading the plate… '+Math.round(m.progress*100)+'%'}else if(/load|initializ/.test(m.status||'')){st.textContent='Getting the reader ready…'}};
-        blob=blob||await blobP;raw=await OCR.read(await plateCanvas(crops.length?src:blob,rot),prog);let r=plateParse(raw,kind,ref);
+        blob=blob||await blobP;raw=await OCR.read(await plateCanvas(crops.length?src:blob,rot),prog);let r=plateParse(raw,known,ref);
         /* Sideways or upside-down photo: try the other turns and keep the best */
         /* Turn only when the text did not look upright (few plate words), so a hard plate does not take four reads */
         const upright=new Set((raw.toUpperCase().match(/VOLT|MODEL|SERIAL|AMPS|\bPH\b|\bHZ\b|BTU|INPUT|PSI|LBS|FACTORY|CHARGE|COMPRESSOR|MOTOR|\bMIN\b|\bMAX\b|GALLON|WATTS|PRESSURE|OUTDOOR|INDOOR|REFRIGERANT|R-?410A|R-?22/g)||[])).size>=3;
-        if(auto&&!upright&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(crops.length?src:blob,t),prog),rr=plateParse(x,kind,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
+        if(auto&&!upright&&score(r)<3)for(const t of [90,270,180]){st.textContent='Turning the photo and trying again…';const x=await OCR.read(await plateCanvas(crops.length?src:blob,t),prog),rr=plateParse(x,known,ref);if(score(rr)>score(r)){r=rr;raw=x;rot=t}if(score(r)>=4)break}
         applyT();
         o.querySelector('[data-raw]').textContent=raw||'(no text found)';
         const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
