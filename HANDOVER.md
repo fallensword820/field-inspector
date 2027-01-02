@@ -345,6 +345,8 @@ Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a c
 
 On the inspection screen each row of an item (two or more rows) sits in its own frame (`.rwon` in `00-page.html`, Jacob 2027-01-02). With Row colors on, the colored box takes its place. A black line (`::before`) sits in the gap between rows either way. Test: `node tests/row-frames.mjs`.
 
+Picked comments on the inspection screen are numbered within their own row, "1 of 2", "2 of 2" (`pkParts`, Jacob 2027-01-02). Bullets under a lead-in are 1.1, 1.2 and are not counted in the "of". With picked comments set to the bottom of the item they count as one list. Test: `node tests/picked-place.mjs`.
+
 A row's Comments button shows the bubble, the row name and the ✓ count of picked comments, not the word "comments" or the total (Jacob 2026-12-28); a button with no row name says "Comments". Test: `node tests/item-rows.mjs`.
 
 The inspection screen has one comment search per Comments button and none for the whole section (Jacob had it removed 2026-12-27). Every comment search uses `hasWords` (`01-helpers.js`): a comment matches when all typed words are in it, in any order. Use it for new searches too. The search inside a Comments button (`cmtSearch` in `04c-comment-box.js`) always covers every type, tapped or not: while something is typed the "Show the other ... choices" button is hidden, matches stay under their type's heading and headings without a match are hidden. In a row's search, matching comments of the item that sit under no row (the "Other" button) are listed last under "General". Test: `node tests/comment-search.mjs`.

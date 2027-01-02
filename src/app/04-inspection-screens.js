@@ -866,7 +866,8 @@ const pkRow=(it,p)=>{if(p.mg)return cRow(it,p);const c=(it.comments||[]).map(cm)
    Numbers count down the screen. A lead-in keeps its bullets with it, whatever row they came from. */
 function pkParts(it,byRow){const mode=pkPlace(),rows=['m',...mrowsOf(it).map(r=>r.id),''],by=new Map(rows.map(r=>[r,[]]));let row='';
   for(const p of pkOrder(it)){const sb=isSub(it,p);if(!sb)row=byRow&&mode!=='bottom'?pkRow(it,p):'';(by.get(row)||by.get('')).push({p,sb})}
-  let n=0,m=0,k=0;const html=new Map(rows.map(r=>[r,by.get(r).map(({p,sb})=>{if(!sb){n++;m=0}else m++;const ld=isLead(p);return pkCard(it,{p,sb,ld,LL:!sb&&!ld&&lastLead(it),num:sb?n+'.'+m:''+n,kc:mode==='bottom'?'':rbPal(k++)})}).join('')]));
+  /* numbered within its own row: "1 of 2", "2 of 2" (Jacob 2027-01-02); bullets under a lead-in are 1.1, 1.2 and not counted in the "of" */
+  let n=0,m=0,k=0;const html=new Map(rows.map(r=>[r,(n=m=0,by.get(r)).map(({p,sb},_,L)=>{if(!sb){n++;m=0}else m++;const ld=isLead(p);return pkCard(it,{p,sb,ld,LL:!sb&&!ld&&lastLead(it),num:sb?n+'.'+m:n+' of '+L.filter(x=>!x.sb).length,kc:mode==='bottom'?'':rbPal(k++)})}).join('')]));
   const at=r=>html.get(r)?`<div class="picked${mode==='bottom'?'':' pkin'}">${html.get(r)}</div>`:'';
   return {mode,at,after:(h,r='')=>{const P=at(r);return mode==='right'&&h?`<div class="pkside"><div class="pkgrid"><div class="pkleft">${h}</div>${P}</div></div>`:h+P}}}
 /* Picked comments minimize to one line (Jacob 2026-12-24). The button at the top of the section does them all and is remembered on this device ('pkmin');
