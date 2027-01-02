@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 12:23 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 12:25 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -2869,10 +2869,14 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);const g=LHIST.repG=LHIST.G;repTimer=setTimeout(()=>saveRepNow(g),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
+/* The browser's list of steps (Back). Each step is marked with the page that made it (k). When the phone closes the app and brings it back, the steps below
+   can belong to the page from before: going back to one loads the whole app again, and PLACE then opens the same section again, so Back and Sections never
+   got anywhere (Jacob 2027-01-02). So the app's own Back only uses a step this page made itself. Always make a step with HSTEP. Test: tests/reopen-back.mjs */
+const HDOC=Math.random().toString(36).slice(2),HSTEP=d=>({d,k:HDOC}),hMine=()=>{const s=history.state;return !!(s&&s.d&&s.k===HDOC)};
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
-  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
+  if(!EMBEDDED){try{history.pushState(HSTEP(S.stack.length),'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){CSZ.leave();
-  if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
+  if(!fromPop&&!EMBEDDED&&hMine()){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
   S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
@@ -2945,8 +2949,8 @@ async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];documen
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
-if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length)return;
-  if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length){/* a step left by the page from before: skip it, so Android's Back does not need extra taps */if(history.state&&history.state.k!==HDOC)history.back();return}
+  if(isDirty()){try{history.pushState(HSTEP(S.stack.length),'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
 addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
@@ -3073,7 +3077,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1880 test","t":1798910619084};
+const APP_BUILD={"v":"1.1886 test","t":1798910757874};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4117,7 +4121,7 @@ const PLACE={on:false,HRS:4,TOP:['insp','sec','info','proof','report'],UNDER:['h
       if(x.v==='job'){const j=x.j&&await DB.get('jobs',x.j);if(!j)continue;S.job=e.job=JSON.parse(JSON.stringify(j));S.jobNew=false;S.jobDirty=false}st.push(e)}
     if(!st.length)st.push({view:'home',sec:0});
     S.insp=i;S.sec=sec;S.view=v;S.stack=st;S.foldFor=p.f||null;if(v==='proof')S.pfY=null;OPEN.clear();for(const k of p.o||[])OPEN.add(k);
-    if(!EMBEDDED)try{if(history.state&&history.state.d)history.replaceState({d:st.length},'');else for(let d=1;d<=st.length;d++)history.pushState({d},'')}catch(e){}
+    if(!EMBEDDED)try{history.replaceState(HSTEP(0),'');for(let d=1;d<=st.length;d++)history.pushState(HSTEP(d),'')/* always new steps: see HSTEP */}catch(e){}
     this.was=p;return true},
   /* After the first redraw: same spot on the page, then the half-typed comment */
   land(){const p=this.was;if(!p)return;const go=()=>{const el=p.a&&document.getElementById(p.a[0]);if(el)scrollBy(0,el.getBoundingClientRect().top-p.a[1]);else scrollTo(0,p.y||0)};
@@ -4128,7 +4132,7 @@ const PLACE={on:false,HRS:4,TOP:['insp','sec','info','proof','report'],UNDER:['h
     toast('Back where you left off')},
   /* Android's Back button (or swipe) with a box or the camera open closes that box and stays on the screen under it. True = handled */
   backBox(){const o=[...document.querySelectorAll('.overlay,.mk')].pop();if(!o)return false;
-    try{history.pushState({d:S.stack.length},'')}catch(e){}if(o.dataset.lock)return true;
+    try{history.pushState(HSTEP(S.stack.length),'')}catch(e){}if(o.dataset.lock)return true;
     const c=o.querySelector('[data-x=""],[data-x="0"],[data-cancel],[data-x="ok"]');if(c)c.click();else{o.click();if(o.isConnected&&o.classList.contains('overlay'))o.remove()}return true}};
 addEventListener('scroll',()=>PLACE.tick(),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)PLACE.save(true)});addEventListener('pagehide',()=>PLACE.save(true));
@@ -17802,4 +17806,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myeoxp88';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myep0obq';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
