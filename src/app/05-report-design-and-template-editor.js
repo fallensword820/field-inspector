@@ -21,7 +21,7 @@ const hpGapOf=D=>HPGAP[D.hpGap||'S']||HPGAP.S;
 const SPI={S:{l:'Tight',i:3,ln:2,c:1,w:.3},M:{l:'Normal',i:10,ln:4,c:3,w:1},L:{l:'Roomy',i:20,ln:8,c:7,w:2}};
 const SPR={S:{l:'Tight',r:1,m:0,t:0,w:.25},M:{l:'Normal',r:4,m:6,t:3,w:1},L:{l:'Roomy',r:6,m:9,t:8,w:2}};
 const spI=D=>SPI[D.spI]||SPI.M,spR=D=>SPR[D.spR]||SPR.M;
-const spCSS=(D,u='1.18px')=>{/* u = one point of the report (TSZ) */const i=spI(D),r=spR(D);return `--u:${u};--sp-i:${i.i}px;--sp-l:${i.ln}px;--sp-c:${i.c}px;--sp-r:${r.r}px;--sp-m:${r.m}px;--sp-t:${r.t}px;`};
+const spCSS=(D,u='1.18px')=>{/* u = one point of the report (TSZ) */const i=spI(D),r=spR(D);return `--u:${u};--sp-i:${i.i}px;--sp-l:${i.ln}px;--sp-c:${i.c}px;--sp-r:${r.r}px;--sp-m:${r.m}px;--sp-t:${r.t}px;${ITL.css(D,u)}`};
 /* One header photo across the full page width (Jacob 2026-12-23), set per section in Edit template. s.hpW = which spot's photo is used (hpL / hphoto / hpR);
    s.hpH = its height in inches ('' = the whole photo); a shorter height trims the top and bottom, and s.hpY (top / bottom, '' = middle) picks the part kept. */
 const HPWH=['1','1.5','2','2.5','3','3.5','4','5'],HPWMAX=7.5,PAGEIN=7;
@@ -56,7 +56,7 @@ const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
-const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',cmtFont:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phTrim:false,bdW:'1',bdC:'1F5FA8',newPage:true,unrated:true,rcptPos:'none'};
+const DESIGN0={hpGap:'S',spI:'M',spR:'M',runin:true,coverOn:true,ovOn:true,ovTitle:'Inspection Overview',ovIntro:true,ovProp:true,ovRate:true,sumPos:'overview',cover:'classic',logoSize:'M',walk:false,secHead:{b:true},itemHead:{b:true},hph:'M',summary:true,text:'M',cmtSz:'',cmtFont:'',accent:'16324F',headStyle:'bar',photo:'M',cmtColor:'',cmtHl:'',cmtB:false,cmtU:false,order:['head','mat','cmt','notes','photos'],beside:false,secPh:false,refsPos:'bottom',phPage:true,phSec:'r2',phTrim:false,bdW:'1',bdC:'1F5FA8',itW:'0',itC:'000000',newPage:true,unrated:true,rcptPos:'none'};
 /* D.propAt: where the property information prints. 'own' = its own page (D.flow slot 'prop'), 'ov' = on the overview page, 'off' = left out.
    A template saved before this setting (Jacob 2026-12-27) gets its own page when its overview has opening text; short overviews (septic, WDI) and re-inspections keep it on the overview. */
 const propAtOf=(d,t)=>['own','ov','off'].includes(d.propAt)?d.propAt:!d.ovOn||d.ovProp===false?'off':!d.ovIntro||(t&&t.id===RE_TPL)?'ov':'own';
@@ -77,7 +77,7 @@ const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'
 const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():kind==='mark'?MKOPT.label(v):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
 /* How a swatch applies its value in each place it is used */
 const palAttrs=(mk,v)=>mk==='col'||mk==='mark'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
-  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
+  :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk==='itln'?`data-a="dz" data-k="itC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
 const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
 function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}" data-cur="${esc(cur||'')}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
    <label class="sw palplus" title="Pick any color from the color wheel" aria-label="Pick any color"><input type="color" data-palpick value="${kind==='bg'?'#16324f':'#c00000'}"></label>${PRGB.btn}
@@ -215,8 +215,8 @@ function itemHTML(it,D,urls){const r=RMAP[it.rating],per=PHOTO[D.photo].per,BH=b
     cmt:BH.rest.map(p=>`<div class="ctext"${pc(p)} style="${styleCSS(effStyle(p,D))}">${esc(p.text)}</div>${subsHTML(p,D)}`).join(''),
     notes:it.notes?`<div${pfA('pfit',it.id)} style="white-space:pre-wrap;${TSZ.css(TSZ.of(D,'cmt'))}">${esc(it.notes)}</div>`:'',photos:grid(urls,per)};
   if(D.beside&&urls.length){const top=D.order.filter(k=>k==='head'||k==='mat').map(k=>B[k]).join('');const left=D.order.filter(k=>k==='cmt'||k==='notes').map(k=>B[k]).join('');
-    return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
-  return `<div class="ritem"${ri?' style="border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)"':''}>${D.order.map(k=>B[k]).join('')}</div>`}
+    return `${ITL.tag(D,ri)}${top}<div class="rbeside"><div>${left}</div><div>${gridHTML(urls,{...D,phPage:false},1)}</div></div></div>`}
+  return `${ITL.tag(D,ri)}${D.order.map(k=>B[k]).join('')}</div>`}
 const isTbl=(s,D)=>!!(D.tb&&(D.tb[s.name]||D.tb[baseName(s)]));
 async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(s0,D),D),more=await PHL.restHTML(rest,D);PHL.reg(s,rest,D);
   const HP=headPids(s,D),U=async k=>HP[k]?await photoURL(HP[k]):'';const HU={l:await U('l'),c:await U('c'),r:await U('r'),w:await U('w'),wo:wideOf(s,D)},HM=await HPM.plan(s,D),head=HM?HPM.html(HM,HU,D):HU.w?wideHPHTML(HU.w,HU.wo||{},hpGapOf(D).px):'';
@@ -234,7 +234,7 @@ async function sectionHTML(s0,D){s0=prnSec(s0);const {s,rest}=PHL.split(hpStrip(
     /* Always-in-report comments right after an item sit tight under it; the item's divider moves below them (Jacob 2026-12-09, option A) */
     let aft=await take('after:'+it.name)+await take('after:'+itemBase(it));
     if(aft&&ih){const LN='border-bottom:1px solid #d5dbe2;padding-bottom:var(--sp-l,4px)',had=ih.startsWith(`<div class="ritem" style="${LN}">`);
-      if(had)ih=ih.replace(`<div class="ritem" style="${LN}">`,'<div class="ritem" style="margin-bottom:0">');else ih=ih.replace('<div class="ritem">','<div class="ritem" style="margin-bottom:0">');
+      if(had)ih=ih.replace(`<div class="ritem" style="${LN}">`,'<div class="ritem" style="margin-bottom:0">');else ih=ih.replace(/^<div class="ritem( itl)?">/,'<div class="ritem$1" style="margin-bottom:0">');
       aft=aft.replace('<div class="ritem">',`<div class="ritem" style="margin-top:2px;${had?LN:''}">`).replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;')}
     items+=ih+aft}
   const rtop=(await take('top')).replace('<div class="ritem">','<div class="ritem" style="margin-top:0">').replace('<div style="margin:4px 0;','<div style="margin:0 0 4px;'),rbot=await take('bottom');
@@ -296,6 +296,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="card" id="dz-spacing"><b>Row spacing</b><div class="muted">How much space the report leaves, in the PDF and in Word. Tight fits more on a page.</div>
    <div class="muted">Between items (Roof covering, then Gutters)</div>${seg('spI',Object.entries(SPI).map(([k,v])=>[k,v.l]))}
    <div class="muted">Between the rows inside an item (material, comments, notes)</div>${seg('spR',Object.entries(SPR).map(([k,v])=>[k,v.l]))}</div>
+  ${ITL.card(D,seg)}
   <div class="card"><b>Colors</b>
    <div class="muted">Section heading color</div>${palRow('bg','dzacc',D.accent)}
    <div class="muted">Heading style</div>${seg('headStyle',[['bar','Color bar'],['text','Colored text']])}
