@@ -54,7 +54,8 @@ await Promise.all([['phone',{width:412,height:860},true],['pc',{width:1440,heigh
   ok(apart(await ec('.secv .item:nth-of-type(n) .rwon','borderLeftColor')),name+': inspection, rows differ');
   ok(apart(await ec('.cg[open] .chips>.crow>.chip','borderLeftColor')),name+': inspection, comments differ');
   const on=await label();await only();ok(await label()===on,name+': inspection, label colors are untouched');
-  ok((await p.evaluate(()=>[...document.querySelectorAll('.rwg')].every(e=>getComputedStyle(e).display==='contents'))),name+': with Plain, row boxes take no room');
+  /* rows have a plain frame since 2027-01-02 (tests/row-frames.mjs), all in one color */
+  ok(await p.evaluate(()=>{const L=[...document.querySelectorAll('.rwg')].map(e=>getComputedStyle(e)).filter(c=>c.display!=='contents');return new Set(L.map(c=>c.borderLeftColor+c.borderLeftWidth+c.backgroundColor)).size<=1}),name+': with Plain, rows have no colors of their own');
   const top=async(sel,n)=>{await p.evaluate(sel=>{document.querySelector(sel).scrollIntoView();scrollBy(0,-110)},sel);await shot(n)};
   const E='#it_'+await p.evaluate(()=>window.__e.id);
   await top(E,'4-plain');await only('rbi');await top(E,'5-items');await only('rbr');await top(E,'6-rows');await only('rbc');await top(E,'7-comments');

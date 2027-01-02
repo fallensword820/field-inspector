@@ -500,6 +500,10 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Item / row / comment rainbows (Jacob 2026-12-22): More > This device or Edit template > Section colors */
 .rbline{gap:8px;border-top:1px solid var(--line);padding-top:8px}.rbline>.grow{min-width:170px}.rbline b{display:block;font-size:14px}.rbline .seg{flex:none}
 .rwg{display:contents}
+/* Each row of an item in its own frame on the inspection screen (Jacob 2027-01-02), when Row colors is off (with it on, the colored box below does this).
+   Only when the item has two or more rows. The frame reaches into the card's side padding, so the row keeps its width on a phone. */
+:root:not([data-rbr]) .secv .item:has(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon) .rwon{display:flex;flex-direction:column;gap:8px;min-width:0;margin:3px -8px;padding:9px 8px 8px;border:2px solid var(--ink-2);border-radius:10px;background:color-mix(in srgb,var(--ink-2) 13%,var(--surface))}
+:root:not([data-rbr]) .secv [id^="mr_"]:has(>.rwon){display:flex;flex-direction:column;gap:10px}
 :root[data-rbi] .secv .item{border-top-color:var(--ic)}
 :root[data-rbi] .secv .item>.row:has(>h3){background:var(--ic);color:#fff;margin:0 -14px;padding:8px 14px}
 :root[data-rbi] .secv .item>.row:has(>h3):first-child{margin-top:-14px;border-radius:6px 6px 0 0}
