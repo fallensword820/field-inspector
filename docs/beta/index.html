@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 8:55 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 8:57 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -507,10 +507,6 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Item / row / comment rainbows (Jacob 2026-12-22): More > This device or Edit template > Section colors */
 .rbline{gap:8px;border-top:1px solid var(--line);padding-top:8px}.rbline>.grow{min-width:170px}.rbline b{display:block;font-size:14px}.rbline .seg{flex:none}
 .rwg{display:contents}
-/* Each row of an item in its own frame on the inspection screen (Jacob 2027-01-02), when Row colors is off (with it on, the colored box below does this).
-   Only when the item has two or more rows. The frame reaches into the card's side padding, so the row keeps its width on a phone. */
-:root:not([data-rbr]) .secv .item:has(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon) .rwon{display:flex;flex-direction:column;gap:8px;min-width:0;margin:3px -8px;padding:9px 8px 8px;border:2px solid var(--ink-2);border-radius:10px;background:color-mix(in srgb,var(--ink-2) 13%,var(--surface))}
-:root:not([data-rbr]) .secv [id^="mr_"]:has(>.rwon){display:flex;flex-direction:column;gap:10px}
 :root[data-rbi] .secv .item{border-top-color:var(--ic)}
 :root[data-rbi] .secv .item>.row:has(>h3){background:var(--ic);color:#fff;margin:0 -14px;padding:8px 14px}
 :root[data-rbi] .secv .item>.row:has(>h3):first-child{margin-top:-14px;border-radius:6px 6px 0 0}
@@ -857,6 +853,8 @@ html.pinchsz{touch-action:pan-x pan-y}
 .toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
 .toast.tok{border-left:6px solid var(--ok)}
 .toast.tbad{background:var(--bad);color:#fff}
+.dialog.rchk{max-width:560px;overflow:hidden!important}.rchkt{font-size:18px}.rchkl{flex:0 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+.rchkb{flex-shrink:0;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:6px solid #f9c513;border-radius:10px;padding:8px 12px;cursor:pointer}.rchkm{display:block;font-size:14px;overflow-wrap:anywhere}.rchkok{text-align:center;border-top:8px solid var(--ok)}.rchkok b{font-size:20px}
 .toast.twarn{background:#f9c513;color:#1b1b1b;border:2px solid #8a6800;width:max-content;max-width:min(92vw,560px)}
 #busy{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 45%,transparent)}
 .busybox{display:flex;gap:12px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:600;box-shadow:0 6px 24px #0003}
@@ -3051,7 +3049,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1816 test","t":1798898144644};
+const APP_BUILD={"v":"1.1816 test","t":1798898228910};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3468,25 +3466,7 @@ const WAKE={lock:null,on:()=>localGet('wake')!=='0',
   want(){return this.on()&&['insp','sec','info','agree','report'].includes(S.view)&&document.visibilityState==='visible'},
   async sync(){try{if(this.want()){if(!this.lock&&navigator.wakeLock){this.lock=await navigator.wakeLock.request('screen');this.lock.addEventListener('release',()=>{this.lock=null})}}else if(this.lock){const l=this.lock;this.lock=null;await l.release()}}catch(e){}}};
 document.addEventListener('visibilitychange',()=>WAKE.sync());
-/* 5. Pre-finish check before making a report */
-function finishIssues(i){const out=[];let un=0,np=0;const where=[],part=i.sections.flatMap(s=>secStats(s).part.map(p=>`${s.name}: ${p.name}`));
-  i.sections.forEach((s,si)=>prnSec(s).items.forEach(it=>{if(!itDone(it,PHN.sec(s,i))){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
-  if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
-  if(part.length)out.push(`${part.length} item${part.length===1?' still has':'s still have'} a ? (${part.slice(0,6).join(', ')}${part.length>6?'…':''})`);
-  if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
-  const nop=PHN.skip?[]:i.sections.filter(s=>secStats(s).noph).map(s=>s.name);
-  if(nop.length)out.push(`${nop.length} section${nop.length===1?' has':'s have'} no photos (${nop.slice(0,6).join(', ')}${nop.length>6?'…':''})`);
-  const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
-  if(need.length)out.push('Missing '+need.join(', '));
-  if(!i.cover)out.push('No cover photo');
-  if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push('No radon monitor PDF or EPA average yet');
-  if(!(i.agreement&&i.agreement.signedAt))out.push('Pre-inspection agreement not signed');
-  return out}
-async function finishCheck(i){await PHN.load(i);const L=finishIssues(i);if(!L.length)return true;
-  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Before you make the report</b><ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-     <div class="row"><button class="btn grow" data-x="0">Go back and fix</button><button class="btn primary grow" data-x="1">Make it anyway</button></div></div>`;
-    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});document.body.appendChild(o)})}
+/* 5. The check before a report is in 04r-report-check.js */
 /* 9. A new inspection of the same house for a new client: property facts and room layout only. No client, agent, day details, ratings, comments or photos.
    Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
 const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
@@ -4773,6 +4753,41 @@ const NXW={id:'',
     this.id=s.id;toast(this.text(q,btn));const t=document.querySelector('.toast:not(.undobar)');if(t)t.classList.add('twarn');return true},
   /* after every drawing of the screen */
   look(){if(!this.id)return;const s=S.view==='sec'&&S.insp&&S.insp.sections[S.sec];if(s&&s.id===this.id)return;this.id='';document.querySelectorAll('.toast.twarn').forEach(t=>t.remove())}};
+/* ---------- Is anything missing from the report? (Jacob 2027-01-02) ----------
+   Proofread & edit, Word and PDF all ask this first. Something missing: a box lists it by section, and a tap on a line goes there. Nothing missing: it says so and goes on by itself.
+   Same rules as the yellow sections (secStats): optional items, items left out and "Photos not needed here" never count. */
+/* Opens a section at one item, with a yellow frame around it for a moment */
+function goItem(ix,id){S.sec=ix;go('sec');if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);}
+const RCHK={
+  /* [{n: section or part of the report, L: what is missing, ix: section number, id: first item to look at, go: another screen}] */
+  async list(i){await PHN.load(i);const D=await designOf(i),out=[],names=(L,max=4)=>L.slice(0,max).join(', ')+(L.length>max?` and ${L.length-max} more`:'');
+    const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
+    if(need.length)out.push({n:'Property and client',L:['Missing: '+need.join(', ')],go:'info'});
+    if(!i.cover&&D.coverOn&&cvOf(D).some(x=>x.k==='photo'&&x.on))out.push({n:'Cover page',L:['No cover photo'],go:'insp'});
+    if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push({n:'Radon',L:['No radon monitor PDF or EPA average yet'],go:'insp'});
+    i.sections.forEach((s,ix)=>{const q=secStats(s),ts=PHN.sec(s,i),L=[],un=[],np=[],ids=[];
+      for(const it of prnSec(s).items){const empty=!itDone(it,ts);if(empty?!optAll(it,ts):lacksPhoto(s,it)){(empty?un:np).push(it.name);ids.push(it.id)}else if(!empty&&itMiss(it,s,ts).length)ids.push(it.id)}
+      if(un.length)L.push('Nothing filled in: '+names(un));
+      if(q.part.length)L.push('Still needed: '+names(q.part.map(p=>`${p.name} (${names(p.miss,2)})`)));
+      if(np.length)L.push('Defect or Maintenance without a photo: '+names(np));
+      if(q.noph)L.push('No photos');
+      if(L.length)out.push({n:s.name,L,ix,id:ids[0]||''})});
+    if(!(i.agreement&&i.agreement.signedAt))out.push({n:'Pre-inspection agreement',L:['Not signed'],go:'agree'});
+    return out},
+  GO:{proof:'Proofread anyway',word:'Make Word anyway',pdf:'Make PDF anyway'},
+  /* '' = stay here, 'ok' = nothing is missing, 'any' = go on although something is missing */
+  async run(i,k){if(document.querySelector('[data-rchk]'))return '';const L=await this.list(i);if(!L.length){if(k!=='proof')await this.fine();return 'ok'}
+    return new Promise(res=>{const o=document.createElement('div'),n=L.length;o.className='overlay';o.dataset.rchk='';
+      o.innerHTML=`<div class="dialog rchk" role="dialog" aria-modal="true" aria-label="Missing from this report"><b class="rchkt">&#9888; Missing in ${n} place${n===1?'':'s'}</b><div class="muted">Tap a line to go there.</div>
+       <div class="rchkl">${L.map((x,j)=>`<button type="button" class="rchkb" data-j="${j}"><span class="grow"><b>${esc(x.n)}</b>${x.L.map(t=>`<span class="rchkm">${esc(t)}</span>`).join('')}</span><span aria-hidden="true">&#8250;</span></button>`).join('')}</div>
+       <div class="row" style="flex-wrap:nowrap"><button type="button" class="btn grow" data-x="0">Go back</button><button type="button" class="btn primary grow" data-x="1">${this.GO[k]}</button></div></div>`;
+      o.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-j]');if(!b&&e.target!==o)return;o.remove();res(b&&b.dataset.x==='1'?'any':'');
+        const x=b&&L[b.dataset.j];if(!x)return;if(x.ix!=null)goItem(x.ix,x.id);else if(x.go!==S.view)go(x.go)});
+      document.body.appendChild(o);o.querySelector('[data-x="1"]').focus({preventScroll:true})})},
+  /* Word and PDF: the message stays a moment before the report is made (a tap goes on at once); the print window would hide a toast */
+  fine(){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.dataset.rchk='';o.innerHTML='<div class="dialog rchkok" role="status"><b>&#10003; Nothing is missing</b><div class="muted">Making the report…</div></div>';
+    const end=()=>{clearTimeout(t);o.remove();res()},t=setTimeout(end,1600);o.onclick=end;document.body.appendChild(o)})},
+  toast(){toast('✓ Nothing is missing from this report');const t=document.querySelector('.toast:not(.undobar)');if(t)t.classList.add('tok')}};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -16033,12 +16048,12 @@ $app.addEventListener('click',async e=>{
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
-  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
+  case 'mfgo':goItem(+b.dataset.ix,b.dataset.item);break;
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
-  case 'proof':await saveInsp();S.pfY=null;go('proof');break;
+  case 'proof':{const c=await RCHK.run(S.insp,'proof');if(!c)break;await saveInsp();S.pfY=null;go('proof');if(c==='ok')RCHK.toast();break}
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(k==='client')FLN.paint(el);if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
@@ -16058,7 +16073,7 @@ $app.addEventListener('click',async e=>{
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
-  case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
+  case 'print':case 'pdf':if(S.insp&&!(await RCHK.run(S.insp,'pdf')))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();if(a==='next'&&NXW.stop('Next'))break;if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'secdone':await saveInsp();if(NXW.stop('Done'))break;back();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
@@ -16274,7 +16289,7 @@ $app.addEventListener('click',async e=>{
   case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
     S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
   case 'repmail':{await saveInsp();await repMailDlg(S.insp);break}
-  case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
+  case 'word':{if(!(await RCHK.run(S.insp,'word')))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;
@@ -17449,4 +17464,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myehibw6';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myehk4xb';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
