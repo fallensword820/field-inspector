@@ -236,7 +236,7 @@ The "? Shortcuts" button in Edit template shows `TPLKEYS` (`05-report-design-and
 
 ### Keeping the place in an inspection
 
-A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-page.html`). After any other restart `PLACE` opens the inspection again at the same section and item if it was on screen in the last 4 hours (localStorage `fi_place`, per device and per person); leaving the inspection clears it. Photos taken in the app's camera are stored as they are taken (settings `_shot-<id>`, local only) and put on the item at the next start if Done was never tapped. Test: `node tests/keep-place.mjs`.
+A swipe down no longer refreshes the page (`overscroll-behavior-y:none` in `00-page.html`). After any other restart `PLACE` opens the inspection again at the same section and item if it was on screen in the last 4 hours (localStorage `fi_place`, per device and per person); leaving the inspection clears it. Steps in the browser's history are marked with the page that made them (`HSTEP`, `hMine` in `04-inspection-screens.js`): after Android brings the app back, older steps can belong to the page from before, and going back to one reloads the app into the same section over and over (owner, 2027-01-02). Never call `history.pushState` without `HSTEP`. Test: `node tests/reopen-back.mjs`. Photos taken in the app's camera are stored as they are taken (settings `_shot-<id>`, local only) and put on the item at the next start if Done was never tapped. Test: `node tests/keep-place.mjs`.
 
 ### "This is me" on every device
 

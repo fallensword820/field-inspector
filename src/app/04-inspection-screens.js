@@ -31,10 +31,14 @@ const REP={id:'report',company:'',inspectorName:'',license:'',phone:'',email:'',
 let repTimer=null;const saveRepSoon=()=>{clearTimeout(repTimer);const g=LHIST.repG=LHIST.G;repTimer=setTimeout(()=>saveRepNow(g),400)};
 const S={view:'home',insp:null,sec:0,tpl:null,stack:[]};
 const $app=document.getElementById('app');
+/* The browser's list of steps (Back). Each step is marked with the page that made it (k). When the phone closes the app and brings it back, the steps below
+   can belong to the page from before: going back to one loads the whole app again, and PLACE then opens the same section again, so Back and Sections never
+   got anywhere (Jacob 2027-01-02). So the app's own Back only uses a step this page made itself. Always make a step with HSTEP. Test: tests/reopen-back.mjs */
+const HDOC=Math.random().toString(36).slice(2),HSTEP=d=>({d,k:HDOC}),hMine=()=>{const s=history.state;return !!(s&&s.d&&s.k===HDOC)};
 function go(view,extra={}){S.hdOpen='';if(view==='insp'||view==='new')CORD.reset();S.stack.push({view:S.view,sec:S.sec});Object.assign(S,{view},extra);
-  if(!EMBEDDED){try{history.pushState({d:S.stack.length},'')}catch(e){}} const r=render();scrollTo(0,0);return r}
+  if(!EMBEDDED){try{history.pushState(HSTEP(S.stack.length),'')}catch(e){}} const r=render();scrollTo(0,0);return r}
 function back(fromPop){CSZ.leave();
-  if(!fromPop&&!EMBEDDED&&history.state&&history.state.d){S.selfBack=true;history.back();return}
+  if(!fromPop&&!EMBEDDED&&hMine()){S.selfBack=true;history.back();return}
   const pk=S.view==='sched'&&S.calPick;if(pk)calPickEnd();
   S.hdOpen='';delete LSNAP[S.view];const p=S.stack.pop();if(!p){S.view='home';}else{S.view=p.view;S.sec=p.sec;if(p.job){S.job=p.job;S.jobNew=false;S.jobDirty=false;S.accNote=false;S.jobReload=p.job.id}} const r=p&&p.keep?keepBack(p.keep).then(render):render();if(pk)r.then(()=>scrollTo(0,pk.y));}
 /* ---------- Calendar: step and swipe ---------- */
@@ -107,8 +111,8 @@ async function leaveOK(){if(!isDirty())return true;const g=GUARD[S.view];documen
   if(c==='discard'){if(g.undo)g.undo(g.obj&&g.obj());delete LSNAP[S.view];return true}
   return false}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a="back"]');if(!b||!isDirty())return;e.preventDefault();e.stopImmediatePropagation();if(await leaveOK())back()},true);
-if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length)return;
-  if(isDirty()){try{history.pushState({d:S.stack.length},'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
+if(!EMBEDDED)addEventListener('popstate',()=>{if(S.selfBack){S.selfBack=false;if(S.stack.length)back(true);return}if(PLACE.backBox())return;if(!S.stack.length){/* a step left by the page from before: skip it, so Android's Back does not need extra taps */if(history.state&&history.state.k!==HDOC)history.back();return}
+  if(isDirty()){try{history.pushState(HSTEP(S.stack.length),'')}catch(e){}leaveOK().then(ok=>{if(ok)back()});return}
   back(true)});
 /* Closing the tab or browser: the browser shows its own "Leave site?" warning when something is not saved yet */
 addEventListener('beforeunload',e=>{if(FLOG.leaving)return;if(isDirty()||S.savePending||(S.calPick&&S.jobDirty)){if(S.savePending)saveInsp();e.preventDefault();e.returnValue=''}});
