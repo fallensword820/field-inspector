@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 10:08 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 10:52 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -3061,7 +3061,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1859 test","t":1798902491822};
+const APP_BUILD={"v":"1.1863 test","t":1798905138778};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4828,6 +4828,81 @@ $app.addEventListener('input',e=>{if(e.target===SUP.el)setTimeout(SUP.up)});
 const supSize=()=>{if(!SUP.el)return;const h=window.visualViewport?visualViewport.height:innerHeight,less=h<SUP.h-1;SUP.h=h;if(less)SUP.up();else SUP.fit()};
 if(window.visualViewport)visualViewport.addEventListener('resize',supSize);else addEventListener('resize',supSize);
 addEventListener('scroll',()=>{clearTimeout(SUP.t);SUP.t=setTimeout(SUP.done,200)},{passive:true});
+/* ---------- Photos taken in the app also go to the camera roll (Jacob 2027-01-02) ----------
+   "I want photos taken within the app to save directly to the camera role." Only photos TAKEN in the app; gallery picks are already there.
+   Each photo is first kept as settings '_roll-<time>-<id>' on this device, then written to the folder picked once (DCIM/Camera on Android,
+   Pictures > Camera Roll on Windows) with File System Access. So nothing is lost while the camera is open, without permission, or when the app closes.
+   Android keeps the folder but forgets the permission when the app restarts (Chrome has no lasting one there), and only a tap may ask for it:
+   ready() asks on the Camera tap. Removing a photo in the app never touches the copy in the camera roll.
+   Mode per device (fi_roll): '' not asked yet, 'dir' the folder, 'dl' the Downloads folder (browsers that can't write to a folder), 'off'. */
+const ROLL={
+  can:()=>!EMBEDDED&&'showDirectoryPicker' in window,
+  win:()=>/Windows/i.test(navigator.userAgent),
+  mode:()=>localGet('roll')||'',
+  on(){return ['dir','dl'].includes(this.mode())},
+  async dir(){try{const r=await DB.get('settings','_rolldir');return r&&r.h||null}catch(e){return null}},
+  async granted(h){try{return !!h&&(await h.queryPermission({mode:'readwrite'}))==='granted'}catch(e){return false}},
+  steps(){return this.win()?'In the window that opens: click Pictures, then Camera Roll, then Select Folder. If it asks, choose Allow on every visit.':'On the next screen:\n1. Tap the \u2630 menu and pick your phone or tablet\'s name.\n2. Open DCIM, then Camera.\n3. Tap Use this folder, then Allow.'},
+  /* must come straight from a tap */
+  async choose(){let h;try{h=await showDirectoryPicker({id:'fi-roll',mode:'readwrite',...(this.win()?{startIn:'pictures'}:{})})}
+    catch(e){if(e.name!=='AbortError')toast('Could not use that folder. '+(e.message||''));return false}
+    await DB.put('settings',{id:'_rolldir',h},true);localSet('roll','dir');toast(`Saved. Photos you take in the app now also go to the “${h.name}” folder.`);this.run();return true},
+  async setup(){const a=await pick('Save photos to the camera roll too?',`Photos you take in the app can also be saved on this device, in the same place as your other photos. You pick the folder once.\n\n${this.steps()}`,[['go','Choose the folder','primary'],['no','Not on this device']]);
+    if(a==='go')return this.choose();if(a==='no')localSet('roll','off');return false},
+  /* Before the camera opens, or right after the phone's own camera gave a photo. Never stops the photo from going into the inspection. */
+  async ready(){const m=this.mode();
+    if(!m)return this.can()&&navigator.maxTouchPoints>0&&!this.later?(this.later=true,this.setup()):false;
+    if(m!=='dir')return m==='dl';
+    const h=await this.dir();if(!h)return false;if(await this.granted(h)){this.run();return true}
+    try{if(!(navigator.userActivation&&navigator.userActivation.isActive)&&(await pick('Save to the camera roll?','Android asks again each time the app is restarted. Tap Allow, then Allow once more.',[['go','Allow','primary'],['','Later']]))!=='go')return false;
+      if((await h.requestPermission({mode:'readwrite'}))==='granted'){this.run();return true}}catch(e){console.warn('camera roll',e)}
+    return false},
+  async add(blob,t=Date.now()){if(!this.on()||!blob)return;try{await DB.put('settings',{id:`_roll-${t}-${uid()}`,t,blob},true)}catch(e){console.warn('camera roll',e);toast('Could not save that photo to the camera roll. This device may be full.');return}return this.run()},
+  waiting:async()=>(DB.db?(await DB.run('settings','readonly',o=>o.getAllKeys(IDBKeyRange.bound('_roll-','_roll-\uffff')))):(await DB.pre('_roll-')).map(r=>r.id)),
+  /* one at a time; photos added meanwhile are picked up before it stops */
+  run(){return this.p||(this.p=this.flush().catch(e=>console.warn('camera roll',e)).finally(()=>{this.p=null}))},
+  async flush(){const go=async()=>{let n=0;const m=this.mode();if(!this.on())return 0;const h=m==='dir'?await this.dir():null;if(m==='dir'&&!await this.granted(h))return 0;
+      for(let L;(L=await this.waiting()).length;)for(const id of L){const r=await DB.get('settings',id);if(r&&r.blob){const b=await this.dated(r.blob,r.t),f=this.name(r.t,b.type);
+          try{m==='dir'?await this.write(h,f,b):await this.down(f,b)}catch(e){console.warn('camera roll',e);if(!this.told){this.told=true;toast(e.name==='NotFoundError'?'Could not find the camera roll folder. Choose it again in More > This device. Your photos are still in the inspection.':'Could not save to the camera roll just now. The app tries again. Your photos are still in the inspection.')}return n}
+          n++;this.told=false;localSet('rolllast',String(Date.now()))}
+        await DB.del('settings',id,true)}
+      return n};
+    /* two windows of the app never write the same photo twice */
+    return navigator.locks?navigator.locks.request('roll '+location.pathname,go):go()},
+  async write(h,f,b){const x=await h.getFileHandle(f,{create:true});let w;try{w=await x.createWritable();await w.write(b);await w.close()}catch(e){try{if(w)await w.abort()}catch(_){}try{await h.removeEntry(f)}catch(_){}throw e}},
+  async down(f,b){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);await new Promise(r=>setTimeout(r,500))},
+  /* Same style as the phone's own names, so they sort together; the thousandths keep them apart */
+  name(t,type){const d=new Date(t),p=(n,k=2)=>String(n).padStart(k,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${p(d.getMilliseconds(),3)}.${({'image/png':'png','image/webp':'webp','image/heic':'heic'})[type]||'jpg'}`},
+  /* The app's camera makes pictures without a date inside. Galleries sort by that date, so it is put in (EXIF DateTime and DateTimeOriginal). Others are left as they are. */
+  async dated(b,t){const h=new Uint8Array(await b.slice(0,4).arrayBuffer());if(h[0]!==255||h[1]!==216||h[2]!==255||h[3]!==224)return b;
+    const d=new Date(t),p=n=>String(n).padStart(2,'0'),s=`${d.getFullYear()}:${p(d.getMonth()+1)}:${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}\0`;
+    /* TIFF: 8 head, IFD0 at 8 (2 tags, 30 bytes), Exif IFD at 38 (1 tag, 18 bytes), the date twice at 56 and 76 */
+    const a=new Uint8Array(106),v=new DataView(a.buffer),T=10,tag=(o,id,ty,n,x)=>{v.setUint16(T+o,id);v.setUint16(T+o+2,ty);v.setUint32(T+o+4,n);v.setUint32(T+o+8,x)};
+    v.setUint16(0,0xFFE1);v.setUint16(2,104);a.set([69,120,105,102,0,0,77,77,0,42],4);v.setUint32(T+4,8);
+    v.setUint16(T+8,2);tag(10,0x0132,2,20,56);tag(22,0x8769,4,1,38);v.setUint16(T+38,1);tag(40,0x9003,2,20,76);
+    for(let i=0;i<20;i++)a[T+56+i]=a[T+76+i]=s.charCodeAt(i);
+    return new Blob([b.slice(0,2),a,b.slice(2)],{type:'image/jpeg'})},
+  async card(){if(EMBEDDED)return '';const m=this.mode(),h=m==='dir'?await this.dir():null,n=m==='off'||!m?0:(await this.waiting()).length,last=+localGet('rolllast')||0,ok=m!=='dir'||await this.granted(h);
+    return `<div class="card" id="st-roll"><b>Save photos to the camera roll</b>
+   <div class="muted">A copy of every photo you <b>take</b> in the app is also saved on this device with your other photos. Removing a photo in the app does not remove it from the camera roll. Each phone and computer has its own setting.</div>
+   <div data-rollst>${m==='dir'&&h?`&#10003; <b>On.</b> Saving to the “${esc(h.name)}” folder.`:m==='dl'?'&#10003; <b>On.</b> Saving to the Downloads folder. In the phone\'s Gallery it is the Download album.':'<b>Off.</b>'}${last&&this.on()?` Last photo saved ${agoText(last)}.`:''}${n?` <b>${n} photo${n>1?'s':''} waiting.</b>`:''}</div>
+   ${m==='dir'&&!ok?`<button class="btn primary block" data-roll="allow">Allow saving${n?` (${n} waiting)`:''}</button>`:''}
+   ${this.can()?`${m==='dir'?'':`<div class="muted" style="white-space:pre-line">${esc(this.steps())}</div>`}<button class="btn ${m==='dir'?'':'primary '}block" data-roll="dir">${m==='dir'?'Choose another folder':'Choose the camera folder'}</button>`:''}
+   <div class="row">${m==='dl'?'':`<button class="btn grow" data-roll="dl">Use Downloads instead</button>`}${this.on()?'<button class="btn grow" data-roll="off">Turn off</button>':''}</div></div>`},
+  /* Home: only while photos wait for a tap */
+  async banner(){if(this.mode()!=='dir')return '';const n=(await this.waiting()).length;if(!n||await this.granted(await this.dir()))return '';
+    return `<div class="banner row" style="gap:8px"><span class="grow">${n} photo${n>1?'s are':' is'} waiting to go to the camera roll.</span><button class="btn small primary" data-roll="allow">Allow</button></div>`},
+  async tap(k){if(k==='dir')await this.choose();
+    else if(k==='allow'){if(await this.ready()){await this.p;toast('Saved to the camera roll')}}
+    else if(k==='dl'){localSet('roll','dl');this.run();toast('Photos you take now also go to the Downloads folder')}
+    else{const n=(await this.waiting()).length;if(n&&!await ask(`${n} photo${n>1?'s have':' has'} not been saved to the camera roll yet. Turn it off anyway? ${n>1?'They stay':'It stays'} in the inspection.`,'Turn off'))return;
+      localSet('roll','off');await this.p;for(const id of await this.waiting())await DB.del('settings',id,true);await DB.del('settings','_rolldir',true);toast('Camera roll copies are off on this device')}
+    await rerender()}};
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-roll]');if(b)ROLL.tap(b.dataset.roll)});
+/* The phone's own camera, opened from the app: Chrome keeps that photo to itself, so the full-size original is saved too */
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[type=file][capture]')||!t.files.length)return;const L=[...t.files],at=Date.now();
+  (async()=>{if(!ROLL.mode()&&!await ROLL.ready())return;if(!ROLL.on())return;for(const f of L)await ROLL.add(f,f.lastModified||at);if(ROLL.mode()==='dir'&&(await ROLL.waiting()).length)await ROLL.ready()})().catch(x=>console.warn('camera roll',x))},true);
+if(!EMBEDDED){setTimeout(()=>ROLL.run(),8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ROLL.on())ROLL.run()})}
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -6130,11 +6205,11 @@ const MG=[
  {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking, bank statement matching',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
- {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.offr','m.keys']},
+ {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, save photos to the camera roll, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.roll','m.net','m.pin','m.offr','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-feat':'features','st-lic':'features','st-book':'features'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-roll':'device','st-feat':'features','st-lic':'features','st-book':'features'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -6228,6 +6303,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label>${CHZ.html()}</div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
+  <!--§roll-->${W('roll')?await ROLL.card():''}
   <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
   <!--§safe-->${W('safe')?await safeCard():''}
   <!--§space-->${Sync.on()&&W('space')?await spaceCard():''}
@@ -12860,6 +12936,7 @@ function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
 
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
+  await ROLL.ready().catch(()=>{});
   const fallback=()=>document.getElementById('cam_'+it.id).click();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fallback();return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
@@ -12878,7 +12955,9 @@ async function openCamera(it){
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);
       const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      if(ROLL.on()){/* the camera roll gets the whole picture, not the smaller report size */const at=Date.now();let r=c;if(sc<1){r=document.createElement('canvas');r.width=v.videoWidth;r.height=v.videoHeight;r.getContext('2d').drawImage(v,0,0)}r.toBlob(x=>ROLL.add(x,at),'image/jpeg',.92)}
+      const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
       const p=new Promise(r=>c.toBlob(r,'image/jpeg',pq().q)).then(blob=>{if(sh.gone)return;if(!blob){const k=shots.indexOf(sh);if(k>=0)shots.splice(k,1);toast('Could not take that photo. Try again.')}else{sh.blob=blob;sh.url=URL.createObjectURL(blob);SHOTS.keep(sh,it,insp)}refresh()});busy.add(p);p.finally(()=>busy.delete(p))}
     else if(b.dataset.rm!==undefined){const [sh]=shots.splice(+b.dataset.rm,1);if(sh){sh.gone=true;SHOTS.drop([sh]);if(sh.url)URL.revokeObjectURL(sh.url)}refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
@@ -15979,7 +16058,8 @@ async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst
 const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto(),DRIVEQ.check()]);SPACE.check();bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
 const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
-async function backupBanner(){if(EMBEDDED)return '';
+async function backupBanner(){return EMBEDDED?'':await ROLL.banner()+await backupBanner0()}
+async function backupBanner0(){
   if(localGet('bkpaused')==='1'&&BK.can())return `<div class="banner row" style="gap:8px"><span class="grow">Automatic backups are paused until you allow the backup folder again.</span><button class="btn small primary" data-a="bkresume">Allow and back up</button></div>`;
   if(DBK.on()&&!DBK.token()&&!localGet('gbquiet'))return `<div class="banner row" style="gap:8px"><span class="grow">Google Drive backup needs a quick sign-in to keep going.</span><button class="btn small primary" data-a="gbconnect">Sign in</button></div>`;
   if(BK.can()&&localGet('bkpaused')!=='1'&&await BK.dir())return '';
@@ -17530,4 +17610,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myek3i6t';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myelo8lb';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
