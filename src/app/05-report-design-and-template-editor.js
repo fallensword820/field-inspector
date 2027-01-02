@@ -66,15 +66,17 @@ const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAt
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
 const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
   /* invoices and receipts (Jacob 2026-12-27): their own list, so removing a color there never takes it out of the template editor */
-  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a']});
+  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a'],
+  /* photo mark-up (Jacob 2027-01-02) */mark:MKOPT.COLS.map(c=>c[0])});
 let PAL=PALDEF();
 /* Takes over a stored palette. A kind it doesn't have (saved before that kind existed) is left as it is, or with def put back to the standard colors. */
 const palLoad=(r,def)=>{const D=PALDEF();for(const k of Object.keys(D))if(Array.isArray(r[k]))PAL[k]=r[k];else if(def)PAL[k]=D[k]};
-const savePal=()=>DB.put('settings',{id:'palette',...PAL});
-const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'?v:'#'+v;
-const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
+/* 'palchange' comes after the buttons on the screen are redrawn (photo mark-up listens to it) */
+const savePal=()=>{setTimeout(()=>document.dispatchEvent(new Event('palchange')));return DB.put('settings',{id:'palette',...PAL})};
+const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'||kind==='mark'?v:'#'+v;
+const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():kind==='mark'?MKOPT.label(v):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
 /* How a swatch applies its value in each place it is used */
-const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
+const palAttrs=(mk,v)=>mk==='col'||mk==='mark'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
   :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
 const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
 function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}" data-cur="${esc(cur||'')}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
@@ -87,7 +89,7 @@ document.addEventListener('click',e=>{
   const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';
     if(row.dataset.pal==='rc'&&!row.classList.contains('editing'))rerender();/* a removed color that is still in use shows again, with Save this color */return}
   const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;
-    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
+    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt',mark:'photo mark-up'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
     row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');if(kind==='rc')rerender()});return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
