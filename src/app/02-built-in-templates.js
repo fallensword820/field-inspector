@@ -502,7 +502,8 @@ function pickAsk(t){if(!hasChoice(t))return Promise.resolve(t);return new Promis
     if(pick.every(x=>x!==null)){let n=0;o.remove();res(t.replace(FILL_RE,()=>pick[n++]));return}draw()});
   document.body.appendChild(o)})}
 const defPick=ti=>{const x={...ti,mat:ti.defMat||[],msel:{}},ro=new Set([...(ti.msro&&!x.mat.length?['m']:[]),...(ti.mrows||[]).filter(r=>r.sro).map(r=>r.id)])/* rows that start faded (11j) */,L=slotDefs(x,k=>(slotAll(k)||mgOn(x,k))&&!(k&&ro.has(k.split('|')[0])));return L.filter((c,k)=>!L.slice(0,k).some(y=>y.t===c.t&&cRow(x,y)===cRow(x,c))).map(c=>autoPk(c))};
-const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||(row!==undefined&&cRow(it,p)!==row))};
+/* Another comment was picked or typed: the row's ★ defaults go, except one with And on (p.and, 11k) */
+const dropAuto=(it,row)=>{it.picked=(it.picked||[]).filter(p=>!p.auto||p.and||(row!==undefined&&cRow(it,p)!==row))};
 const newItem=ti=>({id:uid(),name:ti.name,...(ti.from?{from:ti.from,base:ti.base}:{}),rating:'',notes:'',picked:defPick(ti),photos:[],mat:ti.defMat?[...ti.defMat]:[],mats:ti.mats?[...ti.mats]:undefined,mrows:cpRows(ti.mrows),msel:{},...(ti.matName?{matName:ti.matName}:{}),...(ti.npma?{npma:ti.npma}:{}),...(ti.share?{share:ti.share}:{}),...(ti.scx?{scx:[...ti.scx]}:{}),...(ti.mrk?{mrk:ti.mrk}:{}),...(ti.mown?{mown:1}:{}),...(ti.hid?{hid:ti.hid}:{}),...(ti.mhid?{mhid:ti.mhid}:{}),locs:ti.locs?[...ti.locs]:undefined,comments:[...(ti.comments||[])]});
 const newSection=(ts,name)=>{const ns={id:uid(),name:name||ts.name,base:ts.name,locs:ts.locs?[...ts.locs]:undefined,links:(ts.links||[]).map(l=>({...l})),items:ts.items.map(ti=>{const n=newItem(ti);if(ti.soff&&!ti.npma)n.off=1/* starts faded (11j) */;return n}),refs:(ts.refs||[]).map(r=>({...r,off:false}))};
   for(const it of ns.items)fillPicks(it,ns);return ns};
