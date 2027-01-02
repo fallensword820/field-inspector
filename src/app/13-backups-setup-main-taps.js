@@ -460,12 +460,12 @@ $app.addEventListener('click',async e=>{
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
-  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
+  case 'mfgo':goItem(+b.dataset.ix,b.dataset.item);break;
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
-  case 'proof':await saveInsp();S.pfY=null;go('proof');break;
+  case 'proof':{const c=await RCHK.run(S.insp,'proof');if(!c)break;await saveInsp();S.pfY=null;go('proof');if(c==='ok')RCHK.toast();break}
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(k==='client')FLN.paint(el);if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
@@ -485,7 +485,7 @@ $app.addEventListener('click',async e=>{
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
-  case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
+  case 'print':case 'pdf':if(S.insp&&!(await RCHK.run(S.insp,'pdf')))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();if(a==='next'&&NXW.stop('Next'))break;if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'secdone':await saveInsp();if(NXW.stop('Done'))break;back();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
@@ -701,7 +701,7 @@ $app.addEventListener('click',async e=>{
   case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
     S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
   case 'repmail':{await saveInsp();await repMailDlg(S.insp);break}
-  case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
+  case 'word':{if(!(await RCHK.run(S.insp,'word')))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;

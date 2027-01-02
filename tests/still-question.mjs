@@ -16,7 +16,7 @@ await Promise.all(['phone','tablet','land','pc'].map(async z=>{const p=await ope
   ok(/2\/3 done/.test(await p.locator('.top .sub').textContent()),z+': the top bar count agrees');
   if(wide)ok(/2\/3 done/.test(await bar())&&/Still needed: Floor \(type\)/.test(await bar())&&await p.locator('.secnavb.on').evaluate(e=>e.classList.contains('todo')),z+': the side list is yellow and says so');
   await p.shot('1-kitchen','#it_k3');
-  ok(/1 item still has a \? \(Kitchen: Floor\)/.test(await p.T(`finishIssues(S.insp).join('|')`)),z+': the check before a report names it');
+  ok(/Kitchen: Still needed: Floor \(type\)/.test(await p.T(`(async()=>(await RCHK.list(S.insp)).map(x=>x.n+': '+x.L.join('; ')).join('|'))()`)),z+': the check before a report names it');
   await p.locator('#mt_k3 [data-v="Tile"]').click();await p.waitForTimeout(400);x=await q();ok(x.n==='3/3 done'&&!x.todo&&!x.t&&(!wide||/3\/3 done/.test(await bar())),z+': picking a type clears it at once',JSON.stringify(x));
   await p.shot('2-picked','#it_k3');await p.locator('#mt_k3 [data-v="Tile"]').click();await p.waitForTimeout(400);ok((await q()).n==='2/3 done',z+': taking it back brings it back');
   await p.T(`__go('insp',0)`);const L=await p.locator('.secli').allInnerTexts();ok(/Still needed: Floor \(type\)/.test(L[1])&&/2\/3/.test(L[1])&&/Nothing filled in: Notes/.test(L[2])&&/2\/2/.test(L[0]),z+': the Sections list agrees',L.join('|'));await p.shot('3-sections','.secli');
@@ -34,7 +34,7 @@ await Promise.all(['phone','tablet','land','pc'].map(async z=>{const p=await ope
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),z+': Edit template fits');
   await p.locator('[data-a="tplsave"]').first().click();await p.waitForTimeout(600);await p.T(`__go('sec',1)`);x=await q();
   ok(x.n==='4/4 done'&&!x.todo&&!x.t&&await p.locator('#it_kn .qmk:visible,#it_kd .qmk:visible').count()===0,z+': in an inspection already started, no ? and nothing unfinished',JSON.stringify(x));await p.shot('6-optional','#it_kn');
-  await p.T(`__go('insp',0)`);ok(/1\/1/.test(await p.locator('.secli').nth(2).innerText())&&!/item has nothing|items have nothing|still ha/.test(await p.T(`finishIssues(S.insp).join('|')`)),z+': the Sections list and the check before a report agree',await p.T(`finishIssues(S.insp).join('|')`));
+  await p.T(`__go('insp',0)`);ok(/1\/1/.test(await p.locator('.secli').nth(2).innerText())&&!/Nothing filled in|Still needed/.test(await p.T(`(async()=>(await RCHK.list(S.insp)).map(x=>x.n+': '+x.L.join('; ')).join('|'))()`)),z+': the Sections list and the check before a report agree',await p.T(`(async()=>(await RCHK.list(S.insp)).map(x=>x.n+': '+x.L.join('; ')).join('|'))()`));
   await p.T(`(()=>{S.insp.sections[1].items.find(x=>x.id==='kn').notes='Printed anyway'})()`);ok(/Printed anyway/.test(await p.T(`pdfHTML(S.insp).then(h=>typeof h==='string'?h:JSON.stringify(h))`)),z+': an optional item still prints when filled in');
   /* Every built-in template, half filled in: an item is named exactly when a ? can be seen on it */
   const R=await p.T(`(async()=>{let bad=[],n=0,part=0,ms=0;const seen=e=>e.getClientRects().length>0,step=${z==='pc'?1:4};let z=0;

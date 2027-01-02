@@ -652,25 +652,7 @@ const WAKE={lock:null,on:()=>localGet('wake')!=='0',
   want(){return this.on()&&['insp','sec','info','agree','report'].includes(S.view)&&document.visibilityState==='visible'},
   async sync(){try{if(this.want()){if(!this.lock&&navigator.wakeLock){this.lock=await navigator.wakeLock.request('screen');this.lock.addEventListener('release',()=>{this.lock=null})}}else if(this.lock){const l=this.lock;this.lock=null;await l.release()}}catch(e){}}};
 document.addEventListener('visibilitychange',()=>WAKE.sync());
-/* 5. Pre-finish check before making a report */
-function finishIssues(i){const out=[];let un=0,np=0;const where=[],part=i.sections.flatMap(s=>secStats(s).part.map(p=>`${s.name}: ${p.name}`));
-  i.sections.forEach((s,si)=>prnSec(s).items.forEach(it=>{if(!itDone(it,PHN.sec(s,i))){if(!optAll(it,PHN.sec(s,i)))un++}else if(lacksPhoto(s,it)){np++;if(where.length<6)where.push(`${s.name}: ${it.name}`)}}));
-  if(un)out.push(`${un} item${un===1?' has':'s have'} nothing filled in yet`);
-  if(part.length)out.push(`${part.length} item${part.length===1?' still has':'s still have'} a ? (${part.slice(0,6).join(', ')}${part.length>6?'…':''})`);
-  if(np)out.push(`${np} Defect or Maintenance item${np===1?' has':'s have'} no photo (${where.join(', ')}${np>where.length?'…':''})`);
-  const nop=PHN.skip?[]:i.sections.filter(s=>secStats(s).noph).map(s=>s.name);
-  if(nop.length)out.push(`${nop.length} section${nop.length===1?' has':'s have'} no photos (${nop.slice(0,6).join(', ')}${nop.length>6?'…':''})`);
-  const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
-  if(need.length)out.push('Missing '+need.join(', '));
-  if(!i.cover)out.push('No cover photo');
-  if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push('No radon monitor PDF or EPA average yet');
-  if(!(i.agreement&&i.agreement.signedAt))out.push('Pre-inspection agreement not signed');
-  return out}
-async function finishCheck(i){await PHN.load(i);const L=finishIssues(i);if(!L.length)return true;
-  return new Promise(res=>{const o=document.createElement('div');o.className='overlay';
-    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true"><b>Before you make the report</b><ul style="margin:4px 0 4px 18px;padding:0;line-height:1.45">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-     <div class="row"><button class="btn grow" data-x="0">Go back and fix</button><button class="btn primary grow" data-x="1">Make it anyway</button></div></div>`;
-    o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b||e.target===o){o.remove();res(!!(b&&b.dataset.x==='1'))}});document.body.appendChild(o)})}
+/* 5. The check before a report is in 04r-report-check.js */
 /* 9. A new inspection of the same house for a new client: property facts and room layout only. No client, agent, day details, ratings, comments or photos.
    Last time's Defect and Maintenance comments show on each item as "Last inspection" to re-verify, each one added again with a tap. */
 const DAYKEYS=['client','phone','email','date','time','endTime','inspector','weather','recentRain','ground','temp','lowTemp','occupancy','utilities','present'];
