@@ -820,6 +820,7 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
+  case 'phown':{const s=S.insp.sections[S.sec];if(s.phOwn)delete s.phOwn;else s.phOwn=true;ROOM.last.delete(S.insp.id+s.id);await saveInsp();await rerender();break}
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */

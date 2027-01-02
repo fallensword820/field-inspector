@@ -11,7 +11,7 @@ const ROOM={last:new Map(),t:0,busy:false,
       pad=Math.max(0,PHL.most(D)-n),s2={...s,photos:[...(s.photos||[]),...Array.from({length:pad},(_,k)=>'~room'+k)]},
       r=await pdfHTML({...insp,sections:insp.sections.map(x=>x.id===s.id?s2:x)},{only:s.id});
     const stay=n+pad-PHL.split(hpStrip(s2,D),D).rest.length-(r.fit.moved[s.id]||[]).length;
-    return {n,stay,use:PHL.use(s,D),over:!stay&&n>0&&n<=Math.min(3,PHL.cap(s,D))&&!secNP(s,D)}},
+    return {n,stay,use:PHL.use(s,D),over:!stay&&n>0&&n<=Math.min(3,PHL.cap(s,D))&&!OWNP.np(insp,insp.sections.findIndex(x=>x.id===s.id),D)}},
   html(s,m){if(!m)return '';const {n,stay,use,over}=m,page=Math.max(0,n-stay),ph=k=>k+' photo'+(k===1?'':'s'),
       msg=use==='6'?`6 pack: ${!n?'photos':n===1?'the photo':n===2?'both photos':'all '+n+' photos'} ${n===1?'goes':'go'} on the next page.`
         :!n?(stay?`Room for ${ph(stay)} on the section's page. Any more go on a photo page.`:`No room for photos on the section's page. They go on a photo page.`)
