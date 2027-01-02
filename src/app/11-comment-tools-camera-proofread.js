@@ -310,8 +310,13 @@ const D4='[0-9OIL]';const rx=s=>new RegExp(s.replace(/#/g,D4));
    Each f returns one reading, a list of readings (the code can mean more than one date), or null. kinds: wh / heat / cool. They only choose between a brand's own codes (Rheem water heater or Rheem A/C). */
 const HV=['heat','cool'],WH=['wh'],ALL=['wh','heat','cool'];
 const PLATE_CODES=[
+  {brands:['Rheem','Ruud','Richmond','GE','Marathon'],kinds:WH,how:'Rheem water heater serial: week and year follow the first letter (WWYY)',
+    f:(s,now)=>{const m=s.match(/^(?:RH[A-Z]{2})?[A-Z](\d{2})(\d{2})\d{5}$/);return m&&pWk(m[1],m[2],now)}},
+  /* Ten digits and no letter: the first one is often a letter read as a digit (Q421738706 -> 0421738706), which is another date. Both are offered, none is filled in */
+  {brands:['Rheem','Ruud','Richmond','GE','Marathon'],kinds:WH,how:'Rheem water heater serial with its first letter read as a number: week and year (WWYY)',unsure:true,
+    f:(s,now)=>{const m=s.match(/^\d(\d{2})(\d{2})\d{5}$/);return m&&pWk(m[1],m[2],now)}},
   {brands:['Rheem','Ruud','Richmond','GE','Marathon','Intertherm'],kinds:WH,how:'Rheem water heater serial: month and year are the first 4 digits (MMYY)',
-    f:(s,now)=>{const m=s.match(rx('^[A-Z]{0,4}(##)(##)'));return m&&pMo(pDig(m[1]),pDig(m[2]),now)}},
+    f:(s,now)=>{if(/^(?:RH[A-Z]{2})?[A-Z]\d{9}$/.test(s))return null;const m=s.match(rx('^[A-Z]{0,4}(##)(##)'));return m&&pMo(pDig(m[1]),pDig(m[2]),now)}},
   {brands:['Rheem','Ruud','WeatherKing','Richmond'],kinds:HV,how:'Rheem/Ruud serial: week and year follow the first letter (WWYY)',
     f:(s,now)=>{const m=s.match(rx('^[A-Z](##)(##)\\d{5,}$'));return m&&pWk(pDig(m[1]),pDig(m[2]),now)}},
   {brands:['Rheem','Ruud','WeatherKing','Richmond','Nordyne','Frigidaire','Maytag','Intertherm','Gibson','Miller','Tappan','Westinghouse','Kelvinator','Broan'],kinds:HV,how:'Rheem-style serial: week and year follow the factory letter (F, M, G, N or W) in the middle (WWYY)',
@@ -363,16 +368,35 @@ const PLATE_CODES=[
   {brands:['Mitsubishi'],kinds:HV,how:'Mitsubishi serial: 1st digit is the last digit of the (April-to-March) year, 2nd the month (X, Y, Z = Oct, Nov, Dec); the decade is not in the code',
     f:(s,now)=>{const m=s.match(/^(\d)([1-9XYZ])/);if(!m)return null;const mm='123456789XYZ'.indexOf(m[2])+1;let y=now.getFullYear()-(now.getFullYear()%10)+ +m[1]+(mm<=3?1:0);while(y>now.getFullYear()||(y===now.getFullYear()&&mm>now.getMonth()+1))y-=10;return [{y,m:mm},{y:y-10,m:mm}]}}
 ];
+/* A month word as the reader saw it: digits it mistook for letters are put back ("0CT" = OCT). loose: one wrong letter is forgiven when only one month fits ("WAR" = MAR). 0 = not a month */
+const PLATE_MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function plateMonth(w,loose){w=String(w).slice(0,3);if(w.replace(/[^A-Z]/g,'').length<2)return 0;w=w.replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/g,'B').replace(/4/g,'A');const i=PLATE_MN.indexOf(w)+1;if(i||!loose)return i;
+  const near=PLATE_MN.map((x,k)=>[k+1,[0,1,2].filter(j=>x[j]!==w[j]).length]).filter(x=>x[1]===1);return near.length===1?near[0][0]:0}
+/* A date as it is printed: 18OCT2017, OCT 18 2017, OCT 2017, 10/18/2017, 2017-10-18, 2017/10, 10/2017, 10/17. at = only at the very start of the text (right after its label). Returns {y,m} or null */
+function plateDateIn(t,now,{at,loose}={}){t=String(t||'').toUpperCase();const ok=(y,m)=>{y=String(y).length===2?pYY(y,now):+y;return m>=1&&m<=12&&y>=1965&&(y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth()+1))?{y,m:+m}:null};
+  const S='[\\s.,\\-\\/]*',Y4='(?:19|20)\\d{2}',W='([A-Z0-9]{3})',D='(3[01]|[12]\\d|0?[1-9])',mon=w=>plateMonth(w,loose);
+  for(const [x,f] of [[`${D}${S}${W}[A-Z]*${S}(${Y4})(?!\\d)`,m=>ok(m[3],mon(m[2]))],[`([A-Z][A-Z0-9]{2})[A-Z]*${S}${D}(?:ST|ND|RD|TH)?[\\s.,\\-\\/]+(${Y4})(?!\\d)`,m=>ok(m[3],mon(m[1]))],[`${W}[A-Z]*${S}(${Y4})(?!\\d)`,m=>ok(m[2],mon(m[1]))],
+    [`${D}${S}(${PLATE_MN.join('|')})[A-Z]*${S}(\\d{2})(?!\\d)`,m=>ok(m[3],mon(m[2]))],[`(${PLATE_MN.join('|')})[A-Z]*${S}(\\d{2})(?![\\d\\/])`,m=>ok(m[2],mon(m[1]))],
+    [`(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](${Y4}|\\d{2})(?!\\d)`,m=>+m[2]>31||+m[1]>31?null:ok(m[3],+m[1]>12?+m[2]:+m[1])],[`(${Y4})[\\/\\-.](\\d{1,2})(?!\\d)`,m=>ok(m[1],+m[2])],[`(\\d{1,2})[\\/\\-.](${Y4}|\\d{2})(?![\\d\\/\\-])`,m=>ok(m[2],+m[1])]])
+    for(const m of t.matchAll(new RegExp((at?'^':'(?<![A-Z0-9])')+x,'g'))){const d=f(m);if(d)return d}
+  return null}
+/* The date printed on the plate: after its label ("Manufacture Date.", also misread as "Dale"), or a day-month-year like 18OCT2017 anywhere, as long as the plate does not show two different ones
+   (Jacob 2027-01-02: 18OCT2017 was missed, and April 2021 came from a serial number that was read wrong) */
+function platePrinted(text,now){const U=String(text||'').toUpperCase();
+  for(const m of U.matchAll(/(?:\bM[FE][GD]\b|\b[MW]A[NMW]U[A-Z]*|\bDA[TL1I]E[DO]?\b)(?:[^A-Z0-9]{0,14}(?:DA[TL1I]E|OF|ON|M[FE][GD]|[MW]A[NMW]U[A-Z]*)\b)*[^A-Z0-9]{0,14}/g)){const d=plateDateIn(U.slice(m.index+m[0].length,m.index+m[0].length+40),now,{at:1,loose:1});if(d)return d}
+  const L=[];for(const l of U.split('\n')){if(/ANSI|EFFECTIVE|\bREV|PATENT|STANDARD|COMPL|CERTIF/.test(l))continue;
+    for(const m of l.matchAll(/(?<![A-Z0-9])(?:0?[1-9]|[12]\d|3[01])[\s.\-\/]?[A-Z0-9]{3}[\s.\-\/]?(?:19|20)\d{2}(?![A-Z0-9])/g)){const d=plateDateIn(m[0],now,{at:1});if(d)L.push(d)}}
+  return L.length&&L.every(d=>d.y===L[0].y&&d.m===L[0].m)?L[0]:null}
 /* What the plate itself says it is, for an item whose name does not tell */
 const plateKindText=t=>{const U=String(t||'').toUpperCase();return /WATER\s*HEATER|GALLONS?\b|\bGAL\b/.test(U)?'wh':/FURNACE|BOILER/.test(U)?'heat':/COMPRESSOR|REFRIGERANT|CONDENS|HEAT\s*PUMP|R-?(?:410A|22|32|454B)\b/.test(U)?'cool':''};
-/* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean */
+/* Every reading of this serial for this brand: the first is the best guess, the rest are other dates the same code can mean. unsure: none of them is good enough to fill in, alts holds them all */
 function plateDecode(brand,serial,kind,now=new Date()){const s=String(serial||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s||!brand)return null;
   /* A kind this brand has no code for (or none known) must not hide the codes it has: Goodman on an item named "A/C" (Jacob 2027-01-02) */
   const B=PLATE_CODES.filter(c=>c.brands.includes(brand)),K=B.filter(c=>c.kinds.includes(kind));
   const ok=r=>r&&r.y>=1965&&(r.y<now.getFullYear()||(r.y===now.getFullYear()&&(r.m||1)<=now.getMonth()+1));const out=[];
   for(const c of K.length?K:B){let r;try{r=c.f(s,now)}catch(e){r=null}
-    for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how})}
-  if(!out.length)return null;return {...out[0],alts:out.slice(1)}}
+    for(const x of [].concat(r||[]))if(ok(x)&&!out.some(o=>o.y===x.y&&o.m===x.m))out.push({...x,how:c.how,...(c.unsure?{unsure:true}:{})})}
+  if(!out.length)return null;if(out.some(x=>x.unsure))return {unsure:true,alts:out};return {...out[0],alts:out.slice(1)}}
 const plateCovered=()=>[...new Set(PLATE_CODES.flatMap(c=>c.brands))].sort((a,b)=>a.localeCompare(b));
 function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCase().replace(/[“”"]/g,'').replace(/\r/g,'');const lines=U.split('\n').map(x=>x.trim()).filter(Boolean);kind=kind||plateKindText(U);
   const out={brand:'',model:'',serial:'',y:0,m:0,how:'',size:'',fuel:''};
@@ -389,18 +413,14 @@ function plateParse(text,kind,now=new Date()){const U=String(text||'').toUpperCa
   /* No brand name on the plate: some model numbers tell the maker (ICP's N-series: N4A330AKG101) */
   if(!out.brand&&out.model){for(const [n,re] of PLATE_MODEL_BRANDS)if(re.test(out.model)){out.brand=n;break}}
   /* A date printed on the plate wins over the serial number */
-  const mn='JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|SEPT|OCT|NOV|DEC';let dm;
-  if((dm=U.match(new RegExp(`(?:MFG|MFD|MANUF\\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(${mn})\\w*[\\s.,\\-\\/]*(\\d{4}|\\d{2})\\b`)))){const mi=mn.split('|').indexOf(dm[1]);out.m=[0,1,2,3,4,5,6,7,8,8,9,10,11][mi]+1;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}
-  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?(\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){const mm=+dm[1];if(mm>=1&&mm<=12){out.m=mm;out.y=dm[2].length===2?pYY(dm[2],now):+dm[2];out.how='Manufacture date printed on the plate'}}
-  else if((dm=U.match(/(?:MFG|MFD|MANUF\w*|DATE)[^A-Z0-9]{0,14}(?:DATE[^A-Z0-9]{0,4})?((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))){const mm=+dm[2];if(mm>=1&&mm<=12){out.y=+dm[1];out.m=mm;out.how='Manufacture date printed on the plate'}}
-  if(out.y&&(out.y<1965||out.y>now.getFullYear())){out.y=0;out.m=0;out.how=''}
-  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.note?'. '+d.note:'');out.alts=d.alts;if(d.fix)out.serial=d.fix}}
+  {const d=platePrinted(U,now);if(d){out.y=d.y;out.m=d.m;out.printed=true;out.how='Manufacture date printed on the plate'}}
+  if(!out.y){const d=plateDecode(out.brand,out.serial,kind,now);if(d&&d.unsure){out.unsure=true;out.alts=d.alts}else if(d){out.y=d.y;out.m=d.m||0;out.how=d.how+(d.note?'. '+d.note:'');out.alts=d.alts;if(d.fix)out.serial=d.fix}}
   /* Size */
   let g;if(kind==='wh'&&((g=U.match(/(\d{2,3})\s*(?:U\.?\s?S\.?\s*)?GAL/))||(g=U.match(/GAL(?:LONS|\.)?\s*(?:CAP\w*)?[^0-9]{0,6}(\d{2,3})\b/)))&&+g[1]>=10&&+g[1]<=120)out.size=g[1]+' gallons';
   if(kind==='heat'&&(g=U.match(/INPUT[^0-9]{0,24}(\d{2,3}[,.]?\d{3})/)||U.match(/(\d{2,3}[,.]\d{3})\s*BTU/)))out.size=g[1].replace(/[.]/,',').replace(/^(\d+)(\d{3})$/,'$1,$2')+' BTU input';
   if(kind==='cool'&&out.model){const t=out.model.match(/(018|024|030|036|042|048|060)/);if(t)out.size=(+t[1]/12)+' ton'}
   /* Type (Jacob 2026-12-12): water heater Gas / Electric; furnace Gas / Electric / Heat pump with electric or gas backup */
-  {const gas=/NATURAL\s*GAS|\bNAT\.?\s*GAS|\bLP\b|PROPANE|L\.P\.\s*GAS|GAS[\s-]*FIRED|\bGAS\b/.test(U),hp=/HEAT\s*PUMP/.test(U),el=/VOLTS|\bWATTS|ELEMENT|\bKW\b|ELECTRIC\s+(?:FURNACE|HEAT)|HEATER\s+KIT|HEAT\s+KIT/.test(U);
+  {const gas=/NATURAL\s*GAS|\bNAT\.?\s*GAS|\bLP\b|PROPANE|L\.P\.\s*GAS|GAS[\s-]*FIRED|\bGAS\b/.test(U.replace(/\bU\.?\s?S\.?\s*GAS?\b/g,' ')),hp=/HEAT\s*PUMP/.test(U),el=/VOLTS|\bWATTS|ELEMENT|\bKW\b|ELECTRIC\s+(?:FURNACE|HEAT)|HEATER\s+KIT|HEAT\s+KIT/.test(U);
    if(kind==='wh')out.fuel=gas?'Gas':el?'Electric':'';
    else if(kind==='heat')out.fuel=hp?(gas?'Heat pump with gas backup':'Heat pump with electric backup'):gas?'Gas':/ELECTRIC\s+(?:FURNACE|HEAT)|\bKW\b|HEATER\s+KIT|HEAT\s+KIT/.test(U)?'Electric':'';
    else out.fuel=gas?'Gas':'';}
@@ -452,16 +472,7 @@ function plateLevel(c){const a=plateSkew(c);if(Math.abs(a)<2)return c;const r=-a
   const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(r);x.drawImage(c,-W/2,-H/2);return o}
 /* PLATE-LINE START: what one line says. k = serial | model -> the number; date -> {y,m} */
 function plateLine(text,k,now=new Date()){const U=String(text||'').toUpperCase();
-  if(k==='date'){const MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];let m;
-    const ok=(y,mo)=>y>=1965&&y<=now.getFullYear()?{y,m:mo}:null;
-    /* Month word then a 4-digit year; one misread letter is forgiven when only one month fits ("WAR 2017" = MAR) */
-    for(const g of U.matchAll(/\b([A-Z0-9]{3})[A-Z]*[\s.,\-\/]*((?:19|20)\d{2})\b/g)){const w=g[1].replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S');let mo=MN.indexOf(w)+1;
-      if(!mo){const near=MN.map((x,i)=>[i,[0,1,2].filter(j=>x[j]!==w[j]).length]).filter(x=>x[1]===1);if(near.length===1)mo=near[0][0]+1}
-      if(mo){const r=ok(+g[2],mo);if(r)return r}}
-    if((m=U.match(new RegExp(`(${MN.join('|')})[A-Z]*[\\s.,\\-\\/]*(\\d{2})\\b`))))return ok(pYY(m[2],now),MN.indexOf(m[1])+1);
-    if((m=U.match(/\b(\d{1,2})[\/\-.]((?:19|20)\d{2}|\d{2})\b/))&&+m[1]>=1&&+m[1]<=12)return ok(m[2].length===2?pYY(m[2],now):+m[2],+m[1]);
-    if((m=U.match(/\b((?:19|20)\d{2})[\/\-.](\d{1,2})\b/))&&+m[2]>=1&&+m[2]<=12)return ok(+m[1],+m[2]);
-    if((m=U.match(/\b((?:19|20)\d{2})\b/)))return ok(+m[1],0);return null}
+  if(k==='date'){const d=plateDateIn(U,now,{loose:1});if(d)return d;const m=U.match(/\b((?:19|20)\d{2})\b/);return m&&+m[1]>=1965&&+m[1]<=now.getFullYear()?{y:+m[1],m:0}:null}
   const t=U.replace(/\b(?:SERIAL|SER[I1L]?A?L|S\/N|SN|MODEL|MOD|M\/N|MDL|PROD(?:UCT)?|NO|NUMBER|NUM)\b[.:#]?/g,' ');let best='';
   for(const line of t.split('\n')){const tk=line.split(/\s+/).map(x=>x.replace(/[^A-Z0-9\-]/g,'').replace(/^-+|-+$/g,'')).filter(Boolean);
     for(let i=0;i<tk.length;i++){let v=tk[i];while(tk[i+1]&&(k==='model'||/\d$/.test(v))&&/^\d{1,3}$/.test(tk[i+1])&&v.length>=5)v+=tk[++i];
@@ -528,13 +539,17 @@ async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh
      <div class="row plfoot" style="flex-wrap:wrap"><button type="button" class="btn" data-x="rot">&#8635; Turn photo, read again</button><span class="grow"></span><button type="button" class="btn" data-x="0">Cancel</button><button class="btn primary" data-x="1">Tap these</button></div></form>`;
     document.body.appendChild(o);const F=o.querySelector('form'),E=F.elements,st=o.querySelector('[data-st]'),pg=o.querySelector('[data-pg]');
     const cur=()=>({brand:E.brand.value.trim(),model:E.model.value.trim().toUpperCase(),serial:E.serial.value.trim().toUpperCase(),y:+E.y.value,m:+E.m.value,size:E.size.value.trim(),fuel:E.fuel.value.trim()});
-    let how='',alts=[];const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;',rowbtn:'&#9673;',newrow:'&#10133;'};
+    /* from: where the date came from: plate (printed on it), hand (picked), serial or ''. Only a date from the serial number is ever worked out again (Jacob 2027-01-02) */
+    let how='',alts=[],from='';const mlab=x=>`${x.m?PLATE_MON[x.m-1]+' ':''}${x.y}`;const ICON={btn:'&#9673;',newbtn:'&#10133;',cmt:'&#9673;',line:'&#9998;',rowbtn:'&#9673;',newrow:'&#10133;'};
+    const serialDate=()=>{if(from==='plate'||from==='hand')return;const d=plateDecode(E.brand.value.trim(),E.serial.value,known||plateKindText(raw),ref);alts=d?d.alts||[]:[];
+      if(d&&!d.unsure){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'');from='serial'}else{if(from==='serial'){E.y.value=0;E.m.value=0}how='';from=''}};
+    const altBtns=()=>alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ');
     let fillsNow=[],planHtml='';const planNow=r=>{const steps=platePlan(it,cfg,r,ref);fillsNow=plateFills(it,cfg,r,ref,steps,tick);return {steps,fills:fillsNow}};
-    const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${alts.map((x,i)=>`<button type="button" class="btn small" data-x="alt" data-i="${i}">${esc(mlab(x))} (${esc(plateAge(x.y,x.m,ref))})</button>`).join(' ')}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):r.serial&&!r.brand?'Pick the manufacturer, and the age is worked out from the serial number.':'');
+    const upd=()=>{const r=cur(),cov=plateCovered().includes(r.brand);o.querySelector('[data-age]').innerHTML=r.y?`${esc(mlab(r))}: ${esc(plateAge(r.y,r.m,ref))} on the inspection date.${how?' '+esc(how)+'.':''}${alts.length?`<div class="plalt"><b>&#9888; This serial code can also mean:</b> ${altBtns()}<div>Check the unit's condition, refrigerant or a date sticker, and tap the right one.</div></div>`:''}`:alts.length?`<div class="plalt"><b>&#9888; No date filled in: this serial can mean more than one.</b> ${altBtns()}<div>Look for a date printed on the plate first. Also check the serial: its first character may be a letter (a Q looks like a 0).</div></div>`:esc(r.serial&&r.brand?(cov?'This serial did not match '+r.brand+"'s date code. Check the serial against the photo, or pick the year from the plate.":'No serial date code for '+r.brand+'. Look for a manufacture date on the plate and pick the year.'):r.serial&&!r.brand?'Pick the manufacturer, and the age is worked out from the serial number.':'');
       const {steps,fills}=planNow(r),P=plateLinesLeft(steps,plateSaid(fills.filter(x=>x.on)));const html=P.length||fills.length?fills.map((x,i)=>x.miss.length?`<div class="plstep"><span>&#9998;</span><span class="muted"><b>Comment not filled in:</b> ${esc(x.val)}<br>Still needs the ${esc(x.miss.map(k=>PLATE_LBL[k]).join(' and '))}. Type it in above to use this comment.</span></div>`:`<label class="plstep plcm"><input type="checkbox" data-pc="${i}"${x.on?' checked':''}><span><b>Comment:</b> <span class="ctext" style="${styleCSS(x.c)}">${esc(x.val)}</span></span></label>`).join('')+P.map(s=>`<div class="plstep"><span>${ICON[s.how]}</span><span><b>${esc(s.label)}:</b> ${esc(s.val)}${s.note?` <span class="muted">(${esc(s.note)})</span>`:''}${s.how==='newbtn'||s.how==='newrow'?' <span class="muted">(not on this item yet: it is added as a button here and in the template)</span>':''}${s.how==='line'&&s.k==='age'?' <span class="muted">(this item has no age buttons)</span>':''}</span></div>`).join(''):'Nothing found to tap yet. Fix the fields above, or Cancel.';
       /* Leaving a text box runs this again: redrawing the same list would swallow the tap on a tick box */
       if(html!==planHtml){planHtml=html;o.querySelector('[data-plan]').innerHTML=html}};
-    F.addEventListener('input',e=>{if(e.target.dataset.pc!==undefined)tick.set(fillsNow[+e.target.dataset.pc].c.t,e.target.checked);if(['brand','serial'].includes(e.target.name)){const d=plateDecode(E.brand.value.trim(),E.serial.value,known||plateKindText(raw),ref);alts=d?d.alts||[]:[];if(d){E.y.value=d.y;E.m.value=d.m||0;how=d.how+(d.note?'. '+d.note:'')}}if(['y','m'].includes(e.target.name)){how='';alts=[]}upd()});
+    F.addEventListener('input',e=>{if(e.target.dataset.pc!==undefined)tick.set(fillsNow[+e.target.dataset.pc].c.t,e.target.checked);if(['brand','serial'].includes(e.target.name))serialDate();if(['y','m'].includes(e.target.name)){how='';alts=[];from=+E.y.value?'hand':''}upd()});
     F.addEventListener('change',upd);
     const score=r=>(r.brand?1:0)+(r.model?1:0)+(r.serial?2:0)+(r.y?1:0);
     const run=async auto=>{st.textContent='Reading the plate…';pg.style.width='10%';
@@ -547,7 +562,8 @@ async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh
         applyT();
         o.querySelector('[data-raw]').textContent=raw||'(no text found)';
         const b=r.brand&&(brands.find(x=>pNorm(x)===pNorm(r.brand))||r.brand);
-        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.y){E.y.value=r.y;E.m.value=r.m||0}if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;how=r.how||'';alts=r.alts||[];
+        if(b)E.brand.value=b;if(r.model)E.model.value=r.model;if(r.serial)E.serial.value=r.serial;if(r.size)E.size.value=r.size;if(r.fuel)E.fuel.value=r.fuel;if(r.printed&&from!=='hand'){E.y.value=r.y;E.m.value=r.m||0;how=r.how;alts=[];from='plate'}else serialDate();
+        r={...r,y:+E.y.value};
         const want=PLATE_F.map(x=>x[0]).filter(k=>f[k]),got=want.filter(k=>k==='age'?r.y:r[k]),lbl={brand:'manufacturer',age:'age',serial:'serial',model:'model',size:'size',fuel:'type'};
         st.textContent=got.length?`Found ${got.map(k=>lbl[k]).join(', ')}${got.length<want.length?`; not ${want.filter(k=>!got.includes(k)).map(k=>lbl[k]).join(', ')}. Tap a 🔍 button below for what is missing`:''}. Check each against the photo.`:(f.serial||f.model||f.age?'Could not read it all. Tap a 🔍 button below and drag a box around that line on the photo.':'Could not read the plate. Try "Turn photo", get closer with less glare, or type it in.');pg.style.width='100%';upd()}
       catch(e){st.textContent=(e&&e.message)||'The reader did not work on this device. Type the details in.';pg.style.width='0'}};
@@ -579,7 +595,7 @@ async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh
       pg.style.width='100%';const best=Object.entries(votes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0];/* (a date with its month is longer than the year alone) */
       if(!best){st.textContent=`Could not read ${PK[k].replace(/ \(.*/,'')} there. Drag a tighter box around just that line, or type it in.`;return}
       const v=JSON.parse(best[0]);
-      if(k==='date'){E.y.value=v.y;E.m.value=v.m||0;how='Manufacture date printed on the plate';alts=[];upd()}
+      if(k==='date'){E.y.value=v.y;E.m.value=v.m||0;how='Manufacture date printed on the plate';alts=[];from='plate';upd()}
       else{E[k].value=v;if(k==='model'&&!E.brand.value.trim()){const mb=PLATE_MODEL_BRANDS.find(x=>x[1].test(v));if(mb){E.brand.value=mb[0];E.brand.dispatchEvent(new Event('input',{bubbles:true}))}}E[k].dispatchEvent(new Event('input',{bubbles:true}))}
       st.textContent=`Read ${k==='date'?'the date':'the '+k+' number'}: ${k==='date'?mlab(v):v}. Check it against the photo.`};
     const dist=()=>{const [a,b]=[...ptr.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
@@ -594,7 +610,7 @@ async function plateDlg(it,file,cfg){const known=plateKindOf(it),kind=known||'wh
       if(x1-x0<14&&y1-y0<14){const hw=Math.min(g.sw,pr.width)*.34,hh=Math.min(g.sh,pr.height)*.04;x0=b[0]-hw;x1=b[0]+hw;y0=b[1]-hh;y1=b[1]+hh}
       pickEnd();readArea(k,x0,y0,x1,y1,g)});
     o.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.dataset.x==='1')return;e.preventDefault();if(b.dataset.x==='pick'){pickStart(b.dataset.k);return}if(b.dataset.x==='crop'){pickStart('crop');return}if(b.dataset.x==='zin'){zoomTo(z*1.5);return}if(b.dataset.x==='zout'){zoomTo(z/1.5);return}
-      if(b.dataset.x==='uncrop'){const c=crops.pop();if(c){URL.revokeObjectURL(url);setSrc(c.src,c.url);run(true)}return}if(b.dataset.x==='pickx'){pickEnd();return}if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;alts[+b.dataset.i]=c;upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;applyT();run();return}if(b.dataset.x==='0')close(null)});
+      if(b.dataset.x==='uncrop'){const c=crops.pop();if(c){URL.revokeObjectURL(url);setSrc(c.src,c.url);run(true)}return}if(b.dataset.x==='pickx'){pickEnd();return}if(b.dataset.x==='alt'){const x=alts[+b.dataset.i],c={y:+E.y.value,m:+E.m.value};E.y.value=x.y;E.m.value=x.m||0;if(c.y)alts[+b.dataset.i]=c;else alts.splice(+b.dataset.i,1);how='';from='hand';upd();return}if(b.dataset.x==='rot'){rot=(rot+90)%360;applyT();run();return}if(b.dataset.x==='0')close(null)});
     F.addEventListener('submit',async e=>{e.preventDefault();const r=cur(),P=planNow(r),v={r,steps:P.steps,fills:P.fills.filter(x=>x.on),addph:E.addph.checked};v.blob=blob||await blobP;close(v)});
     upd();run(true)})}
 /* Tap the buttons: manufacturer/size/fuel material buttons, the age comment, and data plate lines for serial and model */
