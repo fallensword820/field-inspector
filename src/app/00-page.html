@@ -388,6 +388,11 @@ span.qchip{display:inline-flex;align-items:center}
 .zprow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
+/* Black lines between the Property & client fields (Jacob 2027-01-02). The line sits in the middle of the gap above each field; side by side, it runs on across the gap between the columns,
+   and a line down the middle parts the two (the fields after the full-width ones sit in pairs). White in dark colors, same as the line between an item's rows. */
+.infol{--rwl:#000;gap:27px;overflow:clip;overflow-clip-margin:4px}:root[data-theme="dark"] .infol{--rwl:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .infol{--rwl:#fff}}.infol>.fld{position:relative}
+.infol>.fld:not(:first-child)::before{content:"";position:absolute;left:-14px;right:-14px;top:-15px;height:3px;background:var(--rwl)}
+@media (min-width:481px){.infol>.fld:not(.full):has(+.fld)::after{content:"";position:absolute;right:-15px;top:-15px;bottom:-15px;width:3px;background:var(--rwl)}}
 .cszb :is(input,select){height:46px}.cszb{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 10px;align-items:end}/* city buttons stay under City and State, ZIP buttons in the ZIP column (Jacob 2026-12-29) */.cszo{grid-column:1/3;grid-row:2;align-self:start}.cszl{grid-column:3;grid-row:2;align-self:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));max-height:236px;overflow-y:auto}.cszl .qchip{padding-left:2px;padding-right:2px;min-width:0;text-align:center;justify-content:center}.cszl .add{grid-column:1/-1}
 /* addresses suggested while typing */
 .adlist{position:absolute;left:0;right:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden;color:var(--ink);font-size:15px;font-weight:400}

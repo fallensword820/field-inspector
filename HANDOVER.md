@@ -355,6 +355,8 @@ Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a c
 
 On the inspection screen each row of an item (two or more rows) sits in its own frame (`.rwon` in `00-page.html`, Jacob 2027-01-02). With Row colors on, the colored box takes its place. A black line (`::before`) sits in the gap between rows either way. Test: `node tests/row-frames.mjs`.
 
+Black lines part the Property & client fields, also on New inspection (`.infol` in `00-page.html`, Jacob 2027-01-02). Where two fields sit side by side, a line also runs down the middle. White in dark colors. Test: `node tests/field-lines.mjs`.
+
 Picked comments on the inspection screen are numbered within their own row, "1 of 2", "2 of 2" (`pkParts`, Jacob 2027-01-02). Bullets under a lead-in are 1.1, 1.2 and are not counted in the "of". With picked comments set to the bottom of the item they count as one list. Test: `node tests/picked-place.mjs`.
 
 A row's Comments button shows the bubble, the row name and the ✓ count of picked comments, not the word "comments" or the total (Jacob 2026-12-28); a button with no row name says "Comments". Test: `node tests/item-rows.mjs`.
