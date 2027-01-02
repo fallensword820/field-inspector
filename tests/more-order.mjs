@@ -7,7 +7,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);
   const k=await p.locator('.mgg').evaluateAll(b=>b.map(x=>x.dataset.g));
   ok(k[0]==='business'&&k[1]==='company'&&k[2]==='reports',z+': templates are right below Company and people',k.join(' '));
   ok(k.length===10&&new Set(k).size===10,z+': all ten groups are listed once',k.length);
-  await p.locator('.mglist').scrollIntoViewIfNeeded();await p.shot('more');
+  await p.evaluate(()=>scrollTo(0,document.querySelector('.mglist').getBoundingClientRect().top+scrollY-80));await p.waitForTimeout(200);await p.shot('more');
   await p.locator('.mgg[data-g=reports]').click();await p.waitForTimeout(450);ok(await p.locator('#mg-tpls').count()===1,z+': it opens the templates page');
 }));
 await done();
