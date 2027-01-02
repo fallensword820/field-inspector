@@ -486,8 +486,8 @@ $app.addEventListener('click',async e=>{
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
   case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
-  case 'prev':case 'next':await saveInsp();if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
-  case 'secdone':await saveInsp();back();scrollTo(0,0);break;
+  case 'prev':case 'next':await saveInsp();if(a==='next'&&NXW.stop('Next'))break;if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
+  case 'secdone':await saveInsp();if(NXW.stop('Done'))break;back();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
   case 'delphoto':{const it=findItem(b.dataset.item);it.photos=it.photos.filter(p=>p!==b.dataset.pid);hpUnlink(b.dataset.pid);await DB.del('photos',b.dataset.pid);await saveInsp();render();break}
   case 'additem':{const L=S.insp.sections[S.sec].items;const inp=document.getElementById('newitem');const n=inp.value.trim();if(!n)return;L.push({id:uid(),name:n,rating:'',notes:'',photos:[],adhoc:true});itFold(L[L.length-1],false);await saveInsp();render();break}
@@ -784,6 +784,7 @@ $app.addEventListener('click',async e=>{
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
   case 'rcopy':await RCP.go(b.dataset.k);break;
+  case 'tisetb':{const d=$app.querySelector(`details[data-det="${CSS.escape(b.dataset.detBtn)}"]`);if(d)d.open=!d.open;break}
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
@@ -866,10 +867,10 @@ $app.addEventListener('click',async e=>{
   case 'tsdel':S.tpl.sections.splice(+b.dataset.si,1);render();break;
   case 'tidel':if(await shItemDel(+b.dataset.si,+b.dataset.ii))await rerender();break;
   case 'tladd':case 'tldel':case 'tlup':case 'tlstyle':{const L=lblOwn(S.tpl),li=+b.dataset.li;OPEN.add('tlbl');
-    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label'});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
+    if(a==='tladd'){const r=await styleDialog({color:'red'},{title:'Look for the new label',text:'New label',size:false});if(!r)break;const k='l'+uid();L.push({k,id:k,name:'New label',...sty(r)})}
     else if(a==='tldel')L.splice(li,1)
     else if(a==='tlup'){if(li>0)[L[li-1],L[li]]=[L[li],L[li-1]]}
-    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name});if(!r)break;if(S.tpl.design)tszDrop(S.tpl.design,'l:'+L[li].k,L[li].sz,r.sz);Object.assign(L[li],sty(r))}
+    else if(a==='tlstyle'){const r=await styleDialog(L[li],{title:`Look for "${L[li].name}"`,text:L[li].name,size:false});if(!r)break;Object.assign(L[li],sty(r))}
     await rerender();if(a==='tladd')document.getElementById(`tl_${L.length-1}`)?.select();break}
   case 'armlbl':{S.arm=S.arm||{};const k=b.dataset.k;if(!k||S.arm[b.dataset.item]===k)delete S.arm[b.dataset.item];else S.arm[b.dataset.item]=k;
     const box=b.closest('.lblside');if(box)box.querySelectorAll('[data-a="armlbl"]').forEach(x=>{const on=(x.dataset.k||'')===(S.arm[b.dataset.item]||'');x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});break}
@@ -1054,7 +1055,7 @@ $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.cont
 /* Agreements screen: a new name shows on the buttons above while it is typed */
 $app.addEventListener('input',e=>{const d=e.target.dataset,id=d.rs==='agName'?'std':d.agf==='name'?d.agx:'';if(!id)return;const nm=e.target.value.trim()||(id==='std'?'Standard agreement':'(no name)');
   for(const x of $app.querySelectorAll('[data-agn]'))if(x.dataset.agn===id)x.textContent=nm});
-$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
+$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det);const tb=d.classList.contains('inbar')&&$app.querySelector(`[data-det-btn="${CSS.escape(d.dataset.det)}"]`);if(tb)tb.setAttribute('aria-expanded',String(d.open))}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
 /* Built-in reference diagrams for the Standard Residential template's Grounds section (added once) */

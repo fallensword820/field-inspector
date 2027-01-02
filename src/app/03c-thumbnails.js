@@ -30,7 +30,7 @@ const THUMB={PX:300,/* thumbnails made together with their photo (ADDP), stored 
     if(!/pdf/.test(p.blob.type))try{const M=p.orig?p.marks||[]:[],bm=await createImageBitmap(M.length?p.orig:p.blob),k=this.PX/Math.min(bm.width,bm.height);
       if(k<1||M.length||p.blob.size>60000){const f=Math.min(1,k),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*f));c.height=Math.max(1,Math.round(bm.height*f));
         const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
-        x.scale(f,f);for(const q of M)drawMark(x,{...q,w:q.w*(q.t==='text'?1.5:2.6)});blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78))}
+        x.scale(f,f);const nw=Math.max(4,Math.round(Math.max(bm.width,bm.height)/160))*2.6;/* lines at least this wide; a fat one is wide enough already */for(const q of M)drawMark(x,{...q,w:q.t==='text'?q.w*1.5:Math.max(q.w,nw)});blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78))}
       bm.close()}catch(e){blob=null}
     /* saved only when the photo is still the one it was made from */
     await new Promise((res,rej)=>{const t=DB.db.transaction(['settings','thumbs'],'readwrite'),g=t.objectStore('settings').get('_pm-'+id);

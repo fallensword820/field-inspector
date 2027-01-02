@@ -78,21 +78,21 @@ function tplSaveDlg(it,p){const orig=pkOrig(it,p);return new Promise(res=>{const
   document.body.appendChild(o);const ta=o.querySelector('textarea');let m='add';o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m});
   o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};
   o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const t=ta.value.trim();if(!t)return;o.remove();res({t,m,orig})}})}
-/* Color & highlight picker. Resolves {color,hl,save} or null. */
-function styleDialog(cur,{title='Style: font, size, bold, underline, color & highlight',saveLabel='',text='',bg=false}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
+/* Color & highlight picker. Resolves {color,hl,save} or null. size:false leaves out the text size and keeps the one it had (labels: Jacob 2027-01-02). */
+function styleDialog(cur,{title='Style: font, size, bold, underline, color & highlight',saveLabel='',text='',bg=false,size=true}={}){return new Promise(res=>{let font=cur.font||'',bgc=cur.bg||'';
   let color=cur.color||'',hl=hlKey(cur.hl),bo=!!cur.b,un=!!cur.u,sz=szKey(cur.sz);const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<form class="dialog"><b>${esc(title)}</b>
    <div class="ctext" data-prev style="padding:8px;border-radius:8px;border:1px solid var(--line)">${esc(text||'Sample comment text')}</div>
    <div class="swrow"><button type="button" class="hlbtn" data-bold style="font-weight:800;min-width:64px">B Bold</button><button type="button" class="hlbtn" data-under style="text-decoration:underline;min-width:64px">U Underline</button></div>
    ${bg?`<div class="muted">Heading background (the bar behind the heading)</div>${palRow('bg','bg','',`<button type="button" class="hlbtn" data-bg="">Template color</button><button type="button" class="hlbtn" data-bg="none">None</button><button type="button" class="hlbtn" data-bg="blank" title="No heading at all: the section name is not printed and takes no space">Blank</button>`)}<div class="muted" data-blanknote style="font-size:12.5px" hidden>Blank: the section name is not printed and takes no space in the report. Use it when your own header photo shows the section.</div>`:''}
    ${FNT.btns(font)}
-   <div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>
+   ${size?`<div class="muted">Text size</div><div class="swrow">${Object.entries(SZ).map(([k,v])=>`<button type="button" class="hlbtn" data-sz="${k}" style="font-size:${Math.round(13*v.k)}px">${v.l}</button>`).join('')}</div>`:'<div class="muted">Text size is set in the template settings: Aa Text sizes, fonts and colors.</div>'}
    <div class="muted">Text color</div>${palRow('text','col','',`<button type="button" class="sw" style="background:var(--ink)" data-col="" aria-label="Default (black)" title="Default (black)"></button>`)}
    <div class="muted">Highlight</div>${palRow('hl','hl','',`<button type="button" class="hlbtn" data-hl="">None</button>`)}
    ${saveLabel?`<label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="stsave" checked> ${esc(saveLabel)}</label>`:''}
    <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Apply</button></div></form>`;
   document.body.appendChild(o);
-  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz,font}));
+  const paint=()=>{o.querySelector('[data-prev]').setAttribute('style','padding:8px;border-radius:8px;border:1px solid var(--line);'+styleCSS({color,hl,b:bo,u:un,sz:size?sz:'',font}));
     o.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x.dataset.sz===sz));o.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x.dataset.font===font));
     if(bg){o.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===bgc));const pv=o.querySelector('[data-prev]');const c=bgc==='none'?null:bgc==='blank'?bg:(bgc||bg);o.querySelector('[data-blanknote]').hidden=bgc!=='blank';pv.style.opacity=bgc==='blank'?'.35':'';pv.style.textDecoration=bgc==='blank'?'line-through':'';
       pv.style.background=c?'#'+c:'';if(!color)pv.style.color=c&&!isLight(c)?'#fff':'';}
@@ -842,15 +842,16 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
 /* Draws one mark. m.w = line width in the canvas's own pixels. Also used for the thumbnails (03c-thumbnails.js). */
 function drawMark(ctx,m){const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+  ctx.shadowColor=MKOPT.lum(m.c)<.12?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
   if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
     const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
-    ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
+    ctx.fillStyle=MKOPT.lum(m.c)>.65?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
     ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
   if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
   else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
   else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
-  else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
+  else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=Math.min(m.w*4.5,Math.hypot(b[0]-a[0],b[1]-a[1])*.75);
+    ctx.lineWidth=h/4.5;/* a fat arrow drawn very short gets smaller as a whole, so it still looks like an arrow */
     ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
     ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
   ctx.restore()}
@@ -858,19 +859,19 @@ async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;
   let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
   const W=base.width,H=base.height,LW=Math.max(4,Math.round(Math.max(W,H)/160));
-  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color='#ff2d2d',cur=null;
+  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color=MKOPT.color(),wide=MKOPT.wide(),cur=null;
   const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw'],['text','Text']];
-  const COLS=[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']];
   const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Mark up photo');
   o.innerHTML=`<div class="mkbar">${TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${k===tool?'on':''}">${l}</button>`).join('')}</div>
    <div class="mkstage"><canvas width="${W}" height="${H}"></canvas></div>
-   <div class="mkbar">${COLS.map(([c,l])=>`<button class="sw${c===color?' on':''}" data-col="${c}" style="background:${c};min-height:0;padding:0" aria-label="${l}"></button>`).join('')}
-   <button data-undo>Undo</button><button data-clear>Clear</button></div>
+   <div class="mkbar mkcols">${palRow('mark','mark',color)}</div>
+   <div class="mkbar">${MKOPT.wideHTML(wide)}<button data-undo>Undo</button><button data-clear>Clear</button></div>
    <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-cover>Use as cover</button><button data-save class="save" style="flex:1">Save</button></div>`;
   document.body.appendChild(o);
   const cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),stage=o.querySelector('.mkstage');
   const fit=()=>{const r=stage.getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};fit();
-  addEventListener('resize',fit);
+  const ro=new ResizeObserver(fit);ro.observe(stage);/* also when the RGB boxes open or close */
+  const showCol=()=>{color=MKOPT.color(color);o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x.dataset.col===color));o.querySelector('.palrow').dataset.cur=color};document.addEventListener('palchange',showCol);
   const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(ctx,m);if(cur)drawMark(ctx,cur)};draw();
   const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
   const askText=()=>new Promise(res=>{const d=document.createElement('div');d.className='overlay';d.style.zIndex=1001;
@@ -878,14 +879,15 @@ async function openMarkup(it,pid){
     document.body.appendChild(d);const ta=d.querySelector('textarea');ta.focus();d.querySelector('[data-x]').onclick=()=>{d.remove();res(null)};d.querySelector('form').onsubmit=ev=>{ev.preventDefault();d.remove();res(ta.value.trim()||null)}});
   cv.addEventListener('pointerdown',async e=>{e.preventDefault();const q=pt(e);
     if(tool==='text'){const t=await askText();if(t){marks.push({t:'text',c:color,w:LW,p:[q],s:t});draw()}return}
-    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
+    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:Math.round(LW*wide*10)/10,p:[q,q]};draw()});
   cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.t==='pen')cur.p.push(q);else cur.p[1]=q;draw()});
   const end=()=>{if(!cur)return;const [a,b]=[cur.p[0],cur.p[cur.p.length-1]];if(cur.t==='pen'?cur.p.length>2:Math.hypot(b[0]-a[0],b[1]-a[1])>LW*2)marks.push(cur);cur=null;draw()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  const close=()=>{removeEventListener('resize',fit);o.remove()};
+  const close=()=>{ro.disconnect();document.removeEventListener('palchange',showCol);o.remove()};
   o.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t))}
-    else if(t.dataset.col){color=t.dataset.col;o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===t))}
+    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t));o.querySelectorAll('[data-wide]').forEach(x=>x.disabled=tool==='text')/* labels have one size */}
+    else if(t.dataset.col){color=t.dataset.col;localSet('mkcol',color,true);showCol()}
+    else if(t.dataset.wide){wide=+t.dataset.wide;localSet('mkwide',wide,true);o.querySelectorAll('[data-wide]').forEach(x=>{x.classList.toggle('on',x===t);x.setAttribute('aria-pressed',x===t)})}
     else if(t.hasAttribute('data-undo')){marks.pop();draw()}
     else if(t.hasAttribute('data-clear')){marks=[];draw()}
     else if(t.hasAttribute('data-cancel'))close();
