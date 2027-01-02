@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 1:54 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 2:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -394,6 +394,8 @@ span.qchip{display:inline-flex;align-items:center}
 .zprow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
 .fld{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--ink-2);font-weight:600}
 .fld.full{grid-column:1/-1}
+/* X on each Property & client setting (04u): in the corner above the box, clear of the line. */
+.infol.ix{container-type:inline-size}.infol.ix>.fld{padding-top:6px}.infol.ix>.fld>label{padding-right:48px}@container (max-width:320px){.infol.ix>#fx_client{padding-top:28px}}.infol .fldx{position:absolute;top:-10px;right:0;width:44px;height:38px;font-size:18px}.fldoff{min-height:38px;padding-right:54px}.fldn{opacity:.6}.fldoff .offnote{font-weight:400}
 /* Black lines between the Property & client fields (Jacob 2027-01-02). The line sits in the middle of the gap above each field; side by side, it runs on across the gap between the columns,
    and a line down the middle parts the two (the fields after the full-width ones sit in pairs). White in dark colors, same as the line between an item's rows. */
 .infol{--rwl:#000;gap:27px;overflow:clip;overflow-clip-margin:4px}:root[data-theme="dark"] .infol{--rwl:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .infol{--rwl:#fff}}.infol>.fld{position:relative}
@@ -1943,7 +1945,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',infox:'Left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */
@@ -3082,7 +3084,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1891 test","t":1798916056097};
+const APP_BUILD={"v":"1.1895 test","t":1798917448937};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3208,10 +3210,10 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
-function infoFields(v){
-  return `<div class="grid2 infol">${FIELDS.map(f=>f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+function infoFields(v,i){/* i: the open inspection, whose settings each get an X (INFX) */
+  return `<div class="grid2 infol${i?' ix':''}">${FIELDS.map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
-   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`,f.full||f.k==='city'||f.k==='client')).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
 async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
   const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
@@ -3263,9 +3265,9 @@ async function vInspection(){
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
-  ${(()=>{const blank=FIELDS.filter(f=>!String(i.info[f.k]||'').trim());const ok=i.cover&&!blank.length;
+  ${(()=>{const blank=INFX.blank(i);const ok=i.cover&&!blank.length;
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
-      <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
+      <div class="muted">${ok?'Cover photo and all fields done':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
   ${await CALI.row(i)}
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
@@ -3508,7 +3510,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.font?{font:p.font}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
-  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
+  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{})}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
    so the report's summary lists what is still open. Client and property stay; the date is today. */
@@ -3782,7 +3784,7 @@ async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}
   <div class="row"><label class="btn small grow" for="cov_cam">Take photo</label><label class="btn small grow" for="cov_gal">Choose photo</label>${c?'<button class="btn small danger" data-a="delcover">Remove</button>':''}</div>
   <input type="file" id="cov_cam" data-cover accept="image/*" capture="environment" hidden><input type="file" id="cov_gal" data-cover accept="image/*" hidden></div>`}
-async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
+async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
 
 /* ---------- Side-by-side panels: drag bar ---------- */
 /* Drag the bar between two panels to change their widths (Jacob 2026-12-22). Each screen keeps its own width on this device, as a percent
@@ -3955,7 +3957,7 @@ PINCH.sync();
    Not covered on purpose: the agreement and its signature, what was emailed, and hand-off. A change that also went into the template (Save to template,
    a new option, the ★) is taken back there too. */
 const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:false,
-  VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units'],
+  VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units','infoOff'],
   /* What the steps are about, and how it is saved. Edit template has its own (THIST, below). */
   root:()=>S.insp,tops(){return this.TOP},save:()=>saveInsp(),tail:st=>st.tpl&&!st.ltOk?'. The template keeps its change.':'',
   /* The inspection as a map of small pieces. null = ids are missing or repeated (a very old record), then there is no undo. */
@@ -3992,7 +3994,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
         n(a.cna)>n(b.cna)||n(a.cnb)<n(b.cnb)?'comments not needed':(n(a.cna)<n(b.cna)||n(a.cnb)>n(b.cnb))&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
-    const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
+    const t=K.find(k=>k[0]==='t');if(t==='t:infoOff')return INFX.step(...val(t));if(t)return (T[t.slice(2)]||'Inspection')+' changed';
     const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':b&&a&&!b.phOwn!==!a.phOwn?'photos on their own page '+(a.phOwn?'on':'off'):'section changed')}
     return seen.length?((seen[0][1]||seen[0][2]).name||'Item')+': comment list changed':'Change'},
   /* Puts pieces into the open inspection. Objects that did not change stay the same ones. */
@@ -4789,14 +4791,15 @@ const NXW={id:'',
   look(){if(!this.id)return;const s=S.view==='sec'&&S.insp&&S.insp.sections[S.sec];if(s&&s.id===this.id)return;this.id='';document.querySelectorAll('.toast.twarn').forEach(t=>t.remove())}};
 /* ---------- Is anything missing from the report? (Jacob 2027-01-02) ----------
    Proofread & edit, Word and PDF all ask this first. Something missing: a box lists it by section, and a tap on a line goes there. Nothing missing: it says so and goes on by itself.
-   Same rules as the yellow sections (secStats): optional items, items left out and "Photos not needed here" never count. */
+   Same rules as the yellow sections (secStats): optional items, items and settings left out and "Photos not needed here" never count. */
 /* Opens a section at one item, with a yellow frame around it for a moment */
 function goItem(ix,id){S.sec=ix;go('sec');if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);}
 const RCHK={
   /* [{n: section or part of the report, L: what is missing, ix: section number, id: first item to look at, go: another screen}] */
   async list(i){await PHN.load(i);const D=await designOf(i),out=[],names=(L,max=4)=>L.slice(0,max).join(', ')+(L.length>max?` and ${L.length-max} more`:'');
-    const need=[['address','property address'],['client','client name'],['date','inspection date'],['inspector','inspector']].filter(([k])=>!String(i.info[k]||'').trim()).map(x=>x[1]);
-    if(need.length)out.push({n:'Property and client',L:['Missing: '+need.join(', ')],go:'info'});
+    /* every empty setting that is not X'd (04u). A report that prints no property details (radon) needs only the first four. */
+    const need=INFX.blank(i).map(f=>f.k).filter(k=>D.propAt!=='off'||['address','client','date','inspector'].includes(k));
+    if(need.length)out.push({n:'Property and client',L:['Missing: '+need.map(INFX.name).join(', ')],go:'info',k:need[0]});
     if(!i.cover&&D.coverOn&&cvOf(D).some(x=>x.k==='photo'&&x.on))out.push({n:'Cover page',L:['No cover photo'],go:'insp'});
     if(RN.is(i)&&!(i.radon&&String(i.radon.epa||'').trim()))out.push({n:'Radon',L:['No radon monitor PDF or EPA average yet'],go:'insp'});
     i.sections.forEach((s,ix)=>{const q=secStats(s),ts=PHN.sec(s,i),L=[],un=[],np=[],ids=[];
@@ -4816,7 +4819,7 @@ const RCHK={
        <div class="rchkl">${L.map((x,j)=>`<button type="button" class="rchkb" data-j="${j}"><span class="grow"><b>${esc(x.n)}</b>${x.L.map(t=>`<span class="rchkm">${esc(t)}</span>`).join('')}</span><span aria-hidden="true">&#8250;</span></button>`).join('')}</div>
        <div class="row" style="flex-wrap:nowrap"><button type="button" class="btn grow" data-x="0">Go back</button><button type="button" class="btn primary grow" data-x="1">${this.GO[k]}</button></div></div>`;
       o.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-j]');if(!b&&e.target!==o)return;o.remove();res(b&&b.dataset.x==='1'?'any':'');
-        const x=b&&L[b.dataset.j];if(!x)return;if(x.ix!=null)goItem(x.ix,x.id);else if(x.go!==S.view)go(x.go)});
+        const x=b&&L[b.dataset.j];if(!x)return;if(x.ix!=null)goItem(x.ix,x.id);else if(x.k)INFX.go(x.k);else if(x.go!==S.view)go(x.go)});
       document.body.appendChild(o);o.querySelector('[data-x="1"]').focus({preventScroll:true})})},
   /* Word and PDF: the message stays a moment before the report is made (a tap goes on at once); the print window would hide a toast */
   fine(){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.dataset.rchk='';o.innerHTML='<div class="dialog rchkok" role="status"><b>&#10003; Nothing is missing</b><div class="muted">Making the report…</div></div>';
@@ -4942,6 +4945,34 @@ const PORD={
       /* looked up again: sync may have brought in a newer copy while the box was open */
       const now=findItem(item);if(!now||!(now.photos||[]).includes(pid))return;now.photos=this.move(now.photos,pid,to,await this.used(pid));await saveInsp();await rerender();toast(`Photo ${at+1} is now photo ${to+1}`)}}
 };
+/* ---------- X on a Property & client setting: not needed on this inspection (Jacob 2027-01-02) ----------
+   "Give me the option to X these sections. If something isn't filled in show on missing report info." Works like the x on an item (11f): a double tap fades the setting to
+   one line and leaves it out of the report, what was filled in is kept, and the same X tapped twice brings it back.
+   insp.infoOff = {email:1}: this inspection only, never the template. Keys are removed again, so merge3 can combine two devices' copies.
+   Report code gets its details through prnInsp, where a setting left out is blank (info._x names them, so the office's inspector name does not take its place).
+   File names, the booking, the signed agreement, the radon page and the NPMA-33 form keep using what was filled in.
+   Empty settings that are not left out are listed by RCHK (04r) and counted on the inspection screen: INFX.blank. */
+const INFX={
+  off:(i,k)=>!!(i&&i.infoOff&&i.infoOff[k]),
+  name:k=>{const f=FMAP[k];return k==='city'?'City':f.l},
+  empty:(i,k)=>{const v=String((i.info||{})[k]||'').trim();return !v||(k==='city'&&!CSZ.parse(v).city)},
+  blank(i){return FIELDS.filter(f=>!this.off(i,f.k)&&this.empty(i,f.k))},
+  /* the details as the report prints them */
+  prn(i){const K=FIELDS.map(f=>f.k).filter(k=>this.off(i,k));return K.length?{...i.info,...Object.fromEntries(K.map(k=>[k,''])),_x:Object.fromEntries(K.map(k=>[k,1]))}:i.info},
+  insp:inf=>inf._x&&inf._x.inspector?'':inf.inspector||REP.inspectorName,
+  btn(i,k){const on=this.off(i,k),n=esc(this.name(k)),t=on?`Put ${n} back in the report (tap twice)`:`Leave ${n} out of the report (tap twice)`;
+    return `<button type="button" class="mini fldx${on?' offon':''}" data-a="infox" data-k="${k}" data-x2 data-x2say="${on?`Tap the × again to put ${n} back in the report`:`Tap the × again: ${n} not needed`}" aria-pressed="${on}" title="${t}" aria-label="${t}">&times;</button>`},
+  /* one field's box on the Property & client page (not on New inspection, where there is no inspection yet) */
+  wrap(i,k,html,full){if(!i)return html;
+    return this.off(i,k)?`<div class="f fld${full?' full':''} fldoff" id="fx_${k}"><span class="fldn">${esc(FMAP[k].l)}</span><span class="offnote">Not in the report. Tap the &times; twice to put it back.</span>${this.btn(i,k)}</div>`
+      :html.replace(/^<div /,`<div id="fx_${k}" `).replace(/<\/div>$/,this.btn(i,k)+'</div>')},
+  async tap(k){const i=S.insp;if(!i||!FMAP[k])return;const on=!this.off(i,k),o={...(i.infoOff||{})};if(on)o[k]=1;else delete o[k];i.infoOff=o;
+    if(!on)UNDO.pend=null;else if(UNDO.pend)UNDO.pend.msg=this.name(k)+' left out of the report';
+    await saveInsp();await rerender();if(!on)toast(this.name(k)+' is back in the report')},
+  /* what an undo step did */
+  step(b,a){const K=Object.keys({...b,...a}).filter(k=>!!(b||{})[k]!==!!(a||{})[k]);return K.length===1&&FMAP[K[0]]?this.name(K[0])+': '+((a||{})[K[0]]?'left out of the report':'back in the report'):'Property & client changed'},
+  /* opens the page at one setting, with a yellow frame around it for a moment */
+  go(k){go('info');setTimeout(()=>{const el=document.getElementById('fx_'+k);if(!el)return;scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-16);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)},250)}};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -4996,7 +5027,7 @@ const HF0={head:{l:'{address}',c:'',r:'Page {page} of {pages}'},foot:{l:'',c:'Th
 const licOf=name=>{const n=String(name||'').trim().toLowerCase();const x=n&&typeof OFF!=='undefined'&&(OFF.inspectors||[]).find(y=>(y.name||'').trim().toLowerCase()===n);return (x&&x.license)||REP.license||''};
 const HFKEYS=['address','client','date','company','phone','email','website','inspector','license','page','pages'];
 const hfOf=D=>{const h=D.hf||{};return {...HF0,...h,head:{...HF0.head,...(h.head||{})},foot:{...HF0.foot,...(h.foot||{})}}};
-const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:i.inspector||REP.inspectorName||'',license:licOf(i.inspector)});
+const hfVals=i=>({address:[i.address,i.city].filter(Boolean).join(', '),client:i.client||'the client',date:fmtDate(i.date)||'',company:REP.company||'',phone:REP.phone||'',email:REP.email||'',website:REP.website||'',inspector:INFX.insp(i)||'',license:licOf(i.inspector)});
 const hfFill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m).split('\n').map(l=>l.replace(/^[\s|·•,]+|[\s|·•,]+$/g,'').replace(/\s*\|\s*(\|\s*)+/g,'   |   ')).filter(l=>l.trim()).join('\n');
 const hfResolved=(D,info)=>{const h=hfOf(D),v=hfVals(info),m=o=>({...o,l:hfFill(o.l,v),c:hfFill(o.c,v),r:hfFill(o.r,v),...(o.w?{w:hfFill(o.w,v)}:{})});return {...h,head:m(h.head),foot:m(h.foot)}};
 const cvOf=D=>{const a=Array.isArray(D.cv)?D.cv.filter(x=>CVK[x.k]):[];for(const d of CV0)if(!a.some(x=>x.k===d.k))a.push({...d});return a.map(x=>({...CV0.find(d=>d.k===x.k),...x}))};
@@ -5264,7 +5295,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${HPM.html(HPM.size({l:SAMPLE_DIM,c:SAMPLE_DIM,r:SAMPLE_DIM},()=>false,D),{l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items+rowsS:items+rowsS+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
 async function vReport(){
-  const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=i.info;/* items left out of the report (11f) are skipped, positions stay those of the real list */
+  const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=INFX.prn(i);/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
   const flagged=[];for(const s of i.sections)for(const it of s.items){if(it.off)continue;const k=kindOf(it);if(k==='D'||k==='M')flagged.push([s,it])}
@@ -5276,9 +5307,9 @@ async function vReport(){
     sum+=`<tr class="${out?'sumout':''}"><td><span class="pill ${RMAP[kindOf(it)].cls}">${RMAP[kindOf(it)].label}</span></td><td><b>${esc(s.name)}: ${esc(it.name+locTxt(it))}</b>${out?' <span class="muted">(not in the summary)</span>':''}${rows}</td></tr>`}
   let body='';for(const s of i.sections)body+=await sectionHTML(s,D);
   let ovr='';for(const r of OV.refs)ovr+=r.pid?`<figure style="margin:8px 0"><img alt="" src="${await photoURL(r.pid)}" style="max-width:100%;border-radius:6px">${r.caption?`<figcaption class="muted">${esc(r.caption)}</figcaption>`:''}</figure>`:`<div style="margin:6px 0">${runsHTML(TSZ.runs(r,D))}</div>`;
-  return topbar('Report',inf.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
+  return topbar('Report',i.info.address||'',`back`,`<button class="iconbtn" data-a="proof" aria-label="Proofread and edit the report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">&#9998; Edit</button><button class="iconbtn" data-a="word" aria-label="Make Word report" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">Word</button>`+(EMBEDDED?'':`<button class="iconbtn" data-a="print" aria-label="Print or save PDF" title="Print / Save as PDF" style="font-size:14px;font-weight:700;width:auto;padding:0 10px">PDF</button>`))+
   `<main><div class="report">
-  ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(i.info,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
+  ${D.coverOn?`<div class="paper" style="margin-bottom:12px">${await coverHTML(inf,i.cover,D)}</div>`:'<div class="muted">No cover page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn?`<h4 style="${LAL.css(OV.titleAl||D.ovTitleAl)}">${esc(OV.title||D.ovTitle||'Inspection overview')}</h4>${OV.type?`<div class="muted" style="font-size:12px">Overview for: ${esc(OV.type)} (set in Edit template)</div>`:''}${D.ovIntro?`<div class="paper" style="font-size:13px;padding:8px;border:0;box-shadow:none">${runsHTML(OV.introR)}</div>`:''}${ovr}`:'<div class="muted">No overview page (turned off in this template\'s Report design).</div>'}
   ${D.ovOn&&D.walk&&OV.walkthrough.trim()?`<div class="banner paper" style="margin-top:8px;background:#FFF4D6"><b>Final walk-through:</b> ${runsHTML(OV.walkR)}</div>`:''}
   <h4>Property &amp; client</h4><div class="kv">${kv.map(([k,v])=>`<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')}</div>
@@ -13972,7 +14003,7 @@ async function naTap(iid,row){let it=findItem(iid);if(!it)return;
    counted as work left or as a Defect. The key is removed again when it comes back, so merge3 can combine two devices' copies.
    Report code gets its sections through prnInsp / prnSec, so nothing further down has to know about it. Photos he put in a header spot himself stay there. */
 const prnSec=s=>s.items.some(x=>x.off)?{...s,items:s.items.filter(x=>!x.off)}:s;
-const prnInsp=i=>i.sections.some(s=>s.items.some(x=>x.off))?{...i,sections:i.sections.map(prnSec)}:i;
+const prnInsp=i=>{const inf=INFX.prn(i);/* Property & client settings left out (04u) */return inf!==i.info||i.sections.some(s=>s.items.some(x=>x.off))?{...i,info:inf,info0:i.info,sections:i.sections.map(prnSec)}:i};
 const offX=it=>{const n=esc(it.name),t=it.off?`Put ${n} back in the report (tap twice)`:`Leave ${n} out of the report (tap twice)`;
   return `<button class="mini${it.off?' offon':''}" data-a="delitem" data-item="${it.id}" data-x2 data-x2say="${it.off?`Tap the × again to put ${n} back in the report`:`Tap the × again to leave ${n} out of the report`}" aria-pressed="${!!it.off}" title="${t}" aria-label="${t}">&times;</button>`};
 const offCard=(it,col)=>`<div class="card item itoff" id="it_${it.id}" style="--ic:${col}"><div class="row"><h3 class="grow"><button type="button" class="ihead" data-a="offsay" data-item="${it.id}">${esc(it.name)}</button></h3><span class="itbtns">${offX(it)}</span></div><div class="offnote">Not in the report. Tap the &times; twice to put it back.</div></div>`;
@@ -14268,7 +14299,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     const rows=[];for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);while(row.length<per)row.push(new TableCell({width:{size:cw,type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}))}
     return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows}),new Paragraph({spacing:{after:120},children:[]})]};
   const addr=[inf.address,inf.city].filter(Boolean).join(', ');
-  const inspectorName=inf.inspector||REP.inspectorName;
+  const inspectorName=INFX.insp(inf);
 
   /* ---- Page 1: cover (parts, order, alignment and sizes from Report design) ---- */
   const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};let cover=[];const CP=[];
@@ -14447,7 +14478,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(await FNT.word(doc));WP.set(100,'Done');WP.close();
-  const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
+  const nf=insp.info0||inf,name=`${nf.date||today()} ${(nf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
@@ -14562,7 +14593,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
 async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
-  const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
+  const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=INFX.insp(inf),A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;
@@ -16396,6 +16427,7 @@ $app.addEventListener('click',async e=>{
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
+  case 'infox':await INFX.tap(b.dataset.k);break;/* fades a Property & client setting (04u) */
   case 'report':go('report');break;
   case 'proof':{const c=await RCHK.run(S.insp,'proof');if(!c)break;await saveInsp();S.pfY=null;go('proof');if(c==='ok')RCHK.toast();break}
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
@@ -17811,4 +17843,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myes68gd';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myet0374';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
