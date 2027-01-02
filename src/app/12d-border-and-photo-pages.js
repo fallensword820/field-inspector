@@ -37,7 +37,7 @@ const PHL={W:682,PH:902,GAP:8,CAP:17,ar:new Map(),
   ratio(u){if(this.ar.has(u))return this.ar.get(u);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth/i.naturalHeight||4/3);i.onerror=()=>r(4/3);i.src=u});this.ar.set(u,p);if(this.ar.size>600)this.ar.delete(this.ar.keys().next().value);return p},
   /* Photos beside the comments (D.beside) are not measured by fit: there the first 2 stay (s) and the rest go on photo pages (rest: [{pid,cap}]).
      In every other layout all photos stay here, and fit moves the ones without room. Works on a copy; the inspection is not changed. */
-  split(s,D){const own=s.photos||[],n=own.length+s.items.reduce((a,it)=>a+(it.photos||[]).length,0),keep=2;if(!D.beside||D.phPage===false||n<=keep+1)return {s,rest:[]};
+  split(s,D){if(s.phOwn){const P=secAllPh(s);return P.length?this.kick(s,[],P):{s,rest:[]}}/* "Photos on their own page", 12i */const own=s.photos||[],n=own.length+s.items.reduce((a,it)=>a+(it.photos||[]).length,0),keep=2;if(!D.beside||D.phPage===false||n<=keep+1)return {s,rest:[]};
     let left=keep;const rest=[],cut=(L,cap)=>L.filter(pid=>{if(left>0){left--;return true}rest.push({pid,cap});return false});
     const items=s.items.map(it=>(it.photos||[]).length?{...it,photos:cut(it.photos,it.name+locTxt(it)),_ph:1}:it);return {s:{...s,items,photos:cut(own,'')},rest}},
   /* Kept for the measuring step (fit): the photos already on photo pages and the item each photo belongs to */

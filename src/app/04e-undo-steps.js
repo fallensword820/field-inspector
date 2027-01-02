@@ -45,7 +45,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
     const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
-    const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':'section changed')}
+    const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':b&&a&&!b.phOwn!==!a.phOwn?'photos on their own page '+(a.phOwn?'on':'off'):'section changed')}
     return seen.length?((seen[0][1]||seen[0][2]).name||'Item')+': comment list changed':'Change'},
   /* Puts pieces into the open inspection. Objects that did not change stay the same ones. */
   set(P){const i=this.root(),J=k=>JSON.parse(P.get(k)),fill=(o,v)=>{for(const k of Object.keys(o))delete o[k];return Object.assign(o,v)};

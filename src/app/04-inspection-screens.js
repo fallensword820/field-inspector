@@ -605,8 +605,8 @@ async function secPhCard(s){const ss=secStats(s),D=await designOf(S.insp),T=tplH
   const cnt=sp.filter(p=>!used.has(p)).length;
   return `<details class="card cmts secph" data-spm="${esc(SPM.key(s))}"${SPM.shut(s)?'':' open'}><summary>&#128247; Section photos${cnt?` <span class="hpbadge" style="background:#1d7a3a">${cnt}</span>`:''}${n?` <span class="hpbadge">${n} open header spot${n>1?'s':''}</span>`:''}${ss.noph?' <span class="pill warn">No photos</span>':''}<span class="spmin"><span class="t"></span> <span class="car">&#9662;</span></span></summary>
    ${ss.photos||PHN.skip?'':`<div class="nophrow"><span>${ss.noph?'No photos added to this section yet.':'Photos are not needed for this section.'}</span><button type="button" class="btn small" data-a="phneed">${ss.noph?'Photos not needed here':'Remind me about photos again'}</button></div>`}
-   <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. They print together at the end of this section.${n?' Put one in a header spot to save space.':''}</div>
-   ${PHN.skip||D.phPage===false?'':ROOM.slot(s)}
+   <div class="muted" style="margin-top:4px">Add as many photos as you like for ${esc(s.name)}. ${s.phOwn&&!PHN.skip?'They print on a page of their own, after this section.':'They print together at the end of this section.'}${n?' Put one in a header spot to save space.':''}</div>
+   ${PHN.skip?'':(s.phOwn?OWNP.msg(s,D):D.phPage===false?'':ROOM.slot(s))+OWNP.btn(s)}
    ${ph.length?`<div class="photos">${ph.join('')}</div>`:''}
    <div class="row"><button class="btn small grow" data-a="multicam" data-item="${sid}">Camera (take several)</button><label class="btn small grow" for="gal_${sid}">Gallery (pick several)</label></div>
    <input type="file" id="cam_${sid}" data-photo="${sid}" accept="image/*" capture="environment" hidden><input type="file" id="gal_${sid}" data-photo="${sid}" accept="image/*" multiple hidden>

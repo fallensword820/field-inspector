@@ -207,7 +207,8 @@ function wrFormHTML(){const u=WREQ.url()||'PASTE-YOUR-WEB-APP-URL-HERE',co=REP.c
 ${svcs.length?`  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:4px">Services</legend><div class="svc">${svcs.map(s=>`<label><input type="checkbox" class="fi-svc" value="${esc(s.name)}"> ${esc(s.name)}</label>`).join('')}</div></fieldset>
   <input type="hidden" name="services">
 `:''}  <label>I am the<select name="role"><option>Buyer</option><option>Seller</option><option>Agent</option><option>Homeowner</option></select></label>
-  <div class="two"><label>Agent name<input name="agent"></label><label>Agent phone<input name="agent_phone" type="tel"></label></div>
+  <div class="two"><label>Agent first name<input name="agent_first"></label><label>Agent last name<input name="agent_last"></label></div><input type="hidden" name="agent">
+  <label>Agent phone<input name="agent_phone" type="tel"></label>
 ${LSRC.form()}  <label>Anything we should know?<textarea name="notes" rows="3"></textarea></label>
   <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true"><input type="hidden" name="t">
   <button type="submit">Request inspection</button>
@@ -216,6 +217,7 @@ ${LSRC.form()}  <label>Anything we should know?<textarea name="notes" rows="3"><
 <scr${''}ipt>
 (function(){var f=document.getElementById('fi-req');f.querySelector('[name=t]').value=Date.now();f.addEventListener('submit',function(e){e.preventDefault();
   f.elements['name'].value=(f.elements['first'].value.trim()+' '+f.elements['last'].value.trim()).trim();
+  f.elements['agent'].value=(f.elements['agent_first'].value.trim()+' '+f.elements['agent_last'].value.trim()).trim();
   var s=f.querySelector('[name=services]');if(s)s.value=[].map.call(f.querySelectorAll('.fi-svc:checked'),function(x){return x.value}).join(', ');
   var b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
   fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))}).then(function(){

@@ -72,7 +72,7 @@ async function vQuote(){if(S.jobReload){const x=await DB.get('quotes',S.jobReloa
    ${ZP.html()}
    ${!showTrav(q)&&!mapsOn()?'':`<div class="row" style="align-items:flex-end"><div class="grow">${f('miles','Miles from the office (one way)','number','e.g. 32')}</div><button class="btn" data-a="o-miles">&#128663; Get miles</button></div>
    <div class="muted" id="jmilesnote">${OFF.mapsKey?'Miles fill in from Google Maps when you have signal.':OFF.travelOff?'Type the miles.':'Type the miles. The travel fee comes from your Pricing page.'}</div>`}</div>
-  <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
+  <div class="card"><b>Agent (optional)</b><div class="muted">Kept for the booking. The agent is not sent the quote.</div>${FLN.html((q.realtor||{}).name,'data-j="realtor.name"',{ag:1,find:1})}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${xPeopleHTML(q,f,'realtors2',true)}</div>
   ${WSL.on('loan')?`<div class="card"><b>How are they buying the home?</b>
    <div class="seg" role="group" aria-label="How are they buying">${AB.show('loan',q).map(x=>`<button type="button" class="${q.loan===x.id?'on':''}" data-a="q-loan" data-v="${esc(x.id)}" aria-pressed="${q.loan===x.id}">${esc(x.name)}</button>`).join('')}</div>
