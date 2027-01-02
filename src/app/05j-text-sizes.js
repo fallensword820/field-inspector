@@ -29,7 +29,7 @@ const TSZ={MIN:5,MAX:72,U:1.18,/* px per point in an app preview; the same numbe
   opt(D,val,sep){const h=D.optHead,p=this.head(D,'opt',h),t=esc(val)+sep.trimEnd();return (h||p)&&t?`<span class="ropt" style="${hsCSS(h||this.O0,'',p)}">${t}</span>${sep.slice(sep.trimEnd().length)}`:esc(val)+sep},
   optW(D,val,sep,TextRun,Z,INK){const h=D.optHead,s=sep.trimEnd(),sp=sep.slice(s.length);return h||this.of(D,'opt')?[new TextRun(hsRun(val+s,h||this.O0,INK,this.of(D,'opt')*2||Z(22))),...(sp?[new TextRun({text:sp})]:[])]:[new TextRun({text:val+sep})]},
   /* Width of row names and picked values for SBS */
-  sbs(D,k){const h=D[k==='row'?'rowHead':'optHead'];return {b:h?h.b!==false:k==='row',pt:this.head(D,k,h),sz:h&&h.sz,font:h&&h.font}},
+  sbs(D,k){const h=D[k==='row'?'rowHead':'optHead'];return {b:h?h.b!==false:k==='row',pt:this.head(D,k,h),sz:h&&h.sz,font:h&&h.font,hl:h&&h.hl}},
   /* Always-in-report lines: their own size, else the one for all of them */
   runs(r,D){const b=this.of(D,'ref'),R=r.capR||plainRuns(r.caption);return b?R.map(p=>p.map(x=>x.pt?x:{...x,pt:b})):R},
   /* What a part prints at while it follows the overall size, in points */
