@@ -403,7 +403,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     out.innerHTML=!ta.value.trim()?'':!rows.length&&!r.notes?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>
      ${cHit&&!j.clientId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="link" checked><span><b>Saved client: ${esc(cHit.name||'')}</b><br><span class="muted">${esc([cHit.phone,cHit.email].filter(Boolean).join(' · '))}${last?` · ${last.date>today()?'booked':'last job'} ${esc(fmtDate(last.date))}${last.address?' at '+esc(last.address):''}`:''}. Link this booking to them.</span></span></label>`:''}
      ${rows.map(([k,l,v,t,src,off],i)=>{const c=k[0]==='+'||S.jobNew&&(k==='date'||k==='start')?'':cur(k),same=c.trim()&&c.trim().toLowerCase()===String(v).trim().toLowerCase();return `<label class="pbrow"><input type="checkbox" data-pbi="${i}" ${same||off?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span>
-       ${/^(client|\+c\d+)\.name$/.test(k)?FLN.html(v,`data-pbv="${i}"`,{bare:1}):`<input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">`}${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
+       ${/^(client|realtor|\+[ca]\d+)\.name$/.test(k)?FLN.html(v,`data-pbv="${i}"`,{bare:1,ag:/^(realtor|\+a)/.test(k)}):`<input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">`}${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
      ${aHit&&!j.realtorId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="alink" checked><span><b>Saved agent: ${esc(aHit.name||'')}</b><br><span class="muted">${esc([aHit.company,aHit.phone,aHit.email].filter(Boolean).join(' · '))}. Link this booking to them.</span></span></label>`:''}
      ${svc.length?`<label class="pbrow"><input type="checkbox" data-pb="svc" checked><span class="grow"><span class="muted">Add services</span>${svc.map(s=>esc(s.name)).join(', ')}</span></label>`:''}
      ${r.notes?`<label class="pbrow"><input type="checkbox" data-pb="notes" checked><span class="grow"><span class="muted">Everything else goes in ${isQ?'the quote note':'Notes'}</span><textarea data-pb="ntext" rows="${Math.min(5,r.notes.split('\n').length+1)}">${esc(r.notes)}</textarea></span></label>`:''}`;
@@ -465,7 +465,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}
    ${xPeopleHTML(j,f,'clients2')}${LSRC.html(j)}</div>
-  <div class="card" data-ck="agent"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
+  <div class="card" data-ck="agent"><b>Real estate agent</b>${FLN.html((j.realtor||{}).name,'data-j="realtor.name"',{ag:1,find:1})}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
    ${xPeopleHTML(j,f,'realtors2',true)}
@@ -639,7 +639,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.view('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
-  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${isC?FLN.html(r.name,'data-ct="name"'):f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
+  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${FLN.html(r.name,'data-ct="name"',{ag:!isC})}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
    ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
