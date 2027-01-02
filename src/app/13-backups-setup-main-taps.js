@@ -465,6 +465,7 @@ $app.addEventListener('click',async e=>{
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
+  case 'infox':await INFX.tap(b.dataset.k);break;/* fades a Property & client setting (04u) */
   case 'report':go('report');break;
   case 'proof':{const c=await RCHK.run(S.insp,'proof');if(!c)break;await saveInsp();S.pfY=null;go('proof');if(c==='ok')RCHK.toast();break}
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;

@@ -204,7 +204,7 @@ const TSIZE={opts:[['1','Normal'],['1.15','Large'],['1.3','Extra large']],get:()
 /* Undo bar (Jacob 2026-12-16): after removing a comment, item, section, photo or file in an inspection, or deleting
    an inspection, template, job, client or quote, an Undo button shows for 8 seconds. */
 const UNDO={t:null,pend:null,
-  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
+  ACTS:{pkdel:'Comment removed',rowdel:'Row removed',delitem:'Item left out of the report',infox:'Left out of the report',secdel:'Section removed',delphoto:'Photo removed',hpdel:'Photo removed',delcover:'Cover photo removed',docfdel:'File removed',docdel:'Removed',agreset:'Signature removed'},
   show(msg,fn){clearTimeout(this.t);document.querySelectorAll('.undobar').forEach(e=>e.remove());document.querySelectorAll('.toast').forEach(e=>e.remove());
     const el=document.createElement('div');el.className='toast undobar';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span><button type="button">Undo</button>`;
     /* when this was the last saved change, the button is the same as Undo at the top, so Redo works after it */

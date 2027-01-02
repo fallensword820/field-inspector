@@ -365,10 +365,10 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
-function infoFields(v){
-  return `<div class="grid2 infol">${FIELDS.map(f=>f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+function infoFields(v,i){/* i: the open inspection, whose settings each get an X (INFX) */
+  return `<div class="grid2 infol${i?' ix':''}">${FIELDS.map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
-   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`).join('')}</div>`}
+   <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`,f.full||f.k==='city'||f.k==='client')).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
 async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)return [];const dq=q.replace(/\D/g,''),seen=new Set(),out=[];
   const add=x=>{const n=(x.name||'').trim();if(!n)return;const key=n.toLowerCase()+'|'+(x.phone||'').replace(/\D/g,'');if(seen.has(key))return;
@@ -420,9 +420,9 @@ async function vInspection(){
   <div class="card"><div class="row"><div class="grow"><b>${st.pct}% complete</b> <span class="muted">${st.done} of ${st.total} items done</span></div></div>
   <div class="prog"><i style="width:${st.pct}%"></i></div>
   <div class="row">${RSHOW(st).map(r=>`<span class="pill ${r.cls}">${r.short} ${st.c[r.k]}</span>`).join('')}</div></div>
-  ${(()=>{const blank=FIELDS.filter(f=>!String(i.info[f.k]||'').trim());const ok=i.cover&&!blank.length;
+  ${(()=>{const blank=INFX.blank(i);const ok=i.cover&&!blank.length;
     return `<button class="li" data-a="info"><div class="grow"><div class="t">Property &amp; client</div>
-      <div class="muted">${ok?'Cover photo and all fields filled in':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
+      <div class="muted">${ok?'Cover photo and all fields done':[!i.cover&&'No cover photo',blank.length&&`${blank.length} blank field${blank.length>1?'s':''}`].filter(Boolean).join(' · ')}</div></div>
       <div class="row" style="gap:4px;flex-wrap:nowrap">${!i.cover?'<span class="pill warn">No photo</span>':''}${blank.length?`<span class="pill warn">${blank.length} blank</span>`:''}${ok?'<span class="pill ok">Complete</span>':''}</div></button>`})()}
   ${await CALI.row(i)}
   ${(()=>{const g=i.agreement;return `<button class="li" data-a="agree"><div class="grow"><div class="t">Pre-inspection agreement</div>
@@ -665,7 +665,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.font?{font:p.font}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
-  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||''}}
+  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{})}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
    so the report's summary lists what is still open. Client and property stay; the date is today. */
@@ -939,5 +939,5 @@ async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}
   <div class="row"><label class="btn small grow" for="cov_cam">Take photo</label><label class="btn small grow" for="cov_gal">Choose photo</label>${c?'<button class="btn small danger" data-a="delcover">Remove</button>':''}</div>
   <input type="file" id="cov_cam" data-cover accept="image/*" capture="environment" hidden><input type="file" id="cov_gal" data-cover accept="image/*" hidden></div>`}
-async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
+async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
 

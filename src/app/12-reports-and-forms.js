@@ -86,7 +86,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     const rows=[];for(let k=0;k<cells.length;k+=per){const row=cells.slice(k,k+per);while(row.length<per)row.push(new TableCell({width:{size:cw,type:WidthType.PERCENTAGE},children:[new Paragraph('')]}));rows.push(new TableRow({cantSplit:true,children:row}))}
     return [new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:NOB,rows}),new Paragraph({spacing:{after:120},children:[]})]};
   const addr=[inf.address,inf.city].filter(Boolean).join(', ');
-  const inspectorName=inf.inspector||REP.inspectorName;
+  const inspectorName=INFX.insp(inf);
 
   /* ---- Page 1: cover (parts, order, alignment and sizes from Report design) ---- */
   const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};let cover=[];const CP=[];
@@ -265,7 +265,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     sections:[...(D.coverOn?[{properties:{page:HF.cover?pageW:page},...(HF.cover?{headers:{default:header},footers:{default:footer}}:{}),children:cover}]:[]),{properties:{page:pageW},headers:{default:header},footers:{default:footer},children:body}]});
   WP.set(95,'Putting the file together…');await new Promise(r=>setTimeout(r,30));
   const blob=await Packer.toBlob(await FNT.word(doc));WP.set(100,'Done');WP.close();
-  const name=`${inf.date||today()} ${(inf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
+  const nf=insp.info0||inf,name=`${nf.date||today()} ${(nf.address||'inspection').replace(/[^\w\- ]+/g,'').trim()} report.docx`;
   await RFILES.keep(insp,{k:'word',label:RN.is(insp)?'Radon':'Inspection report',name,blob});
   await saveBlob(name,blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
@@ -380,7 +380,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
 async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
-  const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=inf.inspector||REP.inspectorName,A='#'+D.accent;
+  const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=INFX.insp(inf),A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
   const h2=t=>`<h3 class="ph2" style="color:${A}">${esc(t)}</h3>`;

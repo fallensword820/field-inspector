@@ -7,7 +7,7 @@
    Not covered on purpose: the agreement and its signature, what was emailed, and hand-off. A change that also went into the template (Save to template,
    a new option, the ★) is taken back there too. */
 const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:false,
-  VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units'],
+  VIEWS:['insp','sec','info','docs','proof','report','npma'],TOP:['notes','cover','docs','phsz','split','npma','radon','units','infoOff'],
   /* What the steps are about, and how it is saved. Edit template has its own (THIST, below). */
   root:()=>S.insp,tops(){return this.TOP},save:()=>saveInsp(),tail:st=>st.tpl&&!st.ltOk?'. The template keeps its change.':'',
   /* The inspection as a map of small pieces. null = ids are missing or repeated (a very old record), then there is no undo. */
@@ -44,7 +44,7 @@ const HIST={past:[],next:[],MAX:60,obj:null,cur:null,tk:null,tpl:false,busy:fals
         n(a.cna)>n(b.cna)||n(a.cnb)<n(b.cnb)?'comments not needed':(n(a.cna)<n(b.cna)||n(a.cnb)>n(b.cnb))&&n(a.picked)<=n(b.picked)?'comments needed again':!e(a.rating,b.rating)?'rating changed':!e(a.mat,b.mat)||!e(a.msel,b.msel)?'choice changed':!e(a.loc,b.loc)?'location changed':n(a.picked)>n(b.picked)?'comment added':n(a.picked)<n(b.picked)?'comment removed':
         !e(a.picked,b.picked)?'comment changed':!e(a.notes,b.notes)?'notes changed':e(a.name,b.name)?'row renamed':'renamed';return I+': '+w}
     const f=K.filter(k=>k[0]==='f');if(f.length)return f.length>1?'Property & client changed':((FMAP[f[0].slice(2)]||{}).l||'Property & client')+' changed';
-    const t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Inspection')+' changed';
+    const t=K.find(k=>k[0]==='t');if(t==='t:infoOff')return INFX.step(...val(t));if(t)return (T[t.slice(2)]||'Inspection')+' changed';
     const s=K.find(k=>k[0]==='s');if(s){const [b,a]=val(s),p=x=>JSON.stringify([x.photos,x.hphoto,x.hpL,x.hpR]);return ((a||b||{}).name||'Section')+': '+(b&&a&&b.name!==a.name?'renamed':b&&a&&p(b)!==p(a)?'photos changed':b&&a&&!b.phOwn!==!a.phOwn?'photos on their own page '+(a.phOwn?'on':'off'):'section changed')}
     return seen.length?((seen[0][1]||seen[0][2]).name||'Item')+': comment list changed':'Change'},
   /* Puts pieces into the open inspection. Objects that did not change stay the same ones. */

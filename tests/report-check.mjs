@@ -13,7 +13,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
     window.__home=async()=>{S.stack=[{view:'home',sec:0}];S.view='insp';await render()};await __home()})()`);
   const box=p.locator('.rchk'),at=()=>p.T('S.view'),n=()=>p.evaluate(()=>JSON.stringify(window.__n)),tap=a=>p.locator(`main [data-a="${a}"]`).click();
   await tap('proof');await box.waitFor();const L=await box.locator('.rchkb').allInnerTexts(),t=L.join(' | ').replace(/\n/g,' ');
-  ok(/Property and client Missing: client name/.test(t)&&/No cover photo/.test(t)&&/Pre-inspection agreement Not signed/.test(t),z+': names the missing details, cover photo and agreement',t);
+  ok(/Property and client Missing: .*Client name/.test(t)&&/No cover photo/.test(t)&&/Pre-inspection agreement Not signed/.test(t),z+': names the missing details, cover photo and agreement',t);
   ok(/Kitchen Nothing filled in: Range Still needed: Floor \(type\) No photos/.test(t),z+': names what is missing in a section',t);
   ok(/Bathroom Nothing filled in: Tub, Sink, Toilet, Fan and 1 more/.test(t)&&!/Garage|Skylight/.test(t)&&L.length===5,z+': finished sections and left out items are not in it',t);
   const fit=await p.evaluate(()=>{const d=document.querySelector('.rchk').getBoundingClientRect(),b=document.querySelector('.rchk [data-x="1"]').getBoundingClientRect();return d.top>=0&&d.left>=0&&d.right<=innerWidth&&b.bottom<=innerHeight});ok(fit,z+': the box fits on the screen');
@@ -25,7 +25,7 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
   await tap('pdf');await box.locator('[data-x="1"]').click();await p.waitForTimeout(300);ok(await n()==='{"w":1,"p":1}',z+': Make PDF anyway makes it');
   await tap('proof');await box.locator('[data-x="1"]').click();await p.waitForFunction(()=>window.__T(`S.view==='proof'`));ok(true,z+': Proofread anyway opens it');
   /* everything filled in */
-  await p.T(`(async()=>{const i=S.insp;i.info.client='Pat Doe';i.cover='demo-ph-1';i.agreement={signedAt:1,name:'Pat Doe',text:''};i.sections[1].photos=['x1'];for(const s of i.sections)for(const it of s.items)it.notes='Fine';i.sections[1].items[2].mat=['Tile'];await __home()})()`);
+  await p.T(`(async()=>{const i=S.insp;for(const f of FIELDS)i.info[f.k]=i.info[f.k]||'x';i.info.city='Columbus, IN 47201';i.info.client='Pat Doe';i.cover='demo-ph-1';i.agreement={signedAt:1,name:'Pat Doe',text:''};i.sections[1].photos=['x1'];for(const s of i.sections)for(const it of s.items)it.notes='Fine';i.sections[1].items[2].mat=['Tile'];await __home()})()`);
   await tap('word');await p.locator('.rchkok').waitFor();ok(/Nothing is missing/.test(await p.locator('.rchkok').innerText()),z+': Word says nothing is missing');if(SHOTS)await p.screenshot({path:`${SHOTS}/complete-${z}.png`});
   await p.waitForFunction(()=>__n.w===2);ok(!await p.locator('[data-rchk]').count(),z+': and goes on by itself');
   await tap('pdf');await p.locator('.rchkok').click();await p.waitForTimeout(200);ok(await n()==='{"w":2,"p":2}',z+': PDF too, a tap goes on at once');
