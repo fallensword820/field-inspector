@@ -391,7 +391,7 @@ function ckSum(k,j){const c=j.client||{},a=j.realtor||{},nm=x=>(x||'').trim();
   case 'client':return [nm(c.name)||'No client',nm(c.phone),(j.clients2||[]).length?'+'+j.clients2.length+' more':''].filter(Boolean).join(' \u00B7 ');
   case 'agent':return nm(a.name)?[nm(a.name),nm(a.company)].filter(Boolean).join(' \u00B7 '):'No agent';
   case 'svc':{const n=(j.services||[]).length;return n?`${n} service${n===1?'':'s'} \u00B7 ${money(jobTotal(j)+jobTax(j))}`:'No services'}
-  case 'pay':{const st=(j.pay||{}).status||'unpaid';return st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':'')}
+  case 'pay':{const st=(j.pay||{}).status||'unpaid';return (st==='paid'?'Paid':(st==='partial'?'Part paid':'Unpaid')+(jobDue(j)>0?' \u00B7 '+money(jobDue(j))+' due':''))+(RLS.open(j).length?' \u00B7 refund waiting':'')}
   case 'agree':return j.agree&&j.agree.at?'Signed':j.esign?'Not signed \u00B7 link emailed':'Not signed'}
   return ''}
 function ckSetup(c,h,on){const k=c.dataset.ck;if(on===undefined){const st=ckOpen()[k];on=st===undefined?!S.jobNew:!st}c.classList.add('ck');c.classList.toggle('min',on);

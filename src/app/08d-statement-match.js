@@ -28,7 +28,7 @@ const BM={
     return X},
   /* every record a statement line can stand for: key -> {k, a (cents, money in +), d, t (title), s (detail), g (kind), how} */
   async recs(){const M=new Map(),add=r=>M.set(r.k,r);
-    for(const j of await DB.view('jobs'))if(isJob(j))for(const p of payEvents(j)){const a=this.c(p.amt);if(!a)continue;
+    for(const j of await DB.view('jobs'))if(isJob(j))for(const p of payEvents(j)){const a=this.c(p.amt)-this.c(p.extra||0);if(!a)continue;
       add({k:`pay:${j.id}:${p.bid}:${p.first?'first':p.id||'n'+p.i}`,a,d:p.date,g:p.kind==='refund'?'refund':'pay',how:p.method||'',t:(p.vb?p.vb.to||{}:billTo(j,p.bid)).name||addrOf(j)||'Job',s:[p.kind==='refund'?'Refund given':'Job payment',p.method,p.vb?voidNo(j,p.vb):billNo(j,p.bid),addrOf(j)].filter(Boolean).join(' · ')})}
     for(const e of await DB.view('expenses')){if(!e.date)continue;if(e.bsi&&e.cat==='int')continue;/* interest inside a loan payment: the payment is the record (08f) */
       if(isInc(e)){add({k:'exp:'+e.id,a:this.c(e.amt),d:e.date,g:'inc',how:'',t:e.vendor||'Income',s:['Income not from a job',e.note].filter(Boolean).join(' · ')});continue}

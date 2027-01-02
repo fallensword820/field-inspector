@@ -60,7 +60,7 @@ function pageHelp_() {
   if(!PV&&(!/^[A-Za-z0-9]{20,64}$/.test(T)||!/^[A-Za-z0-9_-]{20,120}$/.test(S))){msg('Link not complete','This signing link is missing a part. Please open it again from the email, or contact your inspector.');return}
   function api(body){if(PV)return Promise.resolve(body.action==='view'?PV:{ok:true,result:'ok',to:PV.toMask});return fetch('https://script.google.com/macros/s/'+S+'/exec',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})
     .then(function(r){return r.json()}).then(function(j){if(j.error)throw Object.assign(new Error(j.error),{server:true});return j})}
-  function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the agreement'+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+(d.nomail?'Your signature is saved. We could not email your copy just now; your inspector will send it to you.':'A copy of the signed agreement is on its way to your email.'))}
+  function done(d){msg('Signed. Thank you!',(d.name?d.name+' signed the '+(d.title||'agreement')+(d.address?' for '+d.address:'')+(d.at?' on '+d.at:'')+'. ':'')+(d.nomail?'Your signature is saved. We could not email your copy just now; your inspector will send it to you.':'A copy of the signed agreement is on its way to your email.'))}
   function load(){m.innerHTML='<div class="card"><p class="muted">Loading your agreement…</p></div>';
     api({action:'view',token:T}).then(show,function(e){
       if(e.server)msg('Link not found','This signing link is not valid any more. Please contact your inspector.');
@@ -69,10 +69,10 @@ function pageHelp_() {
   function split(v){v=String(v||'').replace(/\s+/g,' ').trim();var c=v.match(/^(\S+ (?:&|and) \S+) (\S+)$/i);if(c)return[c[1],c[2]];
     if(!v||/[,&+\/;]| and |\b(llc|llp|inc|corp|company|co|trust|estate|properties|homes|group|realty|builders|rentals|investments|church|family)\b/i.test(v))return['',''];
     var w=v.split(' '),i=w.length-1;if(i>1&&/^(jr|sr|ii|iii|iv)\.?$/i.test(w[i]))i--;while(i>1&&/^(van|von|de|del|della|der|den|di|da|la|le|du|dos|st\.?)$/i.test(w[i-1]))i--;return i?[w.slice(0,i).join(' '),w.slice(i).join(' ')]:[v,'']}
-  function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address});return}
+  function show(d){if(d.signed){done({name:d.signed.name,at:d.signed.at,address:d.address,title:d.title});return}
     if(d.closed){msg(d.company||'Inspection agreement',d.closed);return}
-    document.title='Inspection agreement'+(d.company?' · '+d.company:'');
-    m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
+    document.title=(d.title||'Inspection agreement')+(d.company?' · '+d.company:'');
+    m.innerHTML='<div class="card"><h1>'+esc(d.company||'Inspection agreement')+'</h1><div class="muted">'+(d.title?'<b>'+esc(d.title)+'</b><br>':'')+esc(d.address)+(d.date?' &middot; '+esc(d.date):'')+'</div></div>'+
       '<div class="card">'+paras(d.text)+'</div>'+
       '<div class="card"><div class="nms"><div><label for="fn">First name</label><input type="text" id="fn" autocomplete="given-name" autocapitalize="words"></div><div><label for="ln">Last name</label><input type="text" id="ln" autocomplete="family-name" autocapitalize="words"></div></div>'+
       '<label>Sign with your finger or mouse</label><canvas id="pad"></canvas>'+
@@ -100,7 +100,7 @@ function pageHelp_() {
       var cd=d.needCode?document.getElementById('code').value.replace(/\D/g,''):'';if(d.needCode&&cd.length!==6){er.textContent='Please type the 6-digit code from your email.';return}
       var o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;var ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.drawImage(cv,0,0);
       b.disabled=true;b.textContent='Saving…';er.textContent='';
-      Promise.all([H.dev(),PV?'':H.ip()]).then(function(v){return api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png'),consent:document.getElementById('ok').checked,info:{dev:v[0],ip:v[1],ua:navigator.userAgent,tz:H.tz(),openFor:Date.now()-T0,code:cd}})}).then(function(r){done({name:n,address:d.address,nomail:r&&r.result==='nomail'})},function(e){
+      Promise.all([H.dev(),PV?'':H.ip()]).then(function(v){return api({action:'sign',token:T,name:n,sig:o.toDataURL('image/png'),consent:document.getElementById('ok').checked,info:{dev:v[0],ip:v[1],ua:navigator.userAgent,tz:H.tz(),openFor:Date.now()-T0,code:cd}})}).then(function(r){done({name:n,address:d.address,title:d.title,nomail:r&&r.result==='nomail'})},function(e){
         b.disabled=false;b.textContent='Sign agreement';er.textContent=e.server?e.message:'Could not save. Please check that you have internet and try again.'})}}
   load();
 })();

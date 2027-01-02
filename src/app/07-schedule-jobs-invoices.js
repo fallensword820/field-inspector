@@ -859,7 +859,7 @@ async function receiptHTML(j,bid='main',o={}){const R=o.who===undefined?rcOf(j):
      ${payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(-x.amt)}</td></tr>`).join('')}
      <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(due)}</td></tr>
      ${due&&j.date?`<tr><td colspan="2" class="pmuted">Due by ${esc(longDay(jDueDate(j)))}</td></tr>`:''}
-     ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(x.amt)}</td></tr>`).join('')}</tfoot></table></div>
+     ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(refAll(x))}</td></tr>`).join('')}</tfoot></table></div>
    ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
    ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${rcRich(R,'payTo')}</div>`:''}
    ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${rcRich(R,'notes')}</div>`:''}
@@ -878,7 +878,7 @@ async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBi
   <div class="muted">Email opens your mail app with the receipt written out. To attach the file instead, save the PDF or Word file first, then attach it.</div></main>`}
 function receiptText(j,bid='main'){const R=rcOf(j),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
   return `${rec?'Receipt':'Invoice'} ${billNo(j,bid)}\n${REP.company||''}\n\nBill to: ${to.name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${billLines(j,bid).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(billTotal(j,bid))}\n`+
-    payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
+    payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(refAll(x))}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
 /* The receipt as Word paragraphs and tables: on its own, or as a page in the Word report */
 async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType}=window.docx;
   const R=rcOf(j),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
@@ -912,7 +912,7 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   const rows=[row('Description','Amount',{bold:true},HS),...billLines(j,bid).map(l=>row(l.n,money(l.v))),row('Total',money(tot),{bold:true})];
   for(const x of payList(j,bid).filter(x=>x.kind!=='refund'))rows.push(row(payLbl(x),money(-x.amt)));
   rows.push(row('Balance due',money(due),{bold:true}));if(due&&j.date)rows.push(row('Due by '+longDay(jDueDate(j)),'',{color:MUTED}));
-  for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(x.amt)));
+  for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(refAll(x))));
   out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
   if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
     out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T0(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}

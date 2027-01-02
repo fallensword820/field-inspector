@@ -3,7 +3,7 @@
    OFF.attn {off:{kind:true}, days, fold}: kinds left out, how many days ahead agreements and access are checked, and folding the reminder cards.
    KINDS: key, name, the permission a person needs to see it. get() returns [{html, ...}] rows. */
 const ATTN={
-  KINDS:[['lock','Changes to a locked month','analytics'],['web','Online bookings: call to confirm','schedule'],['req','New website requests','quotes'],['late','Past-due bills','pay'],['sign','Agreements not signed','schedule'],['acc','Access not confirmed','schedule'],['quote','Quotes to follow up','quotes'],
+  KINDS:[['lock','Changes to a locked month','analytics'],['web','Online bookings: call to confirm','schedule'],['req','New website requests','quotes'],['late','Past-due bills','pay'],['rel','Refunds to finish','pay'],['sign','Agreements not signed','schedule'],['acc','Access not confirmed','schedule'],['quote','Quotes to follow up','quotes'],
     ['call','Calls to make','clients'],['quiet','Agents gone quiet','clients'],['lic','Licenses and insurance','office']],
   NEED:{call:'ctf',quiet:'ctf',lic:'lic',web:'book',lock:'mlock'},
   cfg(){const c=OFF.attn||{};return {off:c.off||{},days:+c.days>0?+c.days:7,fold:!!c.fold}},
@@ -16,6 +16,7 @@ const ATTN={
     if(k==='web')return WEB.waiting(jobs).map(j=>WEB.row(j));
     if(k==='req')return WREQ.fresh().map(r=>this.li('data-a="o-wreq"',esc(r.name||'(no name)'),esc([wrAgo(r.received),r.address||'',wrWhen(r)].filter(Boolean).join(' · '))));
     if(k==='late')return jobs.filter(pastDue).sort((a,b)=>daysLate(b)-daysLate(a)).map(j=>this.li(`data-a="o-job" data-id="${esc(j.id)}"`,`${money(jobDue(j))} · ${esc(cNames(j)||'(no name)')}`,`${esc(rcptNo(j))} · ${daysLate(j)} day${daysLate(j)===1?'':'s'} late · ${esc(j.address||'')}`,LK.paid(j)?'<span class="pill na">Payment waiting</span>':''));
+    if(k==='rel')return RLS.rows(jobs).map(({j,r})=>this.li(`data-a="o-job" data-id="${esc(j.id)}"`,`${money(r.amt)} · ${esc(billTo(j,r.bid).name||'(no name)')}`,esc([r.sign?'Release signed. Record the refund as paid':r.esign?'Waiting for them to sign the release':'Release not signed yet',j.address].filter(Boolean).join(' · ')),r.sign?'<span class="pill ok">Signed</span>':''));
     if(k==='sign')return jl(jobs.filter(j=>this.soon(j)&&!(j.agree&&j.agree.at)&&!(j.visit&&!(j.services||[]).length)&&agIdsForJob(j).length).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),j=>j.esign?'<span class="pill na">Link sent</span>':'');
     if(k==='acc')return jl(jobs.filter(j=>accWarn(j)&&(this.soon(j)||isPick(j)&&this.soon({...j,kind:''}))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),j=>isPick(j)?'<span class="pill na">Pickup</span>':'');
     if(k==='quote')return (await DB.view('quotes')).filter(q=>qState(q)==='follow').sort((a,b)=>qLast(a)-qLast(b)).map(q=>this.li(`data-a="q-open" data-id="${esc(q.id)}"`,`${money(jobTotal(q))} · ${esc((q.client||{}).name||'(no name)')}`,esc([q.no,q.address,qWhen(q)].filter(Boolean).join(' · '))));

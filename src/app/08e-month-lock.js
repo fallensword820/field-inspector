@@ -36,7 +36,7 @@ const LK={V:1,S:new Set(['jobs','expenses','bank']),L:[],held:[],pxm:new Map(),g
     if(s==='jobs'){if(isOff(r)||isPick(r))return '';
       if(isWork(r)){if(!inm(r.date)||!(+r.rtMiles>0))return '';return JSON.stringify(['work',r.date,r.status==='cancelled'?1:0,r2(r.rtMiles),jDrivers(r)])}
       if(inm(r.date))out.push(['job',r.date,r.status==='cancelled'?1:0,r.void?1:0,rcptIds(r).map(b=>[b,billLines(r,b).filter(l=>r2(l.v)).map(l=>[l.k,r2(l.v)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]),this.nm(r.miles),+r.miles>0?jDrivers(r):0,(r.voidBills||[]).map(b=>[b.id,r2(b.total)])]);
-      for(const p of payEvents(r))if(inm(p.date))out.push(['pay',p.bid,p.date,r2(p.amt),r2(p.tax),p.method||''])}
+      for(const p of payEvents(r))if(inm(p.date))out.push(['pay',p.bid,p.date,r2(p.amt),r2(p.tax),p.method||'',...(p.extra>0?[r2(p.extra)]:[])])}
     else if(s==='expenses'){const a=m+'-01',b=this.end(m);if(!r.date)return '';const L=isInc(r)?[['inc',this.nm(r.amt),r.line||'',r.vendor||'']]:[['exp',r.cat||'',this.nm(r.amt),this.nm(r.miles),this.nm(r.rate),r.vendor||'',r.oopBy||'',r.cont||'',r.payM||'',r.insp||'']];
       for(const d of isInc(r)?[r.date]:expOcc(r,a,b))if(d>=a&&d<=b)out.push([d,...L]);
       if(r.oopBy)for(const [d,x] of r.rep?Object.entries(r.reimbBy||{}):[[r.date,r.reimb]])if(x&&inm(x.at))out.push(['back',d,x.at,x.method||'',this.nm(r.amt),this.nm(r.miles)])}
@@ -70,7 +70,7 @@ const LK={V:1,S:new Set(['jobs','expenses','bank']),L:[],held:[],pxm:new Map(),g
   facts(s,r,ms){if(!r)return [];const out=[],inm=d=>ms.includes(String(d||'').slice(0,7)),$=n=>BM.$(BM.c(n));
     if(s==='jobs'){if(inm(r.date)){out.push(`${isWork(r)?'Appointment':'Inspection'} on ${fmtDate(r.date)}${r.status==='cancelled'?', cancelled':''}`);if(!isWork(r))out.push(`Price ${$(rcptIds(r).reduce((t,b)=>t+billTotal(r,b),0))}`);
         const mi=isWork(r)?+r.rtMiles:2*+r.miles;if(mi>0)out.push(`${r2(mi)} miles, driven by ${jDrivers(r).map(x=>(inspById(x)||{}).name||'?').join(' & ')||'nobody picked'}`)}
-      if(!isWork(r))for(const p of payEvents(r))if(inm(p.date))out.push(`${p.amt<0?'Refund':'Payment'} ${$(Math.abs(p.amt))}${p.method?' by '+p.method:''} on ${fmtDate(p.date)}`)}
+      if(!isWork(r))for(const p of payEvents(r))if(inm(p.date))out.push(`${p.kind==='refund'?'Refund':'Payment'} ${$(refAll({amt:Math.abs(p.amt),extra:p.extra}))}${p.method?' by '+p.method:''} on ${fmtDate(p.date)}`)}
     else if(s==='expenses'){const n=`${isInc(r)?'Income':expCat(r.cat)[3]}${r.vendor?', '+r.vendor:''}`,v=isInc(r)?r2(r.amt):expAmt(r);for(const m of ms)for(const d of isInc(r)?[r.date].filter(inm):expOcc(r,m+'-01',this.end(m)))out.push(`${n}: ${$(v)} on ${fmtDate(d)}${r.oopBy?', paid by '+personName(r.oopBy):''}`);
       if(r.oopBy)for(const [,x] of r.rep?Object.entries(r.reimbBy||{}):[[r.date,r.reimb]])if(x&&inm(x.at))out.push(`${n}: ${$(v)} paid back on ${fmtDate(x.at)}`)}
     else if(r.kind==='open')out.push(`Opening balances on ${fmtDate(r.date)}`);
@@ -196,10 +196,10 @@ const LK={V:1,S:new Set(['jobs','expenses','bank']),L:[],held:[],pxm:new Map(),g
       document.body.appendChild(o);o.querySelector('[data-x]').onclick=()=>{o.remove();res('')};o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=e.target.elements.d.value;if(this.locked(v)){const b=o.querySelector('.bmchk');b.hidden=false;b.textContent=this.name(v.slice(0,7))+' is locked too. Pick another date.';return}o.remove();res(v)}});
     if(!d)return;const nt=(n,x)=>[n,`Dated ${fmtDate(x)}, recorded later because that month was locked`].filter(Boolean).join('. ');
     if(h.s==='expenses'){const x=JSON.parse(JSON.stringify(h.mine));x.id=(isInc(x)?'inc-':'exp-')+uid();x.note=nt(x.note,x.date);x.date=d;await putO('expenses',x)}
-    else{const j=await DB.get('jobs',h.rid);if(!j){toast('That booking is gone.');return}const c=p=>p.bid+'|'+p.date+'|'+p.amt+'|'+p.method,had=new Set(payEvents(h.base).map(c));
+    else{const j=await DB.get('jobs',h.rid);if(!j){toast('That booking is gone.');return}const c=p=>p.bid+'|'+p.date+'|'+p.amt+'|'+p.method+'|'+(p.extra||''),had=new Set(payEvents(h.base).map(c));
       for(const p of payEvents(h.mine)){if(had.has(c(p))||!h.ms.includes(p.date.slice(0,7)))continue;const b=billsOf(j).find(x=>x.id===p.bid),y=b?b.pay||(b.pay={status:'unpaid'}):j.pay||(j.pay={status:'unpaid'}),amt=r2(Math.abs(p.amt)),bid=b?b.id:'main';
         if(p.amt>0&&!billPaid0(j,bid)&&!payMore(y).length)Object.assign(y,{status:amt>=billTotal(j,bid)?'paid':'partial',amount:amt,method:p.method||'',date:d,note:nt(p.note,p.date)});
-        else y.more=[...payMore(y),{id:uid(),kind:p.amt<0?'refund':'pay',date:d,amt,method:p.method||'',note:nt(p.note,p.date)}]}
+        else y.more=[...payMore(y),{id:uid(),kind:p.kind==='refund'?'refund':'pay',date:d,amt,...(p.extra>0?{extra:r2(p.extra)}:{}),...(p.rel?{rel:p.rel}:{}),method:p.method||'',note:nt(p.note,p.date)}]}
       j.updatedAt=Date.now();await putO('jobs',j)}
     await this.close(h,'move',{to:d});toast('Recorded on '+fmtDate(d));await rerender()},
   async no(h){if(!await ask(`Leave this change out? It stays in the history.`,'Leave it out'))return;await this.close(h,'no');await rerender()},

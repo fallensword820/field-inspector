@@ -342,7 +342,7 @@ $app.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.cimap!==undefined){if(t.value!=='auto')C.map[d.cimap]=+t.value<0?[]:[+t.value];ciBuild();await rerender();return}});
 $app.addEventListener('input',e=>{const t=e.target;if(t.dataset.ciq===undefined||!S.ci)return;S.ci.q=t.value;S.ci.n=200;clearTimeout(S.ciT);S.ciT=setTimeout(()=>swapParts(['cires']),200)});
 function ciBar(){const b=document.getElementById('cigo');if(b){b.textContent=ciBtnText();b.disabled=!ciCounts().on}}
-const OVIEWS={books:()=>BILLM.during(vBooks),bmatch:()=>BILLM.during(()=>BM.vList()),stmt:()=>BILLM.during(()=>BM.vStmt()),mlock:()=>BILLM.during(()=>LK.view()),bsheet:()=>BILLM.during(()=>BS.vSheet()),bsopen:()=>BS.vOpen(),bsrec:()=>BS.vRecs(),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
+const OVIEWS={books:()=>BILLM.during(vBooks),bmatch:()=>BILLM.during(()=>BM.vList()),stmt:()=>BILLM.during(()=>BM.vStmt()),mlock:()=>BILLM.during(()=>LK.view()),bsheet:()=>BILLM.during(()=>BS.vSheet()),bsopen:()=>BS.vOpen(),bsrec:()=>BS.vRecs(),aulog:vAuLog,wreq:vWReq,expenses:vExpenses,chlog:vChLog,route:vRoute,rcptset:vRcptSet,admin:()=>BILLM.during(vAdmin),sched:vSched,job:vJob,crm:vCrm,contact:vContact,cimp:vCImp,offset:vOffSet,pricing:vOffSet,receipt:vReceipt,rel:()=>RLS.view(),quote:vQuote,quotes:vQuotes,qtrack:vQTrack};
 const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v};
 async function upsertContact(store,idKey,snap,h){if(!snap||!snap.name||!snap.name.trim())return;const j=h||S.job;
   let rec=j[idKey]&&await DB.get(store,j[idKey]);
@@ -471,7 +471,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
   case 'o-pay':{const p=j.pay=j.pay||{};p.status=b.dataset.v;if(p.status==='paid'){if(!has(p.amount))p.amount=billTotal(j,'main');if(!p.date)p.date=today()}if(p.status==='unpaid'){p.amount='';p.date=''}if(p.status==='partial'&&!p.date)p.date=today();S.jobDirty=true;await rerender();break}
   case 'o-pm':j.pay.method=b.dataset.v;S.jobDirty=true;await rerender();break;
   case 'o-pmore':{const bid=b.dataset.b,k=b.dataset.k,p=bid==='main'?(j.pay=j.pay||{}):((billsOf(j).find(x=>x.id===bid)||{}).pay);if(!p)break;
-    const rmax=r2(billPaid(j,bid)-billRefund(j,bid));if(k==='refund'&&rmax<=0){toast('Nothing paid on this invoice to refund.');break}const x=await payDlg(k,k==='refund'?Math.min(rmax,billOver(j,bid)||rmax):billDue(j,bid),k==='refund'?rmax:null);if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast(k==='refund'?'Refund recorded. Tap Save.':'Payment recorded. Tap Save.');break}
+    if(k==='refund'){await RLS.add(j,bid);break}const x=await payDlg(billDue(j,bid));if(!x)break;(p.more=payMore(p).slice()).push(x);S.jobDirty=true;await rerender();toast('Payment recorded. Tap Save.');break}
   case 'o-pmdel':{const bid=b.dataset.b,p=billPay(j,bid),i=+b.dataset.i;if(!payMore(p)[i]||!(await ask('Remove this entry?','Remove')))break;p.more=payMore(p).filter((_,k)=>k!==i);S.jobDirty=true;await rerender();break}
   case 'o-miles':await fillMiles(false);break;
   case 'o-paste':await pasteDlg();break;
@@ -648,11 +648,12 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
     if(!(await ask(`Email the agreement to ${p.name||em} (${em}) to sign their own copy? The fee shown is ${agJobFee(j)||money(0)}.`,'Send',false)))break;
     try{toast('Sending…');await ESIGN.sendX(j,p);await putO('jobs',j);toast('Sent. The job updates when they sign.');await rerender()}catch(err){toast(err.message)}break}
   case 'o-eresend':{const tok=b.dataset.t;b.disabled=true;b.textContent='Sending…';
-    try{const r=await ESIGN.call({action:'resend',token:tok}),st=r.status||{},jj=await DB.get('jobs',j.id)||j,x=(jj.esignX||[]).find(y=>y.token===tok);
+    try{const r=await ESIGN.call({action:'resend',token:tok}),st=r.status||{},jj=await DB.get('jobs',j.id)||j,rl=RLS.all(jj).find(y=>y.esign&&y.esign.token===tok),x=(jj.esignX||[]).find(y=>y.token===tok);
       const doc={...esDeliv(st)};if(st.pdf)doc.pdf=st.pdf;
-      if(x){x.doc={...(x.doc||{}),...doc};delete x.doc.mailFail;delete x.doc.pdfErr;Object.assign(x.doc,esDeliv(st))}
+      if(rl){rl.doc={...(rl.doc||{}),...doc};delete rl.doc.mailFail;delete rl.doc.pdfErr;Object.assign(rl.doc,esDeliv(st))}
+      else if(x){x.doc={...(x.doc||{}),...doc};delete x.doc.mailFail;delete x.doc.pdfErr;Object.assign(x.doc,esDeliv(st))}
       else if(jj.esign&&jj.esign.token===tok){jj.agreeDoc={...(jj.agreeDoc||{}),...doc};delete jj.agreeDoc.mailFail;delete jj.agreeDoc.pdfErr;Object.assign(jj.agreeDoc,esDeliv(st))}
-      await putO('jobs',jj);if(S.job&&S.job.id===jj.id){S.job.agreeDoc=jj.agreeDoc;S.job.esignX=jj.esignX}
+      await putO('jobs',jj);if(S.job&&S.job.id===jj.id){S.job.agreeDoc=jj.agreeDoc;S.job.esignX=jj.esignX;S.job.rels=jj.rels}
       toast(st.mail==='sent'?'Signed copy emailed'+(st.pdf?' with the PDF':''):'Still could not email it: '+esWhy(st.mailErr))}catch(err){toast(err.message)}
     await rerender();break}
   case 'o-echeck':try{const n=await ESIGN.poll(true);if(!n)toast('Not signed yet');await rerender()}catch(err){toast(err.message)}break;
