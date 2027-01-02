@@ -745,7 +745,7 @@ async function proofLayout(){const n=++pfSeq,sheet=document.getElementById('pfsh
   for(const a of A){if(!a.el.offsetHeight&&!a.el.offsetWidth)continue;let [t,b]=pos(a.el);
     const brk=a.forced&&t>pageTop+4,over=b>pageTop+room()&&t>pageTop+4;
     if(brk||over){const rem=Math.max(0,pageTop+room()-t),g=document.createElement('div');g.className='pfgap';
-      const sid=brk&&a.forced.dataset&&a.forced.dataset.sid;
+      const sid=brk&&a.forced.dataset&&!a.forced.classList.contains('phnx')&&a.forced.dataset.sid;/* phnx: a break after photos on their own page (OWNP), which has no × here */
       g.innerHTML=blank(rem,a.el.classList.contains('phpage')?' (the photos start a new page)':brk?' (this section starts a new page)':' (the next part is kept whole on the next page)')+footOf(page)+
         `<div class="pfbrk" style="height:${GAP}px">${sid?`<button type="button" class="pfnp" data-a="pfnp" data-k="${sid}">&#10005; Remove this page break</button>`:''}</div>`+head;
       g.style.height=(rem+(page===1?MB1:MB)+GAP+MT)+'px';a.el.before(g);gaps.push(g);page++;[t,b]=pos(a.el);pageTop=t}
