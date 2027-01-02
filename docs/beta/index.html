@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 11:23 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 11:33 AM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -488,6 +488,14 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ph .hpbs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 4px}.ph .hpbs .hpb{padding:0;background:#1f5fa8}
 .ph .hpbs .tl{grid-column:1}.ph .hpbs .tc{grid-column:2}.ph .hpbs .tr{grid-column:3}.ph .hpbs .fw{grid-column:1/-1}
 .ph button[data-a=delphoto]{position:absolute;top:4px;right:4px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:22px;line-height:1;padding:0;cursor:pointer}
+/* Number of the photo, tap to change the order (PORD). Counted here, without photos in the header or still being added; hidden when there is only one */
+.photos{counter-reset:pord}.ph:not(.inhp,.phwait){counter-increment:pord}
+.ph .ord{position:absolute;top:4px;left:4px;min-width:38px;height:38px;min-height:0;border-radius:19px;border:2px solid #fff;background:#1f5fa8;color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1;padding:0 8px;cursor:pointer}
+.ph .ord::before{content:counter(pord)}.ph .ord::after{content:"";position:absolute;inset:-5px}
+.photos:not(:has(.ph:not(.inhp,.phwait)~.ph:not(.inhp,.phwait))) .ord{display:none}
+.pordg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.pordb{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--na-bg);cursor:pointer}
+.pordb img{width:100%;height:100%;object-fit:cover;display:block}.pordb b{position:absolute;top:4px;left:4px;min-width:34px;height:34px;line-height:34px;border-radius:17px;background:#1f5fa8;color:#fff;font-size:18px;text-align:center}
+.pordb.on{outline:4px solid #e08a00;outline-offset:-4px}.pordb.on img{opacity:.55}.pordb span{position:absolute;left:0;right:0;bottom:0;background:#e08a00;color:#111;font-size:14px;font-weight:700;padding:4px 0}
 /* Marked-up photos (Jacob 2026-12-27): green checkmark and the whole photo instead of a square cut-out, so no mark is hidden */
 .ph .pen.on{background:#1d7a3a}.ph.mkd{outline:2px solid #1d7a3a;outline-offset:-2px}.ph.mkd img{object-fit:contain}
 .photos{align-items:start}.xtph img.mkd{object-fit:contain;background:var(--na-bg);outline:2px solid #1d7a3a}
@@ -2392,7 +2400,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
       const c=ctx.top?(k==='info'?{info:true}:k==='library'?{quiet:true}:{}):ctx;
       const v=val(b[k],m[k],t[k],c,k);if(v!==undefined)out[k]=v}
     return out}
-  function set(b,m,t){const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
+  function set(b,m,t){/* only the other side changed the order (photos, 04t): start from its order */const o=(x,y)=>meq(x.filter(v=>y.includes(v)),y.filter(v=>x.includes(v)));if(o(b,m)&&!o(b,t))[m,t]=[t,m];
+    const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
   function list(b,m,t,ctx,key){const B=new Map(b.map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x]));
     const sub=x=>key==='sections'?{...ctx,sec:x,item:null}:key==='items'?{...ctx,item:x}:ctx;
     const one=id=>{const bb=B.get(id),mm=M.get(id),tt=T.get(id);
@@ -3063,7 +3072,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1872 test","t":1798907032419};
+const APP_BUILD={"v":"1.1876 test","t":1798907603912};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4628,7 +4637,7 @@ addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-f
       or opening another inspection never leaves stored photos that belong nowhere. The inspection is looked up again for every photo:
       sync may have replaced the open copy, or another one may be open by now.
    4. Only the new tiles and the counts around them are changed on screen, not the whole section. One batch is one Undo step. */
-const phTile=(item,pid,{mk=false,url='',used=false,open=[],sec=false,wait=''}={})=>`<div class="ph${mk?' mkd':''}${used?' inhp':''}${wait?' phwait':''}"${wait?` data-addp="${wait}" role="img" aria-label="Adding photo" inert`:''}><button class="edit" data-a="markup" data-item="${item}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${url||ROOM.BLANK}"></button>${used?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="${sec?'In the section header. Tap to put it back with the section photos':'In the section header. Tap to put it back under the item'}">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,item,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${item}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${item}" data-pid="${pid}" aria-label="Move photo to ${sec?'an':'another'} item">Move</button></div>`;
+const phTile=(item,pid,{mk=false,url='',used=false,open=[],sec=false,wait=''}={})=>`<div class="ph${mk?' mkd':''}${used?' inhp':''}${wait?' phwait':''}"${wait?` data-addp="${wait}" role="img" aria-label="Adding photo" inert`:''}><button class="edit" data-a="markup" data-item="${item}" data-pid="${pid}" aria-label="${mk?'Marked up. Change the markup':'Mark up photo'}"><img alt="" src="${url||ROOM.BLANK}"></button>${used?'':`<button type="button" class="ord" data-a="phord" data-item="${item}" data-pid="${pid}" title="Change the order" aria-label="Change the place of this photo"></button>`}${used?`<button class="hpb on" data-a="hpback" data-pid="${pid}" aria-label="${sec?'In the section header. Tap to put it back with the section photos':'In the section header. Tap to put it back under the item'}">&#10003; In header</button>`:hpBtns(pid,open)}${penTag(mk,item,pid)}<button data-a="delphoto" data-x2="this photo" title="Tap twice to remove" data-item="${item}" data-pid="${pid}" aria-label="Remove photo (tap twice)">&times;</button><button class="mv" data-a="mvphoto" data-item="${item}" data-pid="${pid}" aria-label="Move photo to ${sec?'an':'another'} item">Move</button></div>`;
 const ADDP={N:2,MS:30000,wait:new Map(),W:[],Q:[],off:false,q:Promise.resolve(),
   tiles(target,open){return (this.wait.get((S.insp||{}).id+':'+target)||[]).map(x=>phTile(target,x.id,{url:x.url,open,sec:target.startsWith('sp-'),wait:x.id}))},
   /* ---- shrinking in the background ---- */
@@ -4905,6 +4914,24 @@ $app.addEventListener('click',e=>{const b=e.target.closest('[data-roll]');if(b)R
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[type=file][capture]')||!t.files.length)return;const L=[...t.files],at=Date.now();
   (async()=>{if(!ROLL.mode()&&!await ROLL.ready())return;if(!ROLL.on())return;for(const f of L)await ROLL.add(f,f.lastModified||at);if(ROLL.mode()==='dir'&&(await ROLL.waiting()).length)await ROLL.ready()})().catch(x=>console.warn('camera roll',x))},true);
 if(!EMBEDDED){setTimeout(()=>ROLL.run(),8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ROLL.on())ROLL.run()})}
+/* ---------- Order of the photos (Jacob 2027-01-02: "Sometimes the last photo i add i want to show up first or 3rd") ----------
+   Every photo in a photo grid shows its number. Tapping it shows the photos small; a tap on a place puts the photo there and the others move over.
+   Photos in a section header spot have no number: they keep their place in the list and are passed over.
+   The numbers are counted by CSS (.ord in 00-page), so adding, deleting or a header button never needs a redraw for them. */
+const PORD={
+  /* the list with pid at place `to` (0 = first) among the photos not in `used` */
+  move(L,pid,to,used=new Set()){const V=L.filter(p=>!used.has(p)),at=V.indexOf(pid);if(at<0)return L;V.splice(at,1);V.splice(Math.max(0,Math.min(to,V.length)),0,pid);let k=0;return L.map(p=>used.has(p)?p:V[k++])},
+  async used(pid){const s=S.insp.sections.find(x=>secAllPh(x).includes(pid));return s?hpItemSet(s,await designOf(S.insp)):new Set()},
+  async ask(item,pid){const it=findItem(item);if(!it)return;const used=await this.used(pid),V=(it.photos||[]).filter(p=>!used.has(p)),at=V.indexOf(pid);if(at<0||V.length<2||document.querySelector('.pordov'))return;
+    const pics=await Promise.all(V.map(async p=>`<img alt="" src="${await thumbURL(p)}">`)),o=document.createElement('div');o.className='overlay pordov';
+    o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="Change the order of the photos"><b>Where should photo ${at+1} go?</b><div class="muted">Tap a place. The other photos move over. The report uses this order.</div>
+      <div class="pordg">${V.map((p,i)=>`<button type="button" class="pordb${i===at?' on':''}" data-to="${i}" aria-label="${i===at?`Photo ${i+1}, the one you are moving`:`Put it at place ${i+1}`}">${pics[i]}<b>${i+1}</b>${i===at?'<span>This one</span>':''}</button>`).join('')}</div><button type="button" class="btn" data-x>Cancel</button></div>`;
+    document.body.appendChild(o);o.querySelector('.pordb.on').focus({preventScroll:true});
+    o.onclick=async e=>{const b=e.target.closest('.pordb');if(!b){if(e.target===o||e.target.closest('[data-x]'))o.remove();return}
+      o.remove();const to=+b.dataset.to;if(to===at)return;
+      /* looked up again: sync may have brought in a newer copy while the box was open */
+      const now=findItem(item);if(!now||!(now.photos||[]).includes(pid))return;now.photos=this.move(now.photos,pid,to,await this.used(pid));await saveInsp();await rerender();toast(`Photo ${at+1} is now photo ${to+1}`)}}
+};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -13125,7 +13152,7 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
       <button type="button" class="btn primary" data-x>Done</button>`,(d,close)=>{
       d.querySelectorAll('[data-rot]').forEach(x=>x.onclick=async()=>{x.disabled=true;await rotPhoto(k,+x.dataset.rot);i.updatedAt=Date.now();d.querySelector('.pfprev').src=await photoURL(k);x.disabled=false;S.pfDirty=1});
       d.querySelectorAll('[data-sz]').forEach(x=>x.onclick=()=>{const v=+x.dataset.sz;i.phsz={...(i.phsz||{})};if(v)i.phsz[k]=v;else delete i.phsz[k];close();pfRedraw()});
-      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const L=W.list,ix=L.indexOf(k),j=ix+ +x.dataset.mv;if(j<0||j>=L.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(ix,1);L.splice(j,0,k);close();pfRedraw()});
+      d.querySelectorAll('[data-mv]').forEach(x=>x.onclick=async()=>{const L=W.list,used=await PORD.used(k),n=L.filter(p=>!used.has(p)),j=n.indexOf(k)+ +x.dataset.mv;/* header photos are passed over */if(j<0||j>=n.length){toast(j<0?'Already the first photo':'Already the last photo');return}L.splice(0,L.length,...PORD.move(L,k,j,used));close();pfRedraw()});
       const mk=d.querySelector('[data-mk]');if(mk)mk.onclick=async()=>{close();S.pfY=scrollY;await openMarkup(W.it,k)};
       const del=d.querySelector('[data-del]');if(del)del.onclick=async()=>{close();if(!(await ask('Delete this photo from the inspection?','Delete')))return;W.list.splice(W.list.indexOf(k),1);hpUnlink(k);if(i.phsz)delete i.phsz[k];await DB.del('photos',k);pfRedraw()};
       d.closest('.overlay').addEventListener('click',e=>{if((e.target===d.parentElement||e.target.closest('[data-x]'))&&S.pfDirty){S.pfDirty=0;pfRedraw()}})});return}
@@ -16228,6 +16255,7 @@ $app.addEventListener('click',async e=>{
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
+  case 'phord':await PORD.ask(b.dataset.item,b.dataset.pid);break;
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
@@ -17632,4 +17660,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myemstr3';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myen52q3';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
