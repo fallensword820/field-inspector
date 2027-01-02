@@ -40,6 +40,13 @@ for(const size of process.env.SIZE?[process.env.SIZE]:['phone','tablet','pc']){c
   await p.locator('[data-a="dzsave"]').first().click();await p.waitForTimeout(700);const srt=o=>JSON.stringify(Object.entries(o).sort());ok(srt(await T(`(async()=>(await DB.get('templates',__t)).design.tsz)()`))===srt(SET),N+'Save design keeps them');
   const b=await rep(),W={Kitchen:20,Electric:16,'Outlets:':14,'Three-prong':9.5,'Plain comment.':10.5,'Safety comment.':18,'Made large.':12.6,'Typed note.':10.5,'First line':8};
   ok(Object.entries(W).every(([k,v])=>b[k]===v),N+'each part prints at its own size',JSON.stringify(b));ok(['Electric','Outlets:','Three-prong','Plain comment.','Safety comment.','Typed note.'].every(k=>b['tbl '+k]===W[k]),N+'also in a section printed as a table',JSON.stringify(b));
+  /* A label's Aa button has no text size; a Large picked there before stays and prints as it did (Jacob 2027-01-02) */
+  await edit();await T(`(async()=>{labelsOf(S.tpl).find(l=>l.k==='maint').sz='L';OPEN.add('tlbl');await render()})()`);
+  await p.locator('[data-a="tlstyle"]').first().click();{const d=p.locator('.overlay .dialog');ok(await d.locator('[data-sz]').count()===0&&/Text size is set in the template settings/.test(await d.innerText()),N+"a label's Aa has no text size");await p.shot('5-label','.overlay .dialog');
+   await d.locator('[data-col="green"]').click();await d.locator('button.primary').click();await p.waitForTimeout(250)}
+  ok(await T(`(()=>{const l=labelsOf(S.tpl).find(x=>x.k==='maint');return l.sz==='L'&&l.color==='green'&&!/font-size/.test(document.querySelector('[data-a="tlstyle"]').getAttribute('style'))&&TSZ.auto(designFrom(S.tpl),'l:'+l.k,l)===12.5})()`),N+'a size picked there earlier is kept');
+  await p.locator('[data-a="tladd"]').click();ok(await p.locator('.overlay [data-sz]').count()===0,N+'nor has a new label');await p.locator('.overlay [data-x]').click();
+  await p.locator('[data-a="dzstyle"]').first().click();ok(await p.locator('.overlay [data-sz]').count()===4,N+'other Aa boxes still have it');await p.locator('.overlay [data-x]').click();
   /* One section with its own row style; the other keeps the template's */
   await edit();ok(await p.locator('[data-a="hsedit"]').count()===0&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),N+'the heading styles are no longer in Edit template too');
   const rows=()=>T(`(async()=>{const r=await pdfHTML(await DB.get('inspections','demo-insp-2')),d=document.createElement('div');d.innerHTML=r.html;document.body.append(d);const o=['s0','s1'].map(k=>getComputedStyle([...d.querySelectorAll('[data-sid="'+k+'"] .rrow')].find(x=>x.textContent==='Outlets:')).color);d.remove();return o.join('|')})()`);
