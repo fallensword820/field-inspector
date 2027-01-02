@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 8:19 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 1, 2027, 8:23 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -365,7 +365,9 @@ button.stbox{border-color:var(--accent);cursor:pointer;width:44px;height:44px;mi
 .mkbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px}
 .mkbar button{font:inherit;font-weight:650;font-size:14px;border:1px solid #3a4652;background:#1b232c;color:#f2f6fa;border-radius:9px;min-height:42px;padding:0 12px;cursor:pointer}
 .mkbar button.on{background:#f2f6fa;color:#0b0f13}
-.mkbar .sw{border-color:#0b0f13}
+.mkbar .sw{border:2px solid #5b6875;min-height:0;padding:0;width:40px;height:40px;border-radius:50%}.mkbar .sw.on{box-shadow:0 0 0 2px #0b0f13,0 0 0 5px #f2f6fa}
+.mkcols{padding-bottom:2px}.mkcols .palrow{justify-content:center;gap:9px}.mkcols .rgbbox{justify-content:center;background:#1b232c;border-color:#3a4652}.mkcols .rgbbox label{color:#f2f6fa}.mkcols .rgbbox .btn{background:#2e7d4f;border-color:#2e7d4f}
+.mkw{display:grid;place-items:center;width:46px;padding:0!important}.mkw svg{display:block}.mkw:disabled{opacity:.35;cursor:default}
 .mkbar .save{background:#2e7d4f;border-color:#2e7d4f}
 .mkstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mkstage canvas{touch-action:none;display:block;background:#222}
@@ -2544,7 +2546,7 @@ const THUMB={PX:300,/* thumbnails made together with their photo (ADDP), stored 
     if(!/pdf/.test(p.blob.type))try{const M=p.orig?p.marks||[]:[],bm=await createImageBitmap(M.length?p.orig:p.blob),k=this.PX/Math.min(bm.width,bm.height);
       if(k<1||M.length||p.blob.size>60000){const f=Math.min(1,k),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*f));c.height=Math.max(1,Math.round(bm.height*f));
         const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
-        x.scale(f,f);for(const q of M)drawMark(x,{...q,w:q.w*(q.t==='text'?1.5:2.6)});blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78))}
+        x.scale(f,f);const nw=Math.max(4,Math.round(Math.max(bm.width,bm.height)/160))*2.6;/* lines at least this wide; a fat one is wide enough already */for(const q of M)drawMark(x,{...q,w:q.t==='text'?q.w*1.5:Math.max(q.w,nw)});blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78))}
       bm.close()}catch(e){blob=null}
     /* saved only when the photo is still the one it was made from */
     await new Promise((res,rej)=>{const t=DB.db.transaction(['settings','thumbs'],'readwrite'),g=t.objectStore('settings').get('_pm-'+id);
@@ -3042,7 +3044,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1770 test","t":1798852741138};
+const APP_BUILD={"v":"1.1773 test","t":1798853015645};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -4733,6 +4735,20 @@ const FNT={
     return doc}
 };
 {const s=document.createElement('style');s.id='fntcss';s.textContent=FNT.css();document.head.append(s)}
+/* ---------- Photo mark-up: colors and thickness (Jacob 2027-01-02) ----------
+   The color buttons are a palette like the others (PAL.mark, palRow in 05): add with the wheel or RGB, remove with Edit colors, synced and in backups.
+   Thickness is for arrows, circles, boxes and drawing. Every mark keeps its own color and width (m.c, m.w), so changing these never touches marks already made.
+   The color and thickness last used are remembered on each device. openMarkup and drawMark are in 11. */
+const MKOPT={COLS:[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']],
+  /* times the normal width, name, line width on the button */
+  WIDE:[[.6,'Thin',2],[1,'Normal',4],[2,'Thick',8],[3.2,'Extra thick',13]],
+  label:v=>(MKOPT.COLS.find(c=>c[0]===v)||[,v.toUpperCase()])[1],
+  /* the color to draw with: this one, or the last one used, as long as it is still among the buttons */
+  color:c=>[c,localGet('mkcol'),PAL.mark[0]].find(x=>x&&PAL.mark.includes(x))||'#ff2d2d',
+  wide:()=>{const w=+localGet('mkwide');return MKOPT.WIDE.some(x=>x[0]===w)?w:1},
+  wideHTML:on=>MKOPT.WIDE.map(([k,l,w])=>`<button type="button" class="mkw${k===on?' on':''}" data-wide="${k}" aria-pressed="${k===on}" title="${l}" aria-label="${l} lines"><svg width="28" height="18" aria-hidden="true"><line x1="7" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/></svg></button>`).join(''),
+  /* how light a color is, 0 to 1 */
+  lum:c=>{const n=parseInt(String(c).slice(1),16)||0;return ((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255}};
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -4801,15 +4817,17 @@ const designFrom=t=>{const d={...DESIGN0,...((t&&t.design)||{})};d.propAt=propAt
 /* ---------- Shared color palette (editable: add any color from the color wheel, remove swatches) ---------- */
 const PALDEF=()=>({text:CCOL.map(c=>c.k).filter(Boolean),hl:HCOL.map(h=>h.k).filter(Boolean),bg:BGCOLS.map(b=>b[0]),
   /* invoices and receipts (Jacob 2026-12-27): their own list, so removing a color there never takes it out of the template editor */
-  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a']});
+  rc:['#000000','#5f6b77','#16324f','#0000ff','#1f5fa8','#1a2f6b','#2e7d4f','#00796b','#b3261e','#c2185b','#c55a11','#9c6500','#6a3fa0','#546e7a'],
+  /* photo mark-up (Jacob 2027-01-02) */mark:MKOPT.COLS.map(c=>c[0])});
 let PAL=PALDEF();
 /* Takes over a stored palette. A kind it doesn't have (saved before that kind existed) is left as it is, or with def put back to the standard colors. */
 const palLoad=(r,def)=>{const D=PALDEF();for(const k of Object.keys(D))if(Array.isArray(r[k]))PAL[k]=r[k];else if(def)PAL[k]=D[k]};
-const savePal=()=>DB.put('settings',{id:'palette',...PAL});
-const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'?v:'#'+v;
-const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
+/* 'palchange' comes after the buttons on the screen are redrawn (photo mark-up listens to it) */
+const savePal=()=>{setTimeout(()=>document.dispatchEvent(new Event('palchange')));return DB.put('settings',{id:'palette',...PAL})};
+const palCss=(kind,v)=>kind==='text'?colOf(v).v:kind==='hl'?hlCss(v):kind==='rc'||kind==='mark'?v:'#'+v;
+const palLabel=(kind,v)=>kind==='text'?colOf(v).label:kind==='hl'?(HC[v]?HC[v].label:v.toUpperCase()):kind==='rc'?v.toUpperCase():kind==='mark'?MKOPT.label(v):((BGCOLS.find(b=>b[0]===v)||[])[1]||'#'+v);
 /* How a swatch applies its value in each place it is used */
-const palAttrs=(mk,v)=>mk==='col'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
+const palAttrs=(mk,v)=>mk==='col'||mk==='mark'?`data-col="${esc(v)}"`:mk==='hl'?`data-hl="${esc(v)}"`:mk==='bg'?`data-bg="${esc(v)}"`:mk==='dzacc'?`data-a="dz" data-k="accent" data-v="${esc(v)}"`
   :mk==='pbdr'?`data-a="dz" data-k="bdC" data-v="${esc(v)}"`:mk.startsWith('rc:')?`data-a="o-rcv" data-k="${mk.slice(3)}" data-v="${esc(v)}"`:mk==='rtefore'?`data-rte="fore" data-v="#${colOf(v).hex}"`:mk==='rtehili'?`data-rte="hili" data-v="${isHex(v)?v:'#'+HLHEX[v]}"`:'';
 const palBtn=(kind,mk,v,on)=>`<button type="button" class="sw${on?' on':''}" ${palAttrs(mk,v)} style="background:${palCss(kind,v)}" title="${esc(palLabel(kind,v))}" aria-label="${esc(palLabel(kind,v))}"><span class="palx" data-paldel="${kind}|${esc(v)}" data-x2="this color" title="Tap twice to remove" aria-label="Remove this color">&times;</span></button>`;
 function palRow(kind,mk,cur,lead=''){return `<div class="swrow palrow" data-pal="${kind}" data-mk="${mk}" data-cur="${esc(cur||'')}">${lead}${PAL[kind].map(v=>palBtn(kind,mk,v,cur===v)).join('')}
@@ -4822,7 +4840,7 @@ document.addEventListener('click',e=>{
   const ed=e.target.closest('[data-paledit]');if(ed){e.preventDefault();e.stopPropagation();const row=ed.closest('.palrow');row.classList.toggle('editing');ed.textContent=row.classList.contains('editing')?'Done':'Edit colors';
     if(row.dataset.pal==='rc'&&!row.classList.contains('editing'))rerender();/* a removed color that is still in use shows again, with Save this color */return}
   const rs=e.target.closest('[data-palreset]');if(rs){e.preventDefault();e.stopPropagation();const row=rs.closest('.palrow'),kind=row.dataset.pal;
-    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
+    askReset(`Your ${{text:'text',hl:'highlight',bg:'heading and border',rc:'receipt',mark:'photo mark-up'}[kind]||''} color buttons go back to the ones the app came with. Colors you added are removed from the buttons.`,'Anything that already uses a color keeps it.').then(y=>{if(!y)return;PAL[kind]=PALDEF()[kind];savePal();
     document.querySelectorAll(`.palrow[data-pal="${kind}"]`).forEach(r=>{r.querySelectorAll('.sw:not(.palplus)').forEach(n=>{if(n.querySelector('[data-paldel]'))n.remove()});r.querySelector('.palplus').insertAdjacentHTML('beforebegin',PAL[kind].map(v=>palBtn(kind,r.dataset.mk,v,false)).join(''))});
     row.classList.remove('editing');row.querySelector('[data-paledit]').textContent='Edit colors';toast('Colors reset');if(kind==='rc')rerender()});return}
   const sv=e.target.closest('[data-palsave]');if(sv){e.preventDefault();e.stopPropagation();const [kind,v]=sv.dataset.palsave.split('|');if(!PAL[kind].includes(v)){PAL[kind].push(v);savePal()}
@@ -12932,15 +12950,16 @@ async function pfAct(a,b){const i=S.insp,k=b.dataset.k;
 /* ---------- Photo markup: arrows, circles, boxes, freehand ---------- */
 /* Draws one mark. m.w = line width in the canvas's own pixels. Also used for the thumbnails (03c-thumbnails.js). */
 function drawMark(ctx,m){const [a,b]=[m.p[0],m.p[m.p.length-1]];ctx.save();ctx.strokeStyle=m.c;ctx.fillStyle=m.c;ctx.lineWidth=m.w;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.shadowColor=m.c==='#000000'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
+  ctx.shadowColor=MKOPT.lum(m.c)<.12?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';ctx.shadowBlur=m.w*.8;ctx.beginPath();
   if(m.t==='text'){const fs=m.w*7;ctx.shadowBlur=0;ctx.font=`700 ${fs}px system-ui,Arial,sans-serif`;ctx.textBaseline='middle';
     const lines=String(m.s).split('\n'),tw=Math.max(...lines.map(l=>ctx.measureText(l).width)),pad=fs*.3,lh=fs*1.2,x=a[0],y=a[1];
-    ctx.fillStyle=m.c==='#ffffff'||m.c==='#ffd400'?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
+    ctx.fillStyle=MKOPT.lum(m.c)>.65?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';ctx.fillRect(x-pad,y-lh/2-pad,tw+pad*2,lh*lines.length+pad*2-lh*.2);
     ctx.fillStyle=m.c;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));ctx.restore();return}
   if(m.t==='pen'){ctx.moveTo(m.p[0][0],m.p[0][1]);for(const q of m.p)ctx.lineTo(q[0],q[1]);ctx.stroke()}
   else if(m.t==='box'){ctx.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
   else if(m.t==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2||1,Math.abs(b[1]-a[1])/2||1,0,0,Math.PI*2);ctx.stroke()}
-  else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=m.w*4.5;
+  else if(m.t==='arrow'){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=Math.min(m.w*4.5,Math.hypot(b[0]-a[0],b[1]-a[1])*.75);
+    ctx.lineWidth=h/4.5;/* a fat arrow drawn very short gets smaller as a whole, so it still looks like an arrow */
     ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]-Math.cos(ang)*h*.6,b[1]-Math.sin(ang)*h*.6);ctx.stroke();
     ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));ctx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));ctx.closePath();ctx.fill()}
   ctx.restore()}
@@ -12948,19 +12967,19 @@ async function openMarkup(it,pid){
   const rec=await DB.get('photos',pid);if(!rec)return;
   let base;try{base=await createImageBitmap(rec.orig||rec.blob)}catch(e){toast('Could not open this photo');return}
   const W=base.width,H=base.height,LW=Math.max(4,Math.round(Math.max(W,H)/160));
-  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color='#ff2d2d',cur=null;
+  let marks=JSON.parse(JSON.stringify(rec.marks||[])),tool='arrow',color=MKOPT.color(),wide=MKOPT.wide(),cur=null;
   const TOOLS=[['arrow','Arrow'],['circle','Circle'],['box','Box'],['pen','Draw'],['text','Text']];
-  const COLS=[['#ff2d2d','Red'],['#ffd400','Yellow'],['#ffffff','White'],['#2f8cff','Blue'],['#000000','Black']];
   const o=document.createElement('div');o.className='mk';o.setAttribute('role','dialog');o.setAttribute('aria-label','Mark up photo');
   o.innerHTML=`<div class="mkbar">${TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${k===tool?'on':''}">${l}</button>`).join('')}</div>
    <div class="mkstage"><canvas width="${W}" height="${H}"></canvas></div>
-   <div class="mkbar">${COLS.map(([c,l])=>`<button class="sw${c===color?' on':''}" data-col="${c}" style="background:${c};min-height:0;padding:0" aria-label="${l}"></button>`).join('')}
-   <button data-undo>Undo</button><button data-clear>Clear</button></div>
+   <div class="mkbar mkcols">${palRow('mark','mark',color)}</div>
+   <div class="mkbar">${MKOPT.wideHTML(wide)}<button data-undo>Undo</button><button data-clear>Clear</button></div>
    <div class="mkbar"><button data-cancel style="flex:1">Cancel</button><button data-cover>Use as cover</button><button data-save class="save" style="flex:1">Save</button></div>`;
   document.body.appendChild(o);
   const cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),stage=o.querySelector('.mkstage');
   const fit=()=>{const r=stage.getBoundingClientRect();const k=Math.min(r.width/W,r.height/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};fit();
-  addEventListener('resize',fit);
+  const ro=new ResizeObserver(fit);ro.observe(stage);/* also when the RGB boxes open or close */
+  const showCol=()=>{color=MKOPT.color(color);o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x.dataset.col===color));o.querySelector('.palrow').dataset.cur=color};document.addEventListener('palchange',showCol);
   const draw=()=>{ctx.drawImage(base,0,0);for(const m of marks)drawMark(ctx,m);if(cur)drawMark(ctx,cur)};draw();
   const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]};
   const askText=()=>new Promise(res=>{const d=document.createElement('div');d.className='overlay';d.style.zIndex=1001;
@@ -12968,14 +12987,15 @@ async function openMarkup(it,pid){
     document.body.appendChild(d);const ta=d.querySelector('textarea');ta.focus();d.querySelector('[data-x]').onclick=()=>{d.remove();res(null)};d.querySelector('form').onsubmit=ev=>{ev.preventDefault();d.remove();res(ta.value.trim()||null)}});
   cv.addEventListener('pointerdown',async e=>{e.preventDefault();const q=pt(e);
     if(tool==='text'){const t=await askText();if(t){marks.push({t:'text',c:color,w:LW,p:[q],s:t});draw()}return}
-    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:LW,p:[q,q]};draw()});
+    cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:Math.round(LW*wide*10)/10,p:[q,q]};draw()});
   cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.t==='pen')cur.p.push(q);else cur.p[1]=q;draw()});
   const end=()=>{if(!cur)return;const [a,b]=[cur.p[0],cur.p[cur.p.length-1]];if(cur.t==='pen'?cur.p.length>2:Math.hypot(b[0]-a[0],b[1]-a[1])>LW*2)marks.push(cur);cur=null;draw()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  const close=()=>{removeEventListener('resize',fit);o.remove()};
+  const close=()=>{ro.disconnect();document.removeEventListener('palchange',showCol);o.remove()};
   o.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t))}
-    else if(t.dataset.col){color=t.dataset.col;o.querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===t))}
+    if(t.dataset.tool){tool=t.dataset.tool;o.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===t));o.querySelectorAll('[data-wide]').forEach(x=>x.disabled=tool==='text')/* labels have one size */}
+    else if(t.dataset.col){color=t.dataset.col;localSet('mkcol',color,true);showCol()}
+    else if(t.dataset.wide){wide=+t.dataset.wide;localSet('mkwide',wide,true);o.querySelectorAll('[data-wide]').forEach(x=>{x.classList.toggle('on',x===t);x.setAttribute('aria-pressed',x===t)})}
     else if(t.hasAttribute('data-undo')){marks.pop();draw()}
     else if(t.hasAttribute('data-clear')){marks=[];draw()}
     else if(t.hasAttribute('data-cancel'))close();
@@ -17372,4 +17392,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-mydqh6ba';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-mydqn251';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
