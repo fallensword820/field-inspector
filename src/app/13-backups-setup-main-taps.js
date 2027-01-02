@@ -784,6 +784,7 @@ $app.addEventListener('click',async e=>{
   case 'shlink':await shLinkGo(b.dataset.k);break;
   case 'shrow':await shRowGo(b.dataset.k);break;
   case 'rcopy':await RCP.go(b.dataset.k);break;
+  case 'tisetb':{const d=$app.querySelector(`details[data-det="${CSS.escape(b.dataset.detBtn)}"]`);if(d)d.open=!d.open;break}
   case 'shhid':await shHidGo(b.dataset.k);break;
   case 'shcmt':await shCmt(b.dataset.k);break;
   case 'shroom':await shRoomFix(b.dataset.k);break;
@@ -1054,7 +1055,7 @@ $app.addEventListener('keyup',e=>{if(e.target.classList&&e.target.classList.cont
 /* Agreements screen: a new name shows on the buttons above while it is typed */
 $app.addEventListener('input',e=>{const d=e.target.dataset,id=d.rs==='agName'?'std':d.agf==='name'?d.agx:'';if(!id)return;const nm=e.target.value.trim()||(id==='std'?'Standard agreement':'(no name)');
   for(const x of $app.querySelectorAll('[data-agn]'))if(x.dataset.agn===id)x.textContent=nm});
-$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det)}},true);
+$app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.spm)SPM.set(d.dataset.spm,!d.open);if(d.dataset&&d.dataset.det){d.open?OPEN.add(d.dataset.det):OPEN.delete(d.dataset.det);const tb=d.classList.contains('inbar')&&$app.querySelector(`[data-det-btn="${CSS.escape(d.dataset.det)}"]`);if(tb)tb.setAttribute('aria-expanded',String(d.open))}},true);
 document.addEventListener('visibilitychange',async()=>{if(document.hidden){await saveInsp();if(Sync.on()&&Sync.waiting)Sync.run()}});
 
 /* Built-in reference diagrams for the Standard Residential template's Grounds section (added once) */
