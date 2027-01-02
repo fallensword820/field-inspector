@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#b3261e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 2:17 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
+</head><body><style>body .top{box-shadow:inset 0 -3px #ff5a4f}</style><div style="background:#b3261e;color:#fff;text-align:center;font:700 12px/1.4 system-ui,sans-serif;padding:4px 8px">TEST VERSION (built Jan 2, 2027, 2:30 PM) · separate data · not the live app · Google: templates only</div><title>Field Inspector TEST</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one-column phone tool; sticky top bar, stacked cards, thumb-sized controls. */
@@ -396,6 +396,10 @@ span.qchip{display:inline-flex;align-items:center}
 .fld.full{grid-column:1/-1}
 /* X on each Property & client setting (04u): in the corner above the box, clear of the line. */
 .infol.ix{container-type:inline-size}.infol.ix>.fld{padding-top:6px}.infol.ix>.fld>label{padding-right:48px}@container (max-width:320px){.infol.ix>#fx_client{padding-top:28px}}.infol .fldx{position:absolute;top:-10px;right:0;width:44px;height:38px;font-size:18px}.fldoff{min-height:38px;padding-right:54px}.fldn{opacity:.6}.fldoff .offnote{font-weight:400}
+/* Property & client settings in Edit template (04v) */
+.tflist{display:flex;flex-direction:column;gap:6px}.tfrow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:3px 6px 3px 2px;background:var(--surface);min-height:50px}.tfrow.drag{position:relative;z-index:2;border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.tfgrip{appearance:none;border:0;background:none;color:var(--ink-2);font-size:20px;width:44px;height:44px;flex:none;cursor:grab;touch-action:none}.tfname{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.tfrow.x>.tfname{opacity:.6}.tfname.own{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);text-align:left;padding:2px 0;min-height:44px;cursor:pointer}.tfname.own small{display:block;font-weight:400;color:var(--ink-2)}
+.tfrow>.qchip{flex:none;padding-left:10px;padding-right:10px}.tfrow>.mini{width:44px;height:44px;font-size:18px}.tflock{width:44px;text-align:center;flex:none}
 /* Black lines between the Property & client fields (Jacob 2027-01-02). The line sits in the middle of the gap above each field; side by side, it runs on across the gap between the columns,
    and a line down the middle parts the two (the fields after the full-width ones sit in pairs). White in dark colors, same as the line between an item's rows. */
 .infol{--rwl:#000;gap:27px;overflow:clip;overflow-clip-margin:4px}:root[data-theme="dark"] .infol{--rwl:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .infol{--rwl:#fff}}.infol>.fld{position:relative}
@@ -2392,7 +2396,7 @@ const listish=a=>a==null||(Array.isArray(a)&&(a.length===0||idList(a)));
 const primList=a=>Array.isArray(a)&&a.every(x=>x==null||typeof x!=='object');
 function merge3(base,mine,theirs,mineLater){const flags=[];
   const label=(ctx,key)=>{const f=MERGE_LBL[key]||key;if(ctx.sec&&ctx.item)return `${ctx.sec.name} › ${ctx.item.name}: ${f}`;if(ctx.sec)return `${ctx.sec.name}: ${f}`;
-    if(ctx.info)return `Property & client: ${(typeof FMAP!=='undefined'&&FMAP[key]&&FMAP[key].l)||key}`;return key==='notes'?'General notes':f};
+    if(ctx.info)return `Property & client: ${(typeof FMAP!=='undefined'&&FMAP[key]&&FMAP[key].l)||(/^c_/.test(key)?'your own setting':key)}`;return key==='notes'?'General notes':f};
   const flag=(ctx,key)=>{if(!MERGE_QUIET.has(key)&&!ctx.quiet)flags.push({id:'mf-'+Math.random().toString(36).slice(2,10),s:ctx.sec?ctx.sec.id:'',i:ctx.item?ctx.item.id:'',label:label(ctx,key)})};
   function val(b,m,t,ctx,key){
     if(meq(m,t))return m;if(meq(b,m))return t;if(meq(b,t))return m;
@@ -3033,7 +3037,7 @@ const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.
    own section (phOff 1 = not needed, 0 = needed after all) says otherwise. The template's own pictures (tp) never count.
    load() runs before each screen or check that uses it, so a template change also works in inspections already started. */
 const PHN={T:null,by:new Map(),tp:new Set(),skip:false,
-  async load(i){const A=await DB.view('templates');this.by=new Map([...A].reverse().map(t=>[t.name,t]));const T=this.T=i._tpl||this.by.get(i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
+  async load(i){const A=await DB.view('templates');TFL.by=this.by=new Map([...A].reverse().map(t=>[t.name,t]));const T=this.T=i._tpl||this.by.get(i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
     this.tp=new Set(((T&&T.sections)||[]).flatMap(s=>[s.hpL,s.hphoto,s.hpR,...(s.refs||[]).map(r=>r.pid)]).filter(Boolean))},
   /* the template's copy of a section, also for another inspection than the open one */
   sec(s,i){const at=L=>(L||[]).find(x=>x.name===baseName(s))||(L||[]).find(x=>x.name===s.name);i=i||S.insp||{};const T=this.T&&this.T.name===i.templateName?this.T:this.by.get(i.templateName),r=(T&&at(T.sections))||at(i.library)||{};this.par.set(r,[T&&T.sections,i.library]);return r},
@@ -3084,7 +3088,7 @@ function secNavPaint(){if(S.view!=='sec'||!S.insp)return;ROOM.later();
 const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-');return `${+m}/${+dd}/${y}`};
 
 /* ---------- Views ---------- */
-const APP_BUILD={"v":"1.1895 test","t":1798917448937};
+const APP_BUILD={"v":"1.1899 test","t":1798918214945};
 const verTag=()=>`<div class="ver" title="App version and when it was last updated"><b>Version ${esc(APP_BUILD.v)}</b>${APP_BUILD.t?`<span>Updated ${esc(new Date(APP_BUILD.t).toLocaleString('en-US',{month:'short',day:'numeric'}))}, ${esc(new Date(APP_BUILD.t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</span>`:''}</div>`;
 /* Every screen has the version, the sync light and the ⋮ button at the top (Jacob 2026-12-22, 12-23), so they live here and not in the screens.
    right = the screen's own buttons: either its own ⋮ (which must then also offer More), or word buttons (Word, PDF, Preview).
@@ -3167,9 +3171,10 @@ async function vHome(){
 
 async function vNew(){
   const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
+  S.ntpls=[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)];
   return topbar('New inspection')+`<main><div class="card">
-  <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
-  ${infoFields({date:today(),time:'',inspector:meName()})}
+  <label class="f">Template<select id="n_tpl">${S.ntpls.map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
+  <div id="n_fields">${infoFields(S.nv={date:today(),time:'',inspector:meName()},null,S.ntpls[0])}</div>
   </div>${CALI.box()}<button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
 /* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
@@ -3210,8 +3215,8 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
-function infoFields(v,i){/* i: the open inspection, whose settings each get an X (INFX) */
-  return `<div class="grid2 infol${i?' ix':''}">${FIELDS.map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+function infoFields(v,i,t){/* i: the open inspection, whose settings each get an X (INFX). t: the template on New inspection. Which settings, in which order: TFL */
+  return `<div class="grid2 infol${i?' ix':''}">${(i?TFL.list(i):TFL.fresh(t)).map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`,f.full||f.k==='city'||f.k==='client')).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
@@ -3224,12 +3229,14 @@ async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)ret
 async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
   el.innerHTML=m.length?`<div class="sugglist" role="listbox" aria-label="Saved clients">${m.map((x,k)=>`<button type="button" class="li" role="option" data-a="iclsel" data-ix="${k}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="muted">${[x.phone,x.email].filter(Boolean).map(esc).join(' · ')||'No phone or email saved'}</div></div><span class="pill ok">Use</span></button>`).join('')}</div>`:''}
 const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Inspection date',fmtDate(inf.date)],
-  ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
+  ...(inf._f||FIELDS).filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
-const homeKV=inf=>FIELDS.filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
+const homeKV=inf=>(inf._f||FIELDS).filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
 /* The same details grouped for the report's own Property information page (Jacob 2026-12-27) */
 const PROP_DAY=['weather','recentRain','ground','temp','lowTemp','time','endTime','present'];
 const propGroups=(inf,addr,inspector)=>{const f=(k)=>[FMAP[k].l,inf[k]],home=FIELDS.filter(x=>!['address','city','client','phone','email','date','inspector',...PROP_DAY].includes(x.k)).map(x=>f(x.k));
+  if(inf._f){/* the template's own order; a setting of his own goes with the one above it */const P=[],Q=[];let day=false;for(const x of inf._f){if(['address','city','client','phone','email','date','inspector'].includes(x.k))continue;if(!TFL.own(x.k))day=PROP_DAY.includes(x.k);(day?Q:P).push([x.l,inf[x.k]])}
+    return [['The property',[['Address',addr],['Client',inf.client],...P]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...Q]]].map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)}
   return [['The property',[['Address',addr],['Client',inf.client],...home]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...['time','endTime','present','weather','recentRain','ground','temp','lowTemp'].map(f)]]]
     .map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)};
 async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
@@ -3510,7 +3517,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.font?{font:p.font}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
-  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{})}}
+  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{}),...(old.fdef?{fdef:{...old.fdef}}:{})}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
    so the report's summary lists what is still open. Client and property stay; the date is today. */
@@ -3784,7 +3791,7 @@ async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}
   <div class="row"><label class="btn small grow" for="cov_cam">Take photo</label><label class="btn small grow" for="cov_gal">Choose photo</label>${c?'<button class="btn small danger" data-a="delcover">Remove</button>':''}</div>
   <input type="file" id="cov_cam" data-cover accept="image/*" capture="environment" hidden><input type="file" id="cov_gal" data-cover accept="image/*" hidden></div>`}
-async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
+async function vInfo(){await TFL.need();TFL.names(S.insp);const T=TFL.tpl(S.insp);return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div>${T&&T.id&&!S.insp._tpl&&!S.insp.example&&can('templates')&&!hoOut(S.insp)?`<button class="linkbtn" style="align-self:center;min-height:44px" data-a="tplset" data-id="${esc(T.id)}" data-det="tfld">Change the order, add or delete settings (Edit template)</button>`:''}<button class="btn primary block" data-a="back">Done</button></main>`}
 
 /* ---------- Side-by-side panels: drag bar ---------- */
 /* Drag the bar between two panels to change their widths (Jacob 2026-12-22). Each screen keeps its own width on this device, as a percent
@@ -4082,7 +4089,7 @@ const THIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,tk:null,busy:false
       const w=!e(b.name,a.name)?'renamed':n(a.mrows)<n(b.mrows)?'row removed':n(a.mrows)>n(b.mrows)?'row added':n(a.comments)<n(b.comments)?(k=>k>1?k+' comments removed':'comment removed')(n(b.comments)-n(a.comments)):n(a.comments)>n(b.comments)?(k=>k>1?k+' comments added':'comment added')(n(a.comments)-n(b.comments)):
         !e(a.comments,b.comments)?(e(a.comments.map(c=>c.t).sort(),b.comments.map(c=>c.t).sort())&&!e(a.comments.map(c=>c.t),b.comments.map(c=>c.t))?'comments moved':'comment changed'):!e([a.mats,a.mrows,a.matName],[b.mats,b.mrows,b.matName])?'choices changed':'settings changed';
       return `${nm}: ${w}`+many(I.length)}
-    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',lbls:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overviews for inspection types',sections:'Template'},t=K.find(k=>k[0]==='t');if(t)return (T[t.slice(2)]||'Template settings')+' changed';
+    const T={name:'Template name',overview:'Overview page',design:'Heading and comment style',defStyle:'★ default style',lbls:'Comment labels',sumLbl:'Summary choices',ovTypes:'Overviews for inspection types',sections:'Template'},t=K.find(k=>k[0]==='t');if(t==='t:flds')return TFL.step(...val(t));if(t)return (T[t.slice(2)]||'Template settings')+' changed';
     const s=K.find(k=>k[0]==='s');if(!s)return 'Change';const [b,a]=val(s),p=x=>[x.hphoto,x.hpL,x.hpR,n(x.refs),n(x.links)],less=(x,y)=>['hphoto','hpL','hpR'].some(k=>y[k]&&!x[k])||n(x.refs)<n(y.refs)||n(x.links)<n(y.links);
     return ((a||b).name||'Section')+(!b||!a?': section changed':b.name!==a.name?': renamed':!e(a.items,b.items)?': items moved':!e(p(a),p(b))?(less(a,b)?': '+(n(a.refs)<n(b.refs)?'always-in-report item':n(a.links)<n(b.links)?'link':'header photo')+' removed':': photos or links changed'):': settings changed')},
   /* Redraw as little as possible (a full redraw of a big template takes 2 s on a phone), open what holds the change and go there */
@@ -4295,7 +4302,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   pieces(o){const M=new Map();if(!o)return M;if(S.view==='new'){for(const e of this.form())M.set(e.id,JSON.stringify(e.type==='checkbox'?e.checked:e.value));return M}
     if(S.view==='design'){M.set('design',JSON.stringify(o.design||null));return M}
     for(const k of Object.keys(o))if(!this.skips(k)&&o[k]!==undefined)M.set(k,JSON.stringify(o[k]));return M},
-  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_client')FLN.paint(e);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
+  set(P){const o=this.root();if(S.view==='new'){const n=P.get('n_tpl'),s=document.getElementById('n_tpl');if(n&&s){s.value=JSON.parse(n);TFL.swap()}for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_client')FLN.paint(e);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
     for(const [k,v] of P){if(v===undefined||(k==='design'&&S.view==='design'&&v==='null'))delete o[k];else o[k]=JSON.parse(v)}},
   look(){if(!this.on()){if(this.obj&&S.view!=='menu'&&S.view!=='mgrp'){this.obj=null;this.past=[];this.next=[]}return}
     const o=this.root(),key=(S.view==='receipt'?'job':S.view)+'/'+o.id;
@@ -4948,17 +4955,17 @@ const PORD={
 /* ---------- X on a Property & client setting: not needed on this inspection (Jacob 2027-01-02) ----------
    "Give me the option to X these sections. If something isn't filled in show on missing report info." Works like the x on an item (11f): a double tap fades the setting to
    one line and leaves it out of the report, what was filled in is kept, and the same X tapped twice brings it back.
-   insp.infoOff = {email:1}: this inspection only, never the template. Keys are removed again, so merge3 can combine two devices' copies.
+   insp.infoOff = {email:1}: this inspection only. 0 = brought back by hand. Which ones start X'd or are deleted is set per template (04v, which also explains 2).
    Report code gets its details through prnInsp, where a setting left out is blank (info._x names them, so the office's inspector name does not take its place).
    File names, the booking, the signed agreement, the radon page and the NPMA-33 form keep using what was filled in.
    Empty settings that are not left out are listed by RCHK (04r) and counted on the inspection screen: INFX.blank. */
 const INFX={
-  off:(i,k)=>!!(i&&i.infoOff&&i.infoOff[k]),
+  off(i,k){if(!i)return false;const v=(i.infoOff||{})[k];if(v===1)return true;if(v===0)return false;const r=TFL.all(i).find(r=>r.k===k);return v===2?!r||r.del||!TFL.tpl(i):!!(r&&r.x)&&this.empty(i,k)},
   name:k=>{const f=FMAP[k];return k==='city'?'City':f.l},
   empty:(i,k)=>{const v=String((i.info||{})[k]||'').trim();return !v||(k==='city'&&!CSZ.parse(v).city)},
-  blank(i){return FIELDS.filter(f=>!this.off(i,f.k)&&this.empty(i,f.k))},
+  blank(i){return TFL.list(i).filter(f=>!this.off(i,f.k)&&this.empty(i,f.k))},
   /* the details as the report prints them */
-  prn(i){const K=FIELDS.map(f=>f.k).filter(k=>this.off(i,k));return K.length?{...i.info,...Object.fromEntries(K.map(k=>[k,''])),_x:Object.fromEntries(K.map(k=>[k,1]))}:i.info},
+  prn(i){const L=TFL.all(i),K=L.map(r=>r.k).filter(k=>this.off(i,k));return K.length||(TFL.tpl(i)||{}).flds||i.fdef?{...i.info,...Object.fromEntries(K.map(k=>[k,''])),_x:Object.fromEntries(K.map(k=>[k,1])),_f:L.map(r=>r.f)}:i.info},/* _f: the settings in the template's order */
   insp:inf=>inf._x&&inf._x.inspector?'':inf.inspector||REP.inspectorName,
   btn(i,k){const on=this.off(i,k),n=esc(this.name(k)),t=on?`Put ${n} back in the report (tap twice)`:`Leave ${n} out of the report (tap twice)`;
     return `<button type="button" class="mini fldx${on?' offon':''}" data-a="infox" data-k="${k}" data-x2 data-x2say="${on?`Tap the × again to put ${n} back in the report`:`Tap the × again: ${n} not needed`}" aria-pressed="${on}" title="${t}" aria-label="${t}">&times;</button>`},
@@ -4966,13 +4973,95 @@ const INFX={
   wrap(i,k,html,full){if(!i)return html;
     return this.off(i,k)?`<div class="f fld${full?' full':''} fldoff" id="fx_${k}"><span class="fldn">${esc(FMAP[k].l)}</span><span class="offnote">Not in the report. Tap the &times; twice to put it back.</span>${this.btn(i,k)}</div>`
       :html.replace(/^<div /,`<div id="fx_${k}" `).replace(/<\/div>$/,this.btn(i,k)+'</div>')},
-  async tap(k){const i=S.insp;if(!i||!FMAP[k])return;const on=!this.off(i,k),o={...(i.infoOff||{})};if(on)o[k]=1;else delete o[k];i.infoOff=o;
+  async tap(k){const i=S.insp;if(!i||!FMAP[k])return;const on=!this.off(i,k),o={...(i.infoOff||{})};o[k]=on?1:0;i.infoOff=o;
     if(!on)UNDO.pend=null;else if(UNDO.pend)UNDO.pend.msg=this.name(k)+' left out of the report';
     await saveInsp();await rerender();if(!on)toast(this.name(k)+' is back in the report')},
   /* what an undo step did */
   step(b,a){const K=Object.keys({...b,...a}).filter(k=>!!(b||{})[k]!==!!(a||{})[k]);return K.length===1&&FMAP[K[0]]?this.name(K[0])+': '+((a||{})[K[0]]?'left out of the report':'back in the report'):'Property & client changed'},
   /* opens the page at one setting, with a yellow frame around it for a moment */
   go(k){go('info');setTimeout(()=>{const el=document.getElementById('fx_'+k);if(!el)return;scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-16);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)},250)}};
+/* ---------- Property & client settings chosen per template (Jacob 2027-01-02) ----------
+   "Allow that [start X'd] in edit template. Also allow changing the order. Adding and deleting from template."
+   t.flds = [{id, x:1 starts X'd, del:1 deleted, l: name of a setting of his own, opts: its choices}], in the order they show. A template without it uses FIELDS.
+   Deleted ones stay in the list with del, so they can be put back and two devices' copies combine by id (merge3). A built-in setting the list doesn't know yet goes last.
+   His own settings have ids c_..., are kept in insp.info like the others, and insp.fdef keeps their names in case the template is gone. Choices changed on an inspection
+   go in FOPTS, as for every setting. Address, city, client, date and inspector can't be deleted: bookings, file names, agreements and the calendar need them.
+   Inspections already started: order, new names and added settings are read from the template as it is now. Start X'd and deleted count only where the setting is still
+   empty, so nothing filled in disappears from a report. A new inspection gets them written down (start): infoOff 1 = X'd, 2 = deleted in the template, 0 = brought back by hand. */
+const TFL={by:new Map(),CORE:new Set(['address','city','client','date','inspector']),B:Object.fromEntries(FIELDS.map(f=>[f.k,f])),
+  async need(){const A=await DB.view('templates');this.by=new Map([...A].reverse().map(t=>[t.name,t]))},
+  tpl(i){return i._tpl||this.by.get(i.templateName)||null},
+  own:k=>/^c_/.test(k),
+  def(k,l,opts){return FMAP[k]={k,l:l||'Setting',opts:opts||[],mode:'multi'}},
+  /* every setting the template knows, deleted ones too: [{k,f,x,del}] */
+  rows(t){const out=[],seen=new Set();for(const e of (t&&t.flds)||[]){if(!e||seen.has(e.id))continue;const f=this.B[e.id]||(this.own(e.id)?this.def(e.id,e.l,e.opts):null);if(!f)continue;seen.add(e.id);out.push({k:e.id,f,x:!!e.x,del:!!e.del&&!this.CORE.has(e.id)})}
+    for(const f of FIELDS)if(!seen.has(f.k))out.push({k:f.k,f,x:false,del:false});return out},
+  all(i){const L=this.rows(this.tpl(i)),d=i.fdef||{};for(const k of Object.keys(d))if(!L.some(r=>r.k===k)&&String((i.info||{})[k]||'').trim())L.push({k,f:this.def(k,d[k]),x:false,del:false});return L},
+  /* the ones an inspection shows */
+  list(i){return this.all(i).filter(r=>!this.gone(i,r)).map(r=>r.f)},
+  gone(i,r){const v=(i.infoOff||{})[r.k];return v===2?r.del||!this.tpl(i):v!==0&&r.del&&INFX.empty(i,r.k)},
+  /* New inspection: no X'd ones, they come up faded once it is started */
+  fresh(t){return this.rows(t).filter(r=>!r.del&&(!r.x||this.CORE.has(r.k))).map(r=>r.f)},
+  /* what a new inspection keeps of it */
+  start(t){const o={},d={};for(const r of this.rows(t)){if(r.del)o[r.k]=2;else if(r.x)o[r.k]=1;if(this.own(r.k)&&!r.del)d[r.k]=r.f.l}
+    return {...(Object.keys(o).length?{infoOff:o}:{}),...(Object.keys(d).length?{fdef:d}:{})}},
+  names(i){for(const f of this.list(i))if(this.own(f.k)&&(i.fdef||{})[f.k]!==f.l)i.fdef={...(i.fdef||{}),[f.k]:f.l}},
+  /* another template picked on New inspection: its settings, with what was typed so far */
+  swap(){const e=document.getElementById('n_fields'),s=document.getElementById('n_tpl');if(!e||!s)return;const t=(S.ntpls||[]).find(x=>x.id===s.value);if(!t)return;
+    S.nv=S.nv||{};for(const x of e.querySelectorAll('[data-info]'))S.nv[x.dataset.info]=x.value;e.innerHTML=infoFields(S.nv,null,t)},
+  /* ---- Edit template ---- */
+  save(t){t=t||S.tpl;const old=new Map((t.flds||[]).map(e=>[e.id,e]));return t.flds=this.rows(t).map(r=>old.get(r.k)||{id:r.k})},
+  n(t){return this.rows(t).filter(r=>!r.del).length},
+  row(r){const n=esc(INFX.name(r.k)),own=this.own(r.k),c=own?optsFor(r.k).length:0;
+    return `<div class="tfrow${r.x?' x':''}" data-tf="${r.k}"><button type="button" class="tfgrip" data-tfg aria-label="Move ${n}: drag, or use the up and down arrow keys" title="Drag to move">&#9776;</button>
+     ${own?`<button type="button" class="tfname own" data-a="tfedit" data-k="${r.k}"><span>${n}</span><small>Yours${c?`, ${c} choice${c===1?'':'s'}`:''}. Tap to change</small></button>`:`<span class="tfname">${n}</span>`}
+     <button type="button" class="qchip${r.x?' on':''}" data-a="tfx" data-k="${r.k}" aria-pressed="${r.x}" title="Starts X'd on every new inspection">Starts X'd</button>
+     ${this.CORE.has(r.k)?'<span class="tflock" title="The app needs this one, so it can\'t be deleted">&#128274;</span>':`<button type="button" class="mini" data-a="tfdel" data-k="${r.k}" data-x2="${n}" aria-label="Delete ${n} (tap twice)" title="Delete (tap twice)">&times;</button>`}</div>`},
+  body(t){const R=this.rows(t),D=R.filter(r=>r.del);
+    return `<div class="muted">For this template only. Drag &#9776; to change the order on the inspection and in the report. <b>Starts X'd</b> means new inspections leave it out until you tap its X twice. Settings with a lock are needed by the app.</div>
+     <div class="tflist">${R.filter(r=>!r.del).map(r=>this.row(r)).join('')}</div>
+     <button type="button" class="btn" data-a="tfadd">+ Add your own setting</button>
+     ${D.length?`<div style="font-weight:700;margin-top:6px">Deleted</div><div class="muted">Tap one to put it back.</div><div class="qchips">${D.map(r=>`<button type="button" class="qchip" data-a="tfback" data-k="${r.k}">+ ${esc(INFX.name(r.k))}</button>`).join('')}</div>`:''}
+     <div class="muted">Inspections you already started keep everything that was filled in.</div>`},
+  card(t){return `<details class="card cmts" data-det="tfld"${OPEN.has('tfld')?' open':''}><summary>Property &amp; client settings (<span id="tfn">${this.n(t)}</span>)</summary><div id="tfbox" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${this.body(t)}</div></details>`},
+  /* only this card is drawn again: the whole editor takes 2 s on a phone */
+  draw(){const e=document.getElementById('tfbox');if(!e)return;e.innerHTML=this.body(S.tpl);document.getElementById('tfn').textContent=this.n(S.tpl)},
+  async tap(a,b){const t=S.tpl,k=b.dataset.k;if(!t||t.locked)return;if(a==='tfadd')return this.dialog();if(a==='tfedit')return this.dialog(k);
+    const e=this.save(t).find(x=>x.id===k);if(!e)return;
+    if(a==='tfx'){if(e.x)delete e.x;else e.x=1}else if(a==='tfdel')e.del=1;else if(a==='tfback')delete e.del;this.draw();
+    const c=document.querySelector(`#tfbox [data-a="tfx"][data-k="${k}"]`);if(a!=='tfdel'&&c)c.focus({preventScroll:true})},
+  dialog(k){const f=k?FMAP[k]:null,o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<form class="dialog" role="dialog" aria-modal="true" aria-label="${f?'Change this setting':'Add your own setting'}"><b>${f?'Change this setting':'Add your own setting'}</b>
+     <label class="f">Name<input type="text" id="tf_l" maxlength="60" value="${esc(f?f.l:'')}" placeholder="Number of stories"></label>
+     <label class="f">Choices to tap, with a comma between them (optional)<input type="text" id="tf_o" value="${esc(f?optsFor(k).join(', '):'')}" placeholder="1, 1.5, 2"></label>
+     <div class="muted">You can always type something else on the inspection.</div><div class="muted" data-err style="color:var(--bad)" role="alert"></div>
+     <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">${f?'Done':'Add'}</button></div></form>`;
+    document.body.appendChild(o);const l=o.querySelector('#tf_l');l.focus();o.querySelector('[data-x]').onclick=()=>o.remove();l.oninput=()=>{o.querySelector('[data-err]').textContent=''};
+    o.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const t=S.tpl,n=l.value.replace(/\s+/g,' ').trim(),c=[...new Set(multiList(o.querySelector('#tf_o').value))],err=m=>{o.querySelector('[data-err]').textContent=m;l.focus()};
+      if(!n)return err('Type a name first.');const same=this.rows(t).find(r=>r.k!==k&&[INFX.name(r.k),r.f.l].some(x=>x.toLowerCase()===n.toLowerCase()));
+      if(same)return err(same.del?`"${n}" is in the Deleted list below. Put it back from there.`:`There is already a setting called "${n}".`);
+      o.remove();const L=this.save(t);let e=L.find(x=>x.id===k);if(!e)L.push(e={id:'c_'+uid()});e.l=n;if(c.length)e.opts=c;else delete e.opts;
+      if(FOPTS[e.id]&&JSON.stringify(FOPTS[e.id])!==JSON.stringify(c)){delete FOPTS[e.id];await saveFopts()}
+      this.draw();const r=document.querySelector(`#tfbox [data-tf="${e.id}"]`);if(r){r.scrollIntoView({block:'nearest'});r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),1300)}}},
+  /* the order on the screen becomes the order in the template; deleted ones keep their place at the end */
+  order(){const K=[...document.querySelectorAll('#tfbox .tfrow')].map(x=>x.dataset.tf),L=this.save(),at=new Map(K.map((k,i)=>[k,i])),w=e=>at.has(e.id)?at.get(e.id):1e3;if(L.every((e,i)=>!i||w(L[i-1])<=w(e)))return;
+    S.tpl.flds=[...L].sort((a,b)=>w(a)-w(b));THIST.soon(50)},
+  /* what an undo step did */
+  step(b,a){const B=new Map((b||[]).map(e=>[e.id,e])),A=new Map((a||[]).map(e=>[e.id,e])),nm=e=>this.own(e.id)?e.l:INFX.name(e.id),T='Property & client settings';
+    for(const [k,e] of A){const o=B.get(k)||{};if(!!o.del!==!!e.del)return nm(e)+(e.del?' removed':' put back');if(!!o.x!==!!e.x)return nm(e)+(e.x?" starts X'd":" no longer starts X'd");if(!B.has(k)&&this.own(k))return nm(e)+' added'}
+    for(const [k,e] of B)if(!A.has(k)){if(e.del)return nm(e)+' removed';if(e.x)return nm(e)+" starts X'd";if(this.own(k))return nm(e)+' added'}
+    return T+' changed'}};
+/* dragging a row by its grip; near the top or bottom edge the page scrolls along */
+(()=>{let d=null;const rows=()=>[...document.querySelectorAll('#tfbox .tfrow')];
+  const place=()=>{if(!d)return;const top=(document.querySelector('.top')?.offsetHeight||56);if(d.y<top+70)scrollBy(0,-9);else if(d.y>innerHeight-110)scrollBy(0,9);
+    for(const r of rows()){if(r===d.r)continue;const q=r.getBoundingClientRect(),up=r.compareDocumentPosition(d.r)&Node.DOCUMENT_POSITION_FOLLOWING;if(up?d.y<q.top+q.height/2:d.y>q.top+q.height/2){if(up){r.before(d.r);break}else r.after(d.r)}}
+    d.f=requestAnimationFrame(place)};
+  const end=()=>{if(!d)return;cancelAnimationFrame(d.f);d.r.classList.remove('drag');d=null;TFL.order()};
+  $app.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-tfg]');if(!g||g.disabled||e.button>0||d||S.tpl.locked)return;e.preventDefault();g.focus({preventScroll:true});d={r:g.closest('.tfrow'),y:e.clientY,id:e.pointerId};d.r.classList.add('drag');d.f=requestAnimationFrame(place)});
+  /* on the window: moving the row in the page would end a capture on the grip */
+  addEventListener('pointermove',e=>{if(d&&e.pointerId===d.id)d.y=e.clientY});addEventListener('pointerup',e=>{if(d&&e.pointerId===d.id)end()});addEventListener('pointercancel',e=>{if(d&&e.pointerId===d.id)end()});
+  $app.addEventListener('keydown',e=>{const g=e.target.closest('[data-tfg]');if(!g||g.disabled||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const r=g.closest('.tfrow'),n=e.key==='ArrowUp'?r.previousElementSibling:r.nextElementSibling;if(!n)return;if(e.key==='ArrowUp')n.before(r);else n.after(r);g.focus();TFL.order()});
+  $app.addEventListener('change',e=>{if(e.target.id==='n_tpl'&&S.view==='new')TFL.swap()})})();
 /* ---------- Report design & layout (saved per template) ---------- */
 /* Heading bar background: '' = the template's heading color, 'none' = no bar, or a hex color. Text turns dark on light bars. */
 const BGCOLS=[['16324F','Navy'],['1F5FA8','Blue'],['2E7D4F','Green'],['00796B','Teal'],['B3261E','Red'],['7B1A12','Maroon'],['6A3FA0','Purple'],['37474F','Charcoal'],['000000','Black'],['6D4C41','Brown'],['C55A11','Orange'],['DCE8F5','Light blue'],['E3F1E6','Light green'],['FFF4D6','Light yellow'],['EEF1F4','Light gray']];
@@ -5294,7 +5383,7 @@ async function vDesign(){const t=S.tpl,D=designFrom(t);
   <button class="btn" data-a="dzreset">Reset to default</button></div>
   <div class="dzprev" id="dzprev"><h2>Preview</h2><div class="paper" id="dzcover" style="font-size:${(11*TEXT[D.text].pt/11).toFixed(1)}px;margin-bottom:10px"></div><div class="paper" style="${spCSS(D)}font-size:${(13*TEXT[D.text].pt/11).toFixed(1)}px">${bandHTML('Roof',D)}${HPM.html(HPM.size({l:SAMPLE_DIM,c:SAMPLE_DIM,r:SAMPLE_DIM},()=>false,D),{l:SAMPLE_PH,c:SAMPLE_PH,r:SAMPLE_PH},D)}${D.refsPos==='top'?refs+items+rowsS:items+rowsS+refs}</div></div></div></main>
   <nav class="stickybar"><button class="btn dzjump" data-a="dzjump">See preview &#8595;</button><button class="btn primary" data-a="dzsave">Save design</button></nav>`}
-async function vReport(){
+async function vReport(){await TFL.need();
   const T0=(await DB.view('templates')).find(x=>x.name===S.insp.templateName);const i=S.insp,st=stats(i),inf=INFX.prn(i);/* items left out of the report (11f) are skipped, positions stay those of the real list */
   const kv=infoKV(inf);
   const imgs=async ids=>{if(!ids||!ids.length)return '';const a=[];for(const p of ids)a.push(`<img alt="" src="${await photoURL(p)}">`);return `<div class="rp">${a.join('')}</div>`};
@@ -5658,6 +5747,7 @@ function vTplEditSync(){const lite=TLITE.want&&!npHasTags(S.tpl.sections);TLITE.
    ${(()=>{const n=alCount(t);return n&&!t.locked?`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow">${n} comment${n===1?' has':'s have'} no label</span><button class="btn small" data-a="autolbl">Fill in missing labels</button></div>`:''})()}
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="muted grow wtxt">Example report with sample data, to check the design (not added to your inspections)</span><div class="row exbtns"><button class="btn small" data-a="exword">Example Word</button><button class="btn small" data-a="expdf">Example PDF</button><button class="btn small" data-a="tsttpl">&#9654; Test inspection</button></div></div>
    <button class="btn" data-a="design" data-to="dz-text">Aa Text sizes, fonts and colors (section, item, row, comment, label, always in report)</button><div class="muted">For the whole template. Each section can have its own heading styles below.</div></div>
+  ${TFL.card(t)}
   <details class="card cmts" data-det="tlbl"${OPEN.has('tlbl')?' open':''}><summary>Comment styles &amp; labels (${labelsOf(t).length} label${labelsOf(t).length===1?'':'s'})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">&#9733; Default comments</b><button class="stylebtn" style="${styleCSS(t.defStyle||{})}" data-a="tdefsty">Aa ${t.defStyle?'Change':'Pick a color'}</button></div>
    <div class="muted">Every &#9733; default comment (no defects found) in this template uses this color and style, in the app and in the report.${t.defStyle&&KCOL[t.defStyle.color]==='S'?' Green also counts the item as Satisfactory.':''}</div>
@@ -11746,7 +11836,7 @@ $app.addEventListener('click',async e=>{const b=e.target.closest('[data-a^="o-"]
           o.querySelector('[data-x]').onclick=()=>{o.remove();res(null)};o.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=o.querySelector('#si_t').value;o.remove();res(tpls.find(x=>x.id===v))}})}
       if(!t)break;const pk=await askSecs(t,{});if(!pk)break;const ins=insOf(j),c=j.client||{};
       insp={id:uid(),jobId:j.id,dev:devId(),templateName:t.name,info:{address:j.address||'',city:CSZ.norm(j.city),client:cNames(j),phone:pPhones(jClients(j)),email:c.email||'',date:j.date,time:t12(j.start),inspector:ins?ins.name:'',present:'',yearBuilt:String(j.yearBuilt||''),sqft:String(j.sqft||''),...(pk.foundation?{foundation:pk.foundation}:{})},
-        notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
+        ...TFL.start(t),notes:j.notes||'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{}),agreement:{fee:agJobFee(j)||undefined}};
       await DB.put('inspections',insp);if(a==='o-startmore'&&j.inspectionId){j.moreInsp=[...(j.moreInsp||[]),insp.id];await putO('jobs',j)}else{j.inspectionId=insp.id;await putO('jobs',j);await linkAgree(j)}insp=await DB.get('inspections',insp.id)}
     {let ch=false;for(const k of ['yearBuilt','sqft'])if(j[k]&&!String(insp.info[k]||'').trim()){insp.info[k]=String(j[k]);ch=true}if(ch){insp.updatedAt=Date.now();await DB.put('inspections',insp)}}
     S.insp=insp;if(a==='o-signnow'){S.stack.push({view:S.view,sec:S.sec});S.view='insp';S.sec=0;go('agree')}else go('insp');break}
@@ -14226,7 +14316,7 @@ const WP={o:null,n:0,total:1,
   close(){if(this.o){this.o.remove();this.o=null}}};
 /* US Letter for every Word file, like the PDF (Jacob 2026-12-23; docx uses A4 unless told). With 0.75" margins the text is 7" (672 px) wide. */
 const LETTER={width:12240,height:15840};
-async function exportWord(insp){insp=prnInsp(insp);
+async function exportWord(insp){await TFL.need();insp=prnInsp(insp);
   try{await loadDocx()}catch(e){WP.close();toast('Could not load the Word builder. Open the app once with signal so it can save it for offline use.');return}
   const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType,Header,Footer,PageNumber,VerticalAlign}=window.docx;
   /* A picked comment, then its lead-in bullets (Word bullet list) */
@@ -14592,7 +14682,7 @@ async function onePage(html,D){const word={};if(!html.includes('pone'))return {h
     return {html:box.innerHTML,word}}finally{box.remove()}}
 const CALIBRI_W=2875;/* width of T at 100px in Calibri (Carlito has the same widths) */
 /* only: lay out one section and what stands before it on its page (12f-photo-room.js) */
-async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
+async function pdfHTML(insp,{only}={}){await TFL.need();insp=prnInsp(insp);const D=await designOf(insp),OV=await overviewOf(insp),inf=insp.info,st=stats(insp);
   const addr=[inf.address,inf.city].filter(Boolean).join(', '),insp_=INFX.insp(inf),A='#'+D.accent;
   const kv=rows=>`<table class="pkv">${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   const kv4=rows=>{let h='';for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1];h+=`<tr><th>${esc(a[0])}</th><td>${esc(a[1])}</td>${b?`<th>${esc(b[0])}</th><td>${esc(b[1])}</td>`:'<th></th><td></td>'}</tr>`}return `<table class="pkv pkv4">${h}</table>`};
@@ -16393,7 +16483,7 @@ $app.addEventListener('click',async e=>{
     if(info.inspector)localSet('inspector',info.inspector);
     let cal=null;if(CALI.on()&&(document.getElementById('n_cal')||{}).checked){if(!info.date)info.date=today();cal=await CALI.place(info);if(cal===null)break}
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
-    S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
+    S.insp={id:uid(),dev:devId(),templateName:t.name,info,...TFL.start(t),notes:'',createdAt:Date.now(),updatedAt:Date.now(),
       library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
     await CALI.put(S.insp,cal);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.foldFor=null;S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
@@ -16705,6 +16795,7 @@ $app.addEventListener('click',async e=>{
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
   case 'sumlbl':TRS.setSum(b);break;
+  case 'tfx':case 'tfdel':case 'tfback':case 'tfadd':case 'tfedit':await TFL.tap(a,b);break;/* Property & client settings in Edit template (04v) */
   case 'ovtadd':case 'ovtsvc':case 'ovtdel':await TRS.tap(a,b);break;
   case 'tplset':await TRS.open(b.dataset.id,b.dataset.det);break;
   case 'agrset':go('agrset');break;
@@ -17049,7 +17140,7 @@ function tstTrack(id){try{const L=JSON.parse(localGet('tstph')||'[]');L.push(id)
 async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id,false,false).catch(()=>{});localSet('tstph','[]')}
 async function openTestInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   const pk=await askSecs(t,{test:true});if(!pk)return;await tstClean();const info={date:today(),time:'',inspector:meName()};if(pk.foundation)info.foundation=pk.foundation;
-  S.insp={id:'tst-'+uid(),test:true,_tpl:t,dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
+  S.insp={id:'tst-'+uid(),test:true,_tpl:t,dev:devId(),templateName:t.name,info,...TFL.start(t),notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
   S.sec=0;S.foldFor=null;go('insp')}
 async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}
@@ -17843,4 +17934,4 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
 })();
 })();
 </script>
-<script>window.fiCache='fib-myet0374';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
+<script>window.fiCache='fib-myetgi8y';if('serviceWorker' in navigator)addEventListener('load',()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60e3)}).catch(()=>{});const show=window.fiUpdShow=()=>{if(window.fiUpdBar)return window.fiUpdBar();if(document.getElementById('fiupd'))return;const d=document.createElement('div');d.id='fiupd';d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;background:#16324f;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:calc(100% - 24px)';d.innerHTML='<span>A newer version of the app is ready.</span><button type=button style="font:600 15px system-ui,sans-serif;background:#fff;color:#16324f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer">Update now</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)show()})});</script></body></html>
