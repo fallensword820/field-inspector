@@ -76,8 +76,8 @@ await T(`(async()=>{for(const s of ['jobs','expenses','quotes'])for(const x of a
 /* ---------- Payments, partial payments and refunds, typed on the booking ---------- */
 await job('D');await tap('[data-a="o-pay"][data-v="paid"]');ok(await p.locator('[data-j="pay.amount"]').inputValue()==='350','D: Paid fills in the whole invoice');await set('[data-j="pay.date"]','2025-03-03');
 await tap('[data-a="o-pmore"][data-k="refund"]');await p.locator('.overlay [name="a"]').fill('350.01');await p.locator('.overlay [name="d"]').fill('2025-03-20');await p.locator('.overlay button.primary').click();await wait(200);
-ok(await p.locator('.overlay [name="a"]').count()===1,'D: a refund of one cent more than was paid is refused');
-await p.locator('.overlay [name="a"]').fill('350');await tap('.overlay button.primary');ok(await p.locator('[data-a="o-pmore"][data-k="refund"]').count()===0,'D: nothing is left to refund');await save('D');
+ok(await p.locator('.overlay [name="a"]').count()===1,'D: one cent more than was paid is stopped until the "give back more" box is ticked');
+await p.locator('.overlay [name="a"]').fill('350');await tap('.overlay button.primary');await save('D');
 eq('D: paid and refunded in full [total, tax, paid, refunded, due]',await bill('D'),[350,0,350,350,0]);
 await job('E');eq('E: unpaid, 600 + 7%',await bill('E'),[642,42,0,0,642]);
 await tap('[data-a="o-pay"][data-v="partial"]');await set('[data-j="pay.amount"]','321');await set('[data-j="pay.date"]','2025-04-07');await save('E');eq('E: half paid',await bill('E'),[642,42,321,0,321]);

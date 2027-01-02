@@ -51,7 +51,7 @@ function agpMsg(){const o=S.agp||{};if(o.job&&S.job)return esMsg(S.job);
   const d=new Date(Date.now()+2*864e5),day=ymd(d),sv=OFF.services.find(x=>x.id===o.svc),m=esMail(),insp=REP.inspectorName||(OFF.inspectors[0]||{}).name||'';
   const ids=o.ag?[o.ag]:sv?agIdsForSvc(sv.id):['std'],fee=sv&&+sv.price?money(+sv.price):REP.fee||'$450';
   return {client:'Pat Client',code:!!OFF.signCode,address:'123 Main St, Anytown',date:`${longDay(day)} at 9:00 AM`,company:REP.company||REP.inspectorName||'Your Company',inspector:insp,phone:REP.phone||'',email:REP.email||'',subject:m.subj,body:m.body,
-    text:agreeFill(agText(ids),{info:{client:'Pat Client',address:'123 Main St',city:'Anytown',date:day,inspector:insp}},fee)}}
+    text:agreeFill(RLS.words(agText(ids),fee,fee),{info:{client:'Pat Client',address:'123 Main St',city:'Anytown',date:day,inspector:insp}},fee)}}
 const agpSig=()=>{const c=document.createElement('canvas');c.width=360;c.height=110;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,360,110);x.fillStyle='#0b1d30';x.font='italic 46px "Segoe Script","Brush Script MT",cursive';x.fillText('Pat Client',24,72);return c.toDataURL('image/png')};
 /* The page for the frame. It has no access to the app (sandbox) and only reports its height, so the whole page shows without a second scroll bar. */
 function agpDoc(M,tab){const g=esGS(),js=x=>JSON.stringify(x).replace(/</g,'\\u003c');
@@ -94,7 +94,7 @@ const ESIGN={busy:false,last:0,
     if(j.error)throw new Error(j.error==='wrong key'?'The signing script has an old key. Tap Copy setup script, paste it over the old one, and deploy a new version.':j.error);if(/^(ping|send|status)$/.test(body.action))localSet('sgver',String(j.v||1),true);return j},
   /* The script at script.google.com is a copy: an older one doesn't record the newer proof of signing */
   old(){return this.on()&&+(localGet('sgver')||SGVER)<SGVER},
-  pending:async()=>(await DB.all('jobs')).filter(j=>j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree))),
+  pending:async()=>(await DB.all('jobs')).filter(j=>RLS.waits(j).length||(j.status!=='cancelled'&&((j.esign&&!(j.agree&&j.agree.at))||(j.esignX||[]).some(x=>!x.agree)))),
   /* No signal: the agreement waits on this device (localStorage esq) and goes out by itself when signal returns */
   wq(){try{return JSON.parse(localGet('esq')||'{}')}catch(e){return {}}},
   waiting(id){return !!this.wq()[id]},
@@ -121,8 +121,8 @@ const ESIGN={busy:false,last:0,
   /* Returns how many jobs came back signed */
   async poll(force){if(!this.on()||!navigator.onLine||this.busy)return 0;await ESQC.flush();if(!force&&Date.now()-this.last<60000)return 0;
     const list=await this.pending();if(!list.length)return 0;this.busy=true;this.last=Date.now();let n=0;
-    try{const r=await this.call({action:'status',tokens:list.flatMap(j=>[j.esign&&!(j.agree&&j.agree.at)?j.esign.token:'',...(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token)]).filter(Boolean)});
-      for(const j0 of list){for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
+    try{const r=await this.call({action:'status',tokens:list.flatMap(j=>[...RLS.waits(j).map(x=>x.esign.token),...(j.status==='cancelled'?[]:[j.esign&&!(j.agree&&j.agree.at)?j.esign.token:'',...(j.esignX||[]).filter(x=>!x.agree).map(x=>x.token)])]).filter(Boolean)});
+      for(const j0 of list){n+=await RLS.got(j0,r.status);if(j0.status==='cancelled')continue;for(const x0 of (j0.esignX||[]).filter(x=>!x.agree)){const st=r.status&&r.status[x0.token];if(!st||!st.at||st.mail==='pending')continue;const j=await DB.get('jobs',j0.id),x=j&&(j.esignX||[]).find(y=>y.token===x0.token);if(!x||x.agree)continue;
           x.agree={name:st.name,at:Date.parse(st.at)||Date.now()};x.doc={pdf:st.pdf||'',...esDeliv(st)};j.calDirty=true;await putO('jobs',j,true);n++;if(S.job&&S.job.id===j.id)S.job.esignX=j.esignX;toast(`${st.name} signed the agreement for ${j.address||'the inspection'}`)}
         if(!j0.esign||(j0.agree&&j0.agree.at))continue;
         await SIGP.opened(j0,r.status&&r.status[j0.esign.token]);
@@ -544,5 +544,5 @@ function typingNow(){const ae=document.activeElement;if(!ae||!$app.contains(ae)|
   let sel=ae.id?'#'+CSS.escape(ae.id):'';if(!sel)for(const at of ae.attributes)if(at.name.startsWith('data-')){sel=`${ae.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`;break}
   return sel?{sel,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd,view:S.view,key:S.job&&S.job.id}:null}
 function keepTyping(k){if(!k||k.view!==S.view||k.key!==(S.job&&S.job.id))return;const el=$app.querySelector(k.sel);if(!el)return;if(el.value!==k.v)el.value=k.v;el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(e){}}
-async function render(){if(USES.q.size&&!HIST.VIEWS.includes(S.view))USES.flush();const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();NXW.look();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
+async function render(){if(USES.q.size&&!HIST.VIEWS.includes(S.view))USES.flush();const n=++renderSeq;let h;BUSY.on();try{h=viewOK(S.view)?await VIEWS[S.view]():blockedHTML()}finally{BUSY.off()}if(n!==renderSeq)return;const tk=typingNow(),spots=CBOX.spots();$app.innerHTML=h;SPLIT.add();NAMEFIT.look();keepTyping(tk);addMoveBtns();if(S.view==='tpl')TCQ.apply($app);colorCards();roleHide();hoLock();NXW.look();takeSnap();HIST.look();THIST.look();DHIST.look();UR.paint();WAKE.sync();if(VOICE.rec&&!document.getElementById(VOICE.t))VOICE.stop();if(S.view==='agree'||S.view==='rel')sigPad();SIGP.look();if(S.view==='reports')rptSearch();if(S.view==='proof')S.pfP=proofLayout();if(S.view==='design'){const el=document.getElementById('dzcover');if(el)el.innerHTML=await coverHTML({address:'1450 County Road 12',city:'Millbrook, OH 44000',client:'Sample Client',date:today()},null,designFrom(S.tpl),{sample:true})}CBOX.bars();CBOX.back(spots);saveBar();PLACE.note();BKUP.note();if(S.view==='tpl'){tplNavSync();TLITE.start()}if(S.view==='job')daySideScroll();WHOME.look()}
 

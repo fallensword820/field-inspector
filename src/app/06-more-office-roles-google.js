@@ -326,7 +326,7 @@ function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return fa
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
 const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',mlock:'analytics',bsheet:'analytics',bsopen:'analytics',bsrec:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
-  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
+  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay',rel:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',
   'sync':'office','resettings':'office','backup':'office','backupfile':'office','bkpwset':'office','bkpwoff':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
@@ -520,6 +520,8 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
   const py=j=>j.pay||{};if(t(py(o).status)!==t(py(n).status)||t(py(o).amount)!==t(py(n).amount)||t(py(o).method)!==t(py(n).method))c.push(`Payment ${t(py(n).status)||'unpaid'}${t(py(n).amount)?' $'+py(n).amount:''}${t(py(n).method)?' by '+py(n).method:''}`);
+  {const R=j=>[j.pay,...(j.bills||[]).map(b=>b.pay),...(j.voidBills||[]).map(b=>b.pay)].flatMap(payMore).filter(x=>x.kind==='refund'),a=R(o),b=R(n),no=(L,x)=>!L.some(y=>y.id===x.id);for(const x of b)if(no(a,x))c.push(`Refund of ${money(refAll(x))} recorded`);for(const x of a)if(no(b,x))c.push(`Refund of ${money(refAll(x))} removed`);
+   for(const r of n.rels||[]){const y=(o.rels||[]).find(z=>z.id===r.id);if(!y)c.push(`Refund of ${money(r.amt)} waits for a signed release`);if(r.sign&&!(y&&y.sign))c.push('Release signed'+(r.sign.name?' by '+r.sign.name:''));else if(r.esign&&!(y&&y.esign))c.push('Release sent to sign')}}
   if(!(o.agree&&o.agree.at)&&n.agree&&n.agree.at)c.push('Agreement signed'+(n.agree.name?' by '+n.agree.name:''));
   if(!o.esign&&n.esign)c.push('Agreement sent to the client to sign');
   if(!o.inspectionId&&n.inspectionId||(o.moreInsp||[]).length<(n.moreInsp||[]).length)c.push('Inspection started');
@@ -581,7 +583,7 @@ const OG={
    the next tap renews it. Google shows its window for a moment, which looks like the screen flashing black, so (Jacob 2026-12-29):
    - never while an editor is open (EDIT_VIEWS). It waits for the first tap after leaving, or a tap on the sync light;
    - after a renewal that failed, not again for half an hour, unless the sync light is tapped. Locked to the company account. */
-const EDIT_VIEWS=['tpl','design','agrset','agprev','rcptset'];/* sync doesn't redraw these screens either (Sync.apply) */
+const EDIT_VIEWS=['tpl','design','agrset','agprev','rcptset','rel'];/* sync doesn't redraw these screens either (Sync.apply) */
 const RENEW={tc:null,RETRY:30*60e3,
   need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
   busy:0,fail:0,
