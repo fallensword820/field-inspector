@@ -504,7 +504,11 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Each row of an item in its own frame on the inspection screen (Jacob 2027-01-02), when Row colors is off (with it on, the colored box below does this).
    Only when the item has two or more rows. The frame reaches into the card's side padding, so the row keeps its width on a phone. */
 :root:not([data-rbr]) .secv .item:has(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon) .rwon{display:flex;flex-direction:column;gap:8px;min-width:0;margin:3px -8px;padding:9px 8px 8px;border:2px solid var(--ink-2);border-radius:10px;background:color-mix(in srgb,var(--ink-2) 13%,var(--surface))}
-:root:not([data-rbr]) .secv [id^="mr_"]:has(>.rwon){display:flex;flex-direction:column;gap:10px}
+.secv [id^="mr_"]:has(>.rwon){display:flex;flex-direction:column;gap:10px}
+/* and a black line in the gap between two rows (Jacob 2027-01-02), also with Row colors on. White in dark mode. */
+:root .secv .item :is(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon){position:relative;margin-top:10px!important}
+.secv .item :is(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon)::before{content:"";position:absolute;left:0;right:0;top:-14px;height:4px;border-radius:2px;background:#000}
+:root[data-theme="dark"] .secv .item .rwon::before{background:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .secv .item .rwon::before{background:#fff}}
 :root[data-rbi] .secv .item{border-top-color:var(--ic)}
 :root[data-rbi] .secv .item>.row:has(>h3){background:var(--ic);color:#fff;margin:0 -14px;padding:8px 14px}
 :root[data-rbi] .secv .item>.row:has(>h3):first-child{margin-top:-14px;border-radius:6px 6px 0 0}
