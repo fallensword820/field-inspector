@@ -8,17 +8,17 @@ const mgPick=(h,keys)=>{const c=mgChunks(h);return keys.map(k=>c[k]||'').join(''
 const MG=[
  {k:'business',i:'&#128210;',c:'#2e7d4f',t:'Business',d:'Bookkeeping and taxes, analytics, quote tracking, change log',p:'analytics',x:['m.books','m.admin','m.qtrack','m.chlog']},
  {k:'company',i:'&#128101;',c:'#1f5fa8',t:'Company and people',d:'Company info and logo, time zone, inspectors, office staff, PINs and roles',p:'office',x:['r.biz','r.logo','o.tz','o.insp','o.staff','o.pin','o.roles','r.delpin']},
+ {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates (with their labels, summary and overview page), comment library, agreements and which inspection gets which, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','r.npma','m.reins']},
  {k:'booking',i:'&#128178;',c:'#c58a00',t:'Booking and prices',d:'Services, discounts, travel fee, age and size add-ons, booking defaults, the Still needed list, Google Maps, address suggestions, invoice design',p:'office',x:['o.svc','o.disc','o.travel','o.age','o.size','o.bookdef','o.need','o.maps','o.addr','o.rcbtn']},
  {k:'loanutil',i:'&#128167;',c:'#0b6e99',t:'Loan and utilities',d:'Water, sewer, utilities and loan questions on bookings, and when to ask about a termite (WDI) inspection or well water testing',p:'office',x:['o.wloan','o.wwater','o.wsewer','o.wutils','o.wsvc']},
  {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking, bank statement matching',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
- {k:'reports',i:'&#128221;',c:'#6a3fa0',t:'Reports, Templates, & Agreements',d:'Templates (with their labels, summary and overview page), comment library, agreements and which inspection gets which, re-inspection report, WDI (NPMA-33) forms',x:['m.tpls','m.agrbtn','m.cmtlib','r.npma','m.reins']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
- {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.offr','m.keys']},
+ {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, save photos to the camera roll, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.roll','m.net','m.pin','m.offr','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-feat':'features','st-lic':'features','st-book':'features'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-roll':'device','st-feat':'features','st-lic':'features','st-book':'features'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -112,6 +112,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label>${CHZ.html()}</div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
+  <!--§roll-->${W('roll')?await ROLL.card():''}
   <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
   <!--§safe-->${W('safe')?await safeCard():''}
   <!--§space-->${Sync.on()&&W('space')?await spaceCard():''}
@@ -325,7 +326,7 @@ function can(p){if(!OFF.rolesOn)return true;const me=mePerson();if(!me)return fa
 const roleLbl=r=>(ROLES.find(x=>x[0]===r)||['',r||''])[1];
 const VIEW_PERM={books:'analytics',bmatch:'analytics',stmt:'analytics',mlock:'analytics',bsheet:'analytics',bsopen:'analytics',bsrec:'analytics',admin:'analytics',qtrack:'analytics',expenses:'expenses',offset:'office',pricing:'office',rcptset:'office',agrset:'office',aulog:'office',chlog:'office',sync:'office',
   templates:'templates',tpl:'templates',design:'templates',cmtlib:'templates',new:'inspect',insp:'inspect',sec:'inspect',info:'inspect',report:'inspect',agree:'inspect',docs:'inspect',reports:'inspect',
-  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay'};
+  sched:'schedule',job:'schedule',route:'schedule',crm:'clients',contact:'clients',cimp:'clients',quote:'quotes',quotes:'quotes',wreq:'quotes',receipt:'pay',rel:'pay'};
 const ACT_PERM={'o-books':'analytics','o-bkpkg':'analytics','o-bkcont':'office','o-pmore':'pay','o-pmdel':'pay','o-admin':'analytics','q-track':'analytics','o-exp':'expenses','o-expadd':'expenses','o-expsnap':'expenses','o-expoop':'expenses','o-reimb':'expenses','o-stimp':'expenses','o-stundo':'expenses','o-incadd':'expenses','o-ince':'expenses','o-expmi':'expenses','o-offset':'office','o-pricing':'office','o-rcset':'office','repset':'office','tplset':'templates','agrset':'office',
   'sync':'office','resettings':'office','backup':'office','backupfile':'office','bkpwset':'office','bkpwoff':'office','freshstart':'office','o-chlog':'office','templates':'templates','cmtlib':'templates','new':'inspect','open':'inspect','create':'inspect','unarch':'inspect',
   'o-openinsp':'inspect','o-signnow':'inspect','o-startinsp':'inspect','o-receipt':'pay','o-billadd':'pay','o-csv':'analytics','o-sched':'schedule','o-newjob':'schedule','o-work':'schedule','o-crm':'clients','q-new':'quotes','q-list':'quotes','o-wreq':'quotes','o-wrbook':'schedule','o-wrquote':'quotes'};
@@ -491,7 +492,7 @@ const pEmails=l=>[...new Set(l.map(p=>String(p.email||'').trim()).filter(Boolean
 const pPhones=l=>[...new Set(l.map(p=>String(p.phone||'').trim()).filter(Boolean))].join(', ');
 function xPeopleHTML(j,f,k,agent){const L=j[k]||[],w=agent?'agent':'client';
   return L.map((c,i)=>`<div class="xperson"><div class="row" style="gap:8px;align-items:center"><b class="grow">${agent?'Agent':'Client'} ${i+2}</b>${c.id?'<span class="pill ok">Saved</span>':''}<button type="button" class="btn" data-a="o-xdel" data-k="${k}" data-i="${i}" aria-label="Remove ${w} ${i+2}">&times; Remove</button></div>
-    ${agent?f(`${k}.${i}.name`,'Name','text','Full name'):FLN.html(c.name,`data-j="${k}.${i}.name"`)}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
+    ${FLN.html(c.name,`data-j="${k}.${i}.name"`,{ag:agent})}<div class="grid2">${agent?f(`${k}.${i}.email`,'Email','email')+f(`${k}.${i}.phone`,'Phone','tel'):f(`${k}.${i}.phone`,'Phone','tel')+f(`${k}.${i}.email`,'Email','email')}</div>${agent&&j.kind!=='quote'?f(`${k}.${i}.company`,'Brokerage','text','optional'):''}</div>`).join('')+
    `<button type="button" class="btn xadd" data-a="o-xadd" data-k="${k}">+ Add another ${w}</button>`}
 const jTitle=j=>{if(isOff(j))return 'Time off, '+offName(j)+(j.note?' ('+j.note+')':'');if(isWork(j))return 'Work: '+workName(j);const c=cNames(j);return [(isPick(j)?'Radon pickup':j.visit?'Property visit':j.hold?'Hold':'')+'',c,[j.address,j.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')||'Job'};
 const durTxt=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')||'0 min'};
@@ -519,6 +520,8 @@ function jDiff(o,n){const c=[],t=x=>String(x==null?'':x).trim(),q=x=>t(x)?'"'+t(
   {const ds=j=>(j.discounts||[]).map(d=>dscName(d)+' '+dscVal(d)+(d.on&&d.on!=='job'?' off '+dscOnLbl(d.on):'')).join(', ')||'none';if(ds(o)!==ds(n))c.push(`Discounts ${ds(o)} to ${ds(n)}`)}
   if(t(o.notes)!==t(n.notes))c.push(`Notes changed to ${q(n.notes)}`);if(t(o.note)!==t(n.note))c.push(`Note changed to ${q(n.note)}`);
   const py=j=>j.pay||{};if(t(py(o).status)!==t(py(n).status)||t(py(o).amount)!==t(py(n).amount)||t(py(o).method)!==t(py(n).method))c.push(`Payment ${t(py(n).status)||'unpaid'}${t(py(n).amount)?' $'+py(n).amount:''}${t(py(n).method)?' by '+py(n).method:''}`);
+  {const R=j=>[j.pay,...(j.bills||[]).map(b=>b.pay),...(j.voidBills||[]).map(b=>b.pay)].flatMap(payMore).filter(x=>x.kind==='refund'),a=R(o),b=R(n),no=(L,x)=>!L.some(y=>y.id===x.id);for(const x of b)if(no(a,x))c.push(`Refund of ${money(refAll(x))} recorded`);for(const x of a)if(no(b,x))c.push(`Refund of ${money(refAll(x))} removed`);
+   for(const r of n.rels||[]){const y=(o.rels||[]).find(z=>z.id===r.id);if(!y)c.push(`Refund of ${money(r.amt)} waits for a signed release`);if(r.sign&&!(y&&y.sign))c.push('Release signed'+(r.sign.name?' by '+r.sign.name:''));else if(r.esign&&!(y&&y.esign))c.push('Release sent to sign')}}
   if(!(o.agree&&o.agree.at)&&n.agree&&n.agree.at)c.push('Agreement signed'+(n.agree.name?' by '+n.agree.name:''));
   if(!o.esign&&n.esign)c.push('Agreement sent to the client to sign');
   if(!o.inspectionId&&n.inspectionId||(o.moreInsp||[]).length<(n.moreInsp||[]).length)c.push('Inspection started');
@@ -580,7 +583,7 @@ const OG={
    the next tap renews it. Google shows its window for a moment, which looks like the screen flashing black, so (Jacob 2026-12-29):
    - never while an editor is open (EDIT_VIEWS). It waits for the first tap after leaving, or a tap on the sync light;
    - after a renewal that failed, not again for half an hour, unless the sync light is tapped. Locked to the company account. */
-const EDIT_VIEWS=['tpl','design','agrset','agprev','rcptset'];/* sync doesn't redraw these screens either (Sync.apply) */
+const EDIT_VIEWS=['tpl','design','agrset','agprev','rcptset','rel'];/* sync doesn't redraw these screens either (Sync.apply) */
 const RENEW={tc:null,RETRY:30*60e3,
   need(){if(!OG.on()||EMBEDDED||!navigator.onLine||(STAY.ready()&&!STAY.err))return false;try{const t=JSON.parse(localGet('otok')||'null');return !t||t.exp-Date.now()<20*60e3}catch(e){return true}},
   busy:0,fail:0,

@@ -185,7 +185,7 @@ async function exportWord(insp){insp=prnInsp(insp);
   const FP=flowPlan(insp,D);for(const k of FP.start)await runB(k);
   /* ---- Sections ---- */
   for(const [six,s0] of insp.sections.entries()){const S1=PHL.split(hpStrip(s0,D),D),{s,rest}=PHL.kick(S1.s,S1.rest,PMOV[s0.id]);
-    {const o={pageBreakBefore:secNP(s,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
+    {const o={pageBreakBefore:OWNP.np(insp,six,D)&&body.length>0};body.push(isBlankH(secHS(s,D))?new Paragraph({...o,spacing:{before:0,after:0,line:20,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}):band(s.name,o,secHS(s,D)))}const IH=itemHS(s,D);
     {const HP=headPids(s,D),HM=await HPM.plan(s,D);
      if(HM)body.push(...await HPM.word(docx,HM,D,NOB,async(b,o)=>fit(o.trim?await trimTo(b,o.w/o.h):b,o.w,o.h)));
      else if(HP.w){const ph=await DB.get('photos',HP.w);if(ph)body.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:hpGapOf(D).tw},children:[await fitWide(ph.blob,wideOf(s,D))]}))}}
@@ -241,7 +241,7 @@ async function exportWord(insp){insp=prnInsp(insp);
     secG.push(...(s.photos||[]));
     if(secG.length)body.push(new Paragraph({spacing:{before:120,after:0},children:[]}),...await photoGrid(secG));
     }
-    const more=PMORE[s0.id]||{};for(const [bi,b] of (await PHL.restPages(rest,D,more.top)).entries()){body.push(new Paragraph({keepNext:true,...(more.fresh&&!bi?{pageBreakBefore:true}:{}),spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
+    const more=PMORE[s0.id]||{fresh:!!s0.phOwn};for(const [bi,b] of (await PHL.restPages(rest,D,more.top)).entries()){body.push(new Paragraph({keepNext:true,...(more.fresh&&!bi?{pageBreakBefore:true}:{}),spacing:{before:0,after:0,line:120,lineRule:'exact'},children:[new TextRun({text:'',size:2})]}),...await photoRows(b.rows,wideK(b.rows),true))}
     if(RC&&RC.at(s))body.push(...await rcW());
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')body.push(...await rcW());
     for(const k of FP.after.get(six)||[])await runB(k);
@@ -406,9 +406,9 @@ async function pdfHTML(insp,{only}={}){insp=prnInsp(insp);const D=await designOf
   const docsH=async()=>{const dh=await docsHTML(insp);return dh?`<section class="pbreak">${bandHTML('Additional Information',D)}${dh}</section>`:''};
   const agreeH=async()=>insp.agreement&&insp.agreement.signedAt&&insp.agreement.attach?`<section class="pbreak">${bandHTML('Pre-Inspection Agreement',D)}${await agreeHTML(insp)}</section>`:'';
   const runH=async k=>k==='radon'?(RN.is(insp)?await rnPageHTML(insp,D):''):k==='overview'?await ovH():k==='prop'?propH():k==='summary'?await sumH():k==='docs'?await docsH():k==='agree'?await agreeH():'';
-  const FP=flowPlan(insp,D),to=only?insp.sections.findIndex(s=>s.id===only):-1;let from=Math.max(0,to);while(from>0&&!secNP(insp.sections[from],D))from--;if(only)D._room=only;
+  const FP=flowPlan(insp,D),to=only?insp.sections.findIndex(s=>s.id===only):-1;let from=Math.max(0,to);while(from>0&&!OWNP.np(insp,from,D))from--;if(only)D._room=only;
   if(!only||(from===0&&!secNP(insp.sections[0],D)))for(const k of FP.start)h+=await runH(k);
-  for(const [six,s] of insp.sections.entries()){if(only&&six<from)continue;h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':''}">${await sectionHTML(s,D)}</section>`;if(six===to)break;if(RC&&RC.at(s))h+=await rcH();
+  for(const [six,s] of insp.sections.entries()){if(only&&six<from)continue;h+=`<section data-sid="${s.id}" class="${secNP(s,D)?'pbreak':OWNP.np(insp,six,D)?'pbreak phnx':''}">${await sectionHTML(s,D)}</section>`;if(six===to)break;if(RC&&RC.at(s))h+=await rcH();
     if(six===insp.sections.length-1&&RC&&RC.pos==='end')h+=await rcH();for(const k of FP.after.get(six)||[])h+=await runH(k)}
   if(!insp.sections.length&&RC&&RC.pos==='end')h+=await rcH();
   if(RC&&RC.pos==='last')h+=await rcH();
@@ -801,7 +801,7 @@ const agreeFill=(txt,i,fee)=>String(txt||'').replace(/\{(client|address|date|fee
 /* The signed agreement laid out like the PDF the signing script makes: header, agreement, signature, signature record */
 function signedPdfHTML(d){const when=t=>new Date(t).toLocaleString([],{dateStyle:'long',timeStyle:'short'});
   return `<div class="paper pdfdoc sgpdf" style="font-size:10.5pt"><div class="pco" style="text-align:center;font-weight:700;letter-spacing:1px;margin-bottom:10px">${esc((REP.company||'').toUpperCase())}</div>
-   <h1 style="font-size:15pt;margin:0 0 2px">Pre-Inspection Agreement</h1><div class="pmuted" style="border-bottom:1px solid #c9d1d9;padding-bottom:8px;margin-bottom:12px">Property: <b>${esc(d.address||'')}</b>${d.date?`<br>Inspection: ${esc(d.date)}`:''}<br>Client: ${esc(d.name)}</div>
+   <h1 style="font-size:15pt;margin:0 0 2px">${esc(d.title||'Pre-Inspection Agreement')}</h1><div class="pmuted" style="border-bottom:1px solid #c9d1d9;padding-bottom:8px;margin-bottom:12px">Property: <b>${esc(d.address||'')}</b>${d.date?`<br>Inspection: ${esc(d.date)}`:''}<br>Client: ${esc(d.name)}</div>
    ${String(d.text||'').split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join('')}
    <div class="psig" style="margin-top:18px;page-break-inside:avoid"><img src="${d.sig}" alt="Client signature" style="height:70px;display:block;border-bottom:1px solid #1b2530"><div><b>${esc(d.name)}</b>, Client</div><div class="pmuted">Signed electronically ${esc(when(d.at))}</div></div>
    <div style="margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;page-break-inside:avoid"><b>Electronic signature record</b>${d.proof&&SIGP.rows(d)||`<br>${d.remote?`Signing link emailed to ${esc(d.to||'the client')}${d.sentAt?' on '+esc(when(d.sentAt)):''}.`:'Signed in person on the inspector\'s device.'}<br>Signed by ${esc(d.name)} on ${esc(when(d.at))}${d.remote?', who ticked: "I have read this agreement and agree to sign it electronically."':'.'}${d.token?`<br>Record ID: ${esc(d.token)}`:''}`}</div></div>`}
@@ -820,8 +820,8 @@ function vAgrSet(){const L=AGS(),sv=OFF.services;
    ${sv.map(x=>{const on=agIdsForSvc(x.id);return `<div class="agmap" data-svc="${esc(x.id)}"><b>${esc(x.name||'(no name)')}</b><div class="qchips">${L.map(a=>{const y=on.includes(a.id);return `<button type="button" class="qchip${y?' on':''}" data-a="agxsvc" data-id="${esc(a.id)}" data-sid="${esc(x.id)}" aria-pressed="${y}">${y?'&#10003; ':''}<span data-agn="${esc(a.id)}">${esc(a.name||'(no name)')}</span></button>`}).join('')}</div></div>`}).join('')||'<div class="muted">Add services under More &gt; Booking and prices first.</div>'}
    ${L.length===1?'<div class="muted">You have one agreement, so every inspection uses it. Add another below.</div>':''}
    <button type="button" class="btn block" data-a="agp-open">&#128065; Preview what the client sees</button></div>
-  <div class="card" id="st-agree"><b>Your agreements</b><div class="muted">Tap one to change its name or wording. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. Have your own attorney review your agreement wording. Agreements already signed keep their wording.</div>
-  ${L.map(a=>{const std=a.id==='std',u=used(a.id),det='ag_'+a.id;return `<details class="agdoc" data-det="${esc(det)}"${OPEN.has(det)?' open':''}><summary><span class="grow"><b data-agn="${esc(a.id)}">${esc(a.name||'(no name)')}</b><span class="muted">${u?'Used for: '+esc(u):'<span style="color:var(--bad)">Not used yet. Turn it on for an inspection above.</span>'}</span></span></summary><div class="agdocb">
+  <div class="card" id="st-agree"><b>Your agreements</b><div class="muted">Tap one to change its name or wording. These words fill in automatically: {client}, {address}, {date}, {fee}, {company}, {inspector}. For a release signed before a refund, also {refund} (what they get back) and {paid}. Have your own attorney review your agreement wording. Agreements already signed keep their wording.</div>
+  ${L.map(a=>{const std=a.id==='std',u=used(a.id),det='ag_'+a.id;return `<details class="agdoc" data-det="${esc(det)}"${OPEN.has(det)?' open':''}><summary><span class="grow"><b data-agn="${esc(a.id)}">${esc(a.name||'(no name)')}</b><span class="muted">${u?'Used for: '+esc(u):'Not used for an inspection. You can still pick it for a refund.'}</span></span></summary><div class="agdocb">
    <label class="f">Agreement name${std?`<input type="text" id="rs_agname" data-rs="agName" value="${esc(REP.agName||'')}" placeholder="Standard agreement">`:`<input type="text" id="agn_${esc(a.id)}" data-agx="${esc(a.id)}" data-agf="name" value="${esc(a.name||'')}" placeholder="Septic inspection agreement">`}</label>
    ${std?'<div class="muted">Any inspection with no other agreement turned on uses this one, so it can\'t be deleted.</div>':''}
    <label class="f">Agreement wording${std?`<textarea id="rs_agree" data-rs="agreement" rows="14">${esc(REP.agreement)}</textarea>`:`<textarea id="agt_${esc(a.id)}" data-agx="${esc(a.id)}" data-agf="text" rows="14">${esc(a.text||'')}</textarea>`}</label>

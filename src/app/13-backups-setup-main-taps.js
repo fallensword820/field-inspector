@@ -326,7 +326,8 @@ async function bkStatusRefresh(){const els=document.querySelectorAll('[data-bkst
 const bkTick=async()=>{await Promise.all([BK.auto(),SNAP.auto(),DBK.auto(),DRIVEQ.check()]);SPACE.check();bkStatusRefresh()};
 const agoText=t=>{if(!t)return 'never';const m=Math.floor((Date.now()-t)/60e3);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+(h===1?' hour ago':' hours ago');const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
 const whenText=t=>{const d=new Date(t),n=new Date();const tm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(d.toDateString()===n.toDateString())return 'Today '+tm;const y=new Date(n-86400e3);if(d.toDateString()===y.toDateString())return 'Yesterday '+tm;return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' '+tm};
-async function backupBanner(){if(EMBEDDED)return '';
+async function backupBanner(){return EMBEDDED?'':await ROLL.banner()+await backupBanner0()}
+async function backupBanner0(){
   if(localGet('bkpaused')==='1'&&BK.can())return `<div class="banner row" style="gap:8px"><span class="grow">Automatic backups are paused until you allow the backup folder again.</span><button class="btn small primary" data-a="bkresume">Allow and back up</button></div>`;
   if(DBK.on()&&!DBK.token()&&!localGet('gbquiet'))return `<div class="banner row" style="gap:8px"><span class="grow">Google Drive backup needs a quick sign-in to keep going.</span><button class="btn small primary" data-a="gbconnect">Sign in</button></div>`;
   if(BK.can()&&localGet('bkpaused')!=='1'&&await BK.dir())return '';
@@ -460,12 +461,12 @@ $app.addEventListener('click',async e=>{
     for(const i of await DB.all('inspections')){if(i.example||(i.updatedAt||0)>cut)continue;if(await ARCH.why(i)){skip++;continue}await ARCH.put(i);n++}
     toast(n?`Removed ${n} inspection${n===1?'':'s'} older than ${d} days. They are still in Google Drive.`:`Nothing older than ${d} days to remove${skip?` (${skip} not sent to Google yet)`:''}.`);await rerender();break}
   case 'sec':S.sec=+b.dataset.ix;go('sec');break;
-  case 'mfgo':{S.sec=+b.dataset.ix;go('sec');const id=b.dataset.item;if(id)setTimeout(()=>{const el=document.getElementById('it_'+id);if(el){itFold(findItem(id),false);scrollTo(0,el.getBoundingClientRect().top+scrollY-(document.querySelector('.top')?.offsetHeight||56)-12);el.style.outline='3px solid var(--warn)';setTimeout(()=>el.style.outline='',2500)}},250);break}
+  case 'mfgo':goItem(+b.dataset.ix,b.dataset.item);break;
   case 'mfok':S.insp.mergeFlags=(S.insp.mergeFlags||[]).filter(f=>f.i!==b.dataset.item);if(!S.insp.mergeFlags.length)delete S.insp.mergeFlags;await saveInsp();await rerender();break;
   case 'mfdone':delete S.insp.mergeFlags;await saveInsp();await rerender();toast('Marked as checked');break;
   case 'info':go('info');break;
   case 'report':go('report');break;
-  case 'proof':await saveInsp();S.pfY=null;go('proof');break;
+  case 'proof':{const c=await RCHK.run(S.insp,'proof');if(!c)break;await saveInsp();S.pfY=null;go('proof');if(c==='ok')RCHK.toast();break}
   case 'pfph':case 'pfcm':case 'pfit':case 'pfsec':case 'pfnp':case 'pfsplit':case 'pftidy':case 'pfzoom':case 'pfspell':case 'pfsp':case 'pfspnext':await pfAct(a,b);break;
   case 'iclsel':{const x=(S.clm||[])[+b.dataset.ix];if(!x)break;
     for(const [k,v] of [['client',x.name],['phone',x.phone],['email',x.email]]){const el=document.getElementById('i_'+k);if(!el||!v)continue;el.value=v;el.classList.remove('blank');if(k==='client')FLN.paint(el);if(S.view==='info')S.insp.info[k]=v;const r=document.getElementById('fo_'+k);if(r)r.innerHTML=chipRow(k,v)}
@@ -474,6 +475,7 @@ $app.addEventListener('click',async e=>{
   case 'prevadd':{const it=findItem(b.dataset.item),p=(it.prev||[])[+b.dataset.pi];if(!p)break;it.picked=it.picked||[];const ix=it.picked.findIndex(x=>x.text===p.text);
     if(ix>=0)it.picked.splice(ix,1);else{const c=(it.comments||[]).map(cm).find(c=>c.t===p.text);it.picked.push({id:uid(),text:p.text,...(p.st||(c?sty(c):{color:'',hl:''}))})}
     await saveInsp();await rerender();break}
+  case 'phord':await PORD.ask(b.dataset.item,b.dataset.pid);break;
   case 'mvphoto':{const from=findItem(b.dataset.item),pid=b.dataset.pid,i=S.insp;const o=document.createElement('div');o.className='overlay';
     o.innerHTML=`<form class="dialog"><b>Move this photo to</b><select id="mv_to" style="width:100%">${i.sections.map((s,si)=>`<optgroup label="${esc(s.name)}"><option value="sp-${s.id}" ${from.id==='sp-'+s.id?'disabled':''}>&#128247; Section photos${from.id==='sp-'+s.id?' (here now)':''}</option>${prnSec(s).items.map(it=>`<option value="${it.id}" ${it.id===from.id?'disabled':''}>${esc(it.name)}${it.id===from.id?' (here now)':''}</option>`).join('')}</optgroup>`).join('')}</select>
      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn primary grow">Move</button></div></form>`;
@@ -485,7 +487,7 @@ $app.addEventListener('click',async e=>{
   case 'o-route':S.route=S.route||{day:today(),who:localGet('myinsp')||''};go('route');break;
   case 'rtday':{const R=S.route;if(b.dataset.v==='0')R.day=today();else{const d=parseYmd(R.day);d.setDate(d.getDate()+ +b.dataset.v);R.day=ymd(d)}await rerender();break}
   case 'rtwho':S.route.who=b.dataset.id;await rerender();break;
-  case 'print':case 'pdf':if(S.insp&&!(await finishCheck(S.insp)))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
+  case 'print':case 'pdf':if(S.insp&&!(await RCHK.run(S.insp,'pdf')))break;await saveInsp();try{await exportPDF(S.insp)}catch(err){console.error(err);toast('PDF failed: '+err.message)}break;
   case 'prev':case 'next':await saveInsp();if(a==='next'&&NXW.stop('Next'))break;if(a==='next'&&S.sec>=S.insp.sections.length-1){back();scrollTo(0,0);break}S.sec+=a==='next'?1:-1;render();scrollTo(0,0);break;
   case 'secdone':await saveInsp();if(NXW.stop('Done'))break;back();scrollTo(0,0);break;
   case 'rate':{const it=findItem(b.dataset.item);it.rating=it.rating===b.dataset.r?'':b.dataset.r;await itRedraw(it);await saveInsp();break}
@@ -570,6 +572,7 @@ $app.addEventListener('click',async e=>{
     if(ix>=0)it.picked.splice(ix,1);else{if(!c.def)dropAuto(it,cRow(it,c));const FLd=folLead(it.comments,c),LL=!c.def&&!isLead({lead:c.lead,text:txt})&&((FLd&&(it.picked||[]).find(p=>isLead(p)&&(p.text===FLd.t||p.src===FLd.t)))||lastLead(it));it.picked.push({id:uid(),text:txt,...(txt!==c.t?{src:c.t}:{}),...(c.lead?{lead:true}:{}),...(LL?{under:LL.id}:{}),...sty(c),...(c.mg?{mg:c.mg}:{}),...(c.label?{label:c.label}:{}),...(al?{...sty(al),label:al.k}:{})});USES.add(it,it.comments[+b.dataset.c]=c)}
     /* seen first, saved right after */
     await itRedraw(it);await saveInsp();break}
+  case 'pkand':await ANDD.tap(b.dataset.item,b.dataset.pk,b.dataset.c);break;
   case 'cmtna':await naTap(b.dataset.item,b.dataset.row||'');break;
   case 'cdef':{const it=findItem(b.dataset.item);if(it&&it.comments[+b.dataset.c])await starDef(it,+b.dataset.c);break}
   case 'pksep':case 'pkjoin':{const it=findItem(b.dataset.item),p=(it.picked||[]).find(x=>x.id===b.dataset.pk);if(!p)break;
@@ -701,7 +704,7 @@ $app.addEventListener('click',async e=>{
   case 'ho-unlock':{if(!(await ask('Unlock this copy? Only do this if the other device\'s copy is lost or was never opened. If both copies get changed, the app keeps both when you bring them together, and you pick one.','Unlock')))break;
     S.insp.handoff={...S.insp.handoff,state:'active'};await DB.put('inspections',S.insp);toast('Unlocked on this device');await rerender();break}
   case 'repmail':{await saveInsp();await repMailDlg(S.insp);break}
-  case 'word':{if(!(await finishCheck(S.insp)))break;await saveInsp();await wordWithProgress(S.insp);break}
+  case 'word':{if(!(await RCHK.run(S.insp,'word')))break;await saveInsp();await wordWithProgress(S.insp);break}
   case 'tsttpl':{const t=b.dataset.id?await DB.get('templates',b.dataset.id):S.tpl;if(t)await openTestInsp(t);break}
   case 'exword':case 'expdf':{const {insp,done}=await exampleInsp(S.tpl);try{if(a==='exword')await wordWithProgress(insp);else await exportPDF(insp)}catch(err){console.error(err);toast('Example failed: '+err.message)}finally{done()}break}
   case 'freshstart':try{await FRESH.start()}catch(e){toast('Start fresh stopped: '+(e.message||e))}break;
@@ -820,6 +823,7 @@ $app.addEventListener('click',async e=>{
   case 'hpto':{const s=S.insp.sections[S.sec],l=(HPK.find(x=>x[1]===b.dataset.k)||[])[2]||'';hpUnlink(b.dataset.pid);s[b.dataset.k]=b.dataset.pid;await saveInsp();await rerender();toast(wideOf(s,await designOf(S.insp))?'Photo is now the full-width header':'Photo is now in the top '+l.toLowerCase()+' spot');break}
   case 'hpitem':await hpFromItem(S.insp.sections[S.sec],b.dataset.pid);break;
   case 'hpback':{const s=S.insp.sections[S.sec];hpUnlink(b.dataset.pid);await saveInsp();await rerender();toast('Photo is back where it was');break}
+  case 'phown':{const s=S.insp.sections[S.sec];if(s.phOwn)delete s.phOwn;else s.phOwn=true;ROOM.last.delete(S.insp.id+s.id);await saveInsp();await rerender();break}
   case 'phneed':{PHN.toggle(S.insp.sections[S.sec]);await saveInsp();await rerender();break}
   case 'trefal':{const sec=S.tpl.sections[+b.dataset.si],r=sec.refs[+b.dataset.ri],v=b.dataset.v;if(!v||(v==='left'&&!r.pid))delete r.align;else r.align=v;OPEN.add('tref_'+sec.id);await rerender();break}
   /* Full-width header photo: on/off, which photo, height, part kept */

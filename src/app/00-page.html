@@ -208,6 +208,7 @@ textarea{min-height:70px;resize:vertical}
 .chip{font:inherit;font-size:14px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 10px;cursor:pointer;line-height:1.35}
 .crow{display:flex;gap:2px;align-items:stretch}.crow>.chip{flex:1;min-width:0}.crow:has(>.chip[style*="display: none"]){display:none}
 .cstar{flex:none;width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;background:none;color:var(--ink-2);font:24px/1 system-ui,sans-serif;cursor:pointer;border-radius:9px}.cstar.on{color:var(--accent)}
+.andb{flex:none;min-width:52px;min-height:44px;padding:4px 10px;border:2px solid var(--accent);border-radius:9px;background:var(--surface);color:var(--accent);font:700 15px/1.1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}.andb.on{background:var(--accent);color:var(--accent-ink)}.crow>.andb{margin-left:4px;width:74px;padding:4px 2px}.andk{min-height:40px}.pk:not(.pkf)>.andf{display:none}.pk.pkf>.andf{margin:4px 0}
 .chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
 /* How a picked comment is marked in the comment list (Jacob 2026-12-13), per device: data-selsty on <html>.
    None of these touch the background, so each comment's own highlight color stays visible. */
@@ -236,7 +237,7 @@ textarea{min-height:70px;resize:vertical}
 /* A minimized picked comment: one line, tap it to open */
 .pkline{display:none;flex:1;min-width:0;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .pkline>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkline>i{flex:none;font-style:normal;color:var(--ink-2)}
-.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
+.pk.pkf{flex-direction:row;align-items:center;gap:6px;padding:0 6px;border-width:2px}.pk.pkf>:not(.pknum,.pkline,.andb){display:none}.pk.pkf>.pkline{display:flex}.pk.pkf>.pknum{position:static;flex:none}
 .picked:has(>.pkf+.pkf){row-gap:10px}
 .pkpseg{flex-wrap:wrap}
 details.tcrow{display:block!important;margin-top:2px}
@@ -251,7 +252,7 @@ details.tcrow>summary{width:100%}.tcrow>summary{font-size:13.5px;font-weight:700
 .pk{display:flex;flex-direction:column;gap:6px;border:4px solid #000;border-radius:12px;padding:12px 8px 8px;background:var(--surface);position:relative;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pk{border-color:var(--ink)}}
 :root[data-theme="dark"] .pk{border-color:var(--ink)}
-.pknum{position:absolute;top:-13px;left:10px;background:#000;color:#fff;border-radius:11px;font-size:12px;font-weight:700;padding:2px 9px;line-height:1.4}
+.pknum{position:absolute;top:-13px;left:10px;background:#000;color:#fff;border-radius:11px;font-size:12px;font-weight:700;padding:2px 9px;line-height:1.4;white-space:nowrap}
 .pklblcur{font:inherit;font-size:13px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
 .pkplus{font:inherit;font-weight:700;font-size:16px;min-width:40px;min-height:36px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:8px;cursor:pointer}
 .pk textarea{min-height:0;background:var(--surface);font-weight:500}
@@ -466,6 +467,7 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .xtline{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--na-bg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .xtnote{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtph{flex:none;display:flex;align-items:center;gap:4px}.xtph img{width:36px;height:36px;object-fit:cover;border-radius:6px}.xtph b{margin-left:4px;font-size:13px}
 .secph .photos{margin:8px 0}
+.phown{min-height:44px;margin:0 0 8px}.phown.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .secroom{min-height:22px;margin:8px 0}.roommsg{font-weight:600;font-size:14px;border-left:4px solid #b26a00;padding:4px 0 4px 8px}.roommsg.yes{border-color:#1d7a3a}
 .secph>summary{min-height:44px;flex-wrap:wrap;gap:4px}.secph .spmin{margin-left:auto;white-space:nowrap}.secph .spmin .t::before{content:'Open'}.secph[open] .spmin .t::before{content:'Minimize'}
 /* A photo with its buttons (Jacob 2026-12-27: "make the buttons on photos larger"): the picture on top, only the x on it, and full-size
@@ -480,6 +482,14 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 .ph .hpbs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 4px}.ph .hpbs .hpb{padding:0;background:#1f5fa8}
 .ph .hpbs .tl{grid-column:1}.ph .hpbs .tc{grid-column:2}.ph .hpbs .tr{grid-column:3}.ph .hpbs .fw{grid-column:1/-1}
 .ph button[data-a=delphoto]{position:absolute;top:4px;right:4px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:22px;line-height:1;padding:0;cursor:pointer}
+/* Number of the photo, tap to change the order (PORD). Counted here, without photos in the header or still being added; hidden when there is only one */
+.photos{counter-reset:pord}.ph:not(.inhp,.phwait){counter-increment:pord}
+.ph .ord{position:absolute;top:4px;left:4px;min-width:38px;height:38px;min-height:0;border-radius:19px;border:2px solid #fff;background:#1f5fa8;color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1;padding:0 8px;cursor:pointer}
+.ph .ord::before{content:counter(pord)}.ph .ord::after{content:"";position:absolute;inset:-5px}
+.photos:not(:has(.ph:not(.inhp,.phwait)~.ph:not(.inhp,.phwait))) .ord{display:none}
+.pordg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.pordb{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--na-bg);cursor:pointer}
+.pordb img{width:100%;height:100%;object-fit:cover;display:block}.pordb b{position:absolute;top:4px;left:4px;min-width:34px;height:34px;line-height:34px;border-radius:17px;background:#1f5fa8;color:#fff;font-size:18px;text-align:center}
+.pordb.on{outline:4px solid #e08a00;outline-offset:-4px}.pordb.on img{opacity:.55}.pordb span{position:absolute;left:0;right:0;bottom:0;background:#e08a00;color:#111;font-size:14px;font-weight:700;padding:4px 0}
 /* Marked-up photos (Jacob 2026-12-27): green checkmark and the whole photo instead of a square cut-out, so no mark is hidden */
 .ph .pen.on{background:#1d7a3a}.ph.mkd{outline:2px solid #1d7a3a;outline-offset:-2px}.ph.mkd img{object-fit:contain}
 .photos{align-items:start}.xtph img.mkd{object-fit:contain;background:var(--na-bg);outline:2px solid #1d7a3a}
@@ -500,6 +510,14 @@ input.blank{border-color:var(--warn);background:var(--warn-bg)}
 /* Item / row / comment rainbows (Jacob 2026-12-22): More > This device or Edit template > Section colors */
 .rbline{gap:8px;border-top:1px solid var(--line);padding-top:8px}.rbline>.grow{min-width:170px}.rbline b{display:block;font-size:14px}.rbline .seg{flex:none}
 .rwg{display:contents}
+/* Each row of an item in its own frame on the inspection screen (Jacob 2027-01-02), when Row colors is off (with it on, the colored box below does this).
+   Only when the item has two or more rows. The frame reaches into the card's side padding, so the row keeps its width on a phone. */
+:root:not([data-rbr]) .secv .item:has(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon) .rwon{display:flex;flex-direction:column;gap:8px;min-width:0;margin:3px -8px;padding:9px 8px 8px;border:2px solid var(--ink-2);border-radius:10px;background:color-mix(in srgb,var(--ink-2) 13%,var(--surface))}
+.secv [id^="mr_"]:has(>.rwon){display:flex;flex-direction:column;gap:10px}
+/* and a black line in the gap between two rows (Jacob 2027-01-02), also with Row colors on. White in dark mode. */
+:root .secv .item :is(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon){position:relative;margin-top:10px!important}
+.secv .item :is(.rwon~.rwon,.rwon~[id^="mr_"]>.rwon)::before{content:"";position:absolute;left:0;right:0;top:-14px;height:4px;border-radius:2px;background:#000}
+:root[data-theme="dark"] .secv .item .rwon::before{background:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .secv .item .rwon::before{background:#fff}}
 :root[data-rbi] .secv .item{border-top-color:var(--ic)}
 :root[data-rbi] .secv .item>.row:has(>h3){background:var(--ic);color:#fff;margin:0 -14px;padding:8px 14px}
 :root[data-rbi] .secv .item>.row:has(>h3):first-child{margin-top:-14px;border-radius:6px 6px 0 0}
@@ -624,6 +642,7 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 .plogo{display:block;margin:0 auto 10px;max-width:60%;object-fit:contain}.pcimg.big{max-height:5.6in}
 .pbanner{padding:14px 10px;margin:-2px 0 14px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pcvtbl{max-width:5.5in;margin:6px auto 10px}
 .agok{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0;font-size:16px;line-height:1.4}.agok input{width:26px;height:26px;flex:none;margin:0}.sgrec{width:100%;border-collapse:collapse}.sgrec td{vertical-align:top;padding:2px 10px 2px 0;overflow-wrap:anywhere}.sgrec td:first-child{white-space:nowrap;opacity:.8}
+.rlcard{border:2px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.rlcard .linkbtn{align-self:flex-start;min-height:44px}.rlq button small{display:block;font-weight:600}.rlerr{color:var(--bad);font-weight:600}.rlerr:empty{display:none}#rlpick{display:flex;flex-direction:column;gap:6px}#rlpick[hidden],#rlx[hidden],.f[data-day][hidden]{display:none}
 .sigpad{width:100%;height:170px;border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
 .agtext{font-size:14px;line-height:1.5;max-height:calc(50*var(--vh));overflow:auto}.pagree p{margin:0 0 8px}.psig{margin-top:18px;border-top:1px solid #d5dbe2;padding-top:8px;break-inside:avoid}.psig img{height:80px;width:auto;display:block;background:#fff}
 .pdfdoc{border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
@@ -806,6 +825,8 @@ button.edsecno{display:flex;width:calc(100% + 20px);align-items:center;gap:8px;b
 @media (max-width:400px){.cbgrip:not([hidden]){display:flex;gap:6px}.cbgrip i{flex:1 1 44px;width:auto!important;min-width:0}.cbgrip i::before{width:min(84px,100%)!important}.cbgrip .cbbig{flex:0 1 auto;min-width:0;white-space:normal;margin-left:auto}}
 /* a box made bigger can fill the screen: at the end of its list the swipe moves the page, so nobody gets stuck in it */
 .cbset .cbody>.chips{overscroll-behavior:auto}
+/* room to scroll while a comment search sits at the top of the screen (SUP) */
+.sup #app{padding-bottom:calc(100*var(--svh))}
 .cbgrip i{grid-column:2;display:flex;align-items:center;justify-content:center;width:130px;height:44px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
 .cbgrip i::before{content:"";width:84px;height:14px;border-radius:7px;background:radial-gradient(circle,var(--surface) 1.5px,transparent 2px) 50% 50%/10px 10px,var(--ink-2)}
 .cbgrip i:hover::before,.cbgrip i:focus-visible::before,.cbsizing .cbgrip i::before{background-color:var(--accent)}
@@ -846,11 +867,14 @@ html.pinchsz{touch-action:pan-x pan-y}
 .toast{box-shadow:0 4px 16px #0004;line-height:1.35;text-align:center}
 .toast.tok{border-left:6px solid var(--ok)}
 .toast.tbad{background:var(--bad);color:#fff}
+.dialog.rchk{max-width:560px;overflow:hidden!important}.rchkt{font-size:18px}.rchkl{flex:0 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+.rchkb{flex-shrink:0;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:6px solid #f9c513;border-radius:10px;padding:8px 12px;cursor:pointer}.rchkm{display:block;font-size:14px;overflow-wrap:anywhere}.rchkok{text-align:center;border-top:8px solid var(--ok)}.rchkok b{font-size:20px}
 .toast.twarn{background:#f9c513;color:#1b1b1b;border:2px solid #8a6800;width:max-content;max-width:min(92vw,560px)}
 #busy{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 45%,transparent)}
 .busybox{display:flex;gap:12px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:600;box-shadow:0 6px 24px #0003}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.opbar{background:var(--opbar,#16324f);color:#fff;font-weight:700;font-size:17px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}.opmid{display:flex;gap:12px;align-items:center;justify-content:center;padding-top:30vh;font-size:17px;font-weight:600;color:var(--ink)}
 :root[data-hc]{--bg:#ffffff;--surface:#ffffff;--surface-2:#f1f3f5;--line:#4d5863;--ink:#000000;--ink-2:#1d2731;--na:#26313b;--na-bg:#e4e8ec;--warn:#6b4200;--ok:#1b5733;--bad:#9c1c15;--accent:#0f4c92}
 :root[data-hc] :is(.card,.btn,.chip,.qchip,.li,input,select,textarea,.hgrp,.banner,.secnavb){border-width:2px}
 :root[data-hc] .muted{font-weight:500}
@@ -862,6 +886,8 @@ html.pinchsz{touch-action:pan-x pan-y}
 .jobli .t,.pcover,.report .kv,.pkv td:last-child{overflow-wrap:anywhere}
 </style>
 
-<div id="app"></div>
+<!-- Opening screen: shows at once, before the big script below is read; the first render() replaces it. Same colors as the app (fi_barc is saved by applyTheme). -->
+<div id="app"><div class="opening" role="status"><div class="opbar">Field Inspector</div><div class="opmid"><span class="spin"></span><span id="optxt">Opening&hellip;</span></div></div></div>
+<script data-opening>try{(function(){var r=document.documentElement,m=localStorage.getItem('fi_'+'uimode')||'outdoor',b=localStorage.getItem('fi_'+'barc');if(m!=='auto')r.setAttribute('data-theme',m==='outdoor'?'light':m);if(m==='outdoor')r.setAttribute('data-hc','');if(b)r.style.setProperty('--opbar',b);if(localStorage.getItem('fi_'+'place'))document.getElementById('optxt').textContent='Opening where you left off\u2026'})()}catch(e){}</script>
 
 <script>

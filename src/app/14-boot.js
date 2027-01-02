@@ -64,14 +64,15 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   await DB.open();
   if(DB.failed)SAVEERR.bar();
   WIN.start();
-  PERSIST.check().then(()=>{if(S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(S.view==='home'&&SPACE.pct()>=80)rerender()});
-  try{await checkData()}catch(e){console.warn('checkData',e)}BIN.purge().catch(()=>{});
+  /* Opening speed (Jacob 2027-01-02: white screen of 2.5 s when reopening): until the first render() below, read only what that screen needs.
+     Never read every inspection, photo or settings record here; do that after the first screen (BIN.purge at the bottom). Test: tests/open-speed.mjs */
+  PERSIST.check().then(()=>{if(PLACE.on&&S.view==='home'&&PERSIST.state==='no')rerender()});SPACE.check().then(()=>{if(PLACE.on&&S.view==='home'&&SPACE.pct()>=80)rerender()});
   try{const st=await DB.get('settings','fieldopts');if(st&&st.map)FOPTS=st.map}catch(e){}
   try{const rs=await DB.get('settings','report');if(rs)Object.assign(REP,rs)}catch(e){}
   try{const of=await DB.get('settings','office');if(of)loadOff(of);await LK.load()}catch(e){}
   try{const pl=await DB.get('settings','palette');if(pl)palLoad(pl)}catch(e){}
-  let tpls=[];try{tpls=await DB.all('templates')}catch(e){}
-  let fresh=false;if(!tpls.length){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
+  let tpls=0;try{tpls=DB.db?await DB.run('templates','readonly',o=>o.count()):DB.mem.templates.size}catch(e){}
+  let fresh=false;if(!tpls){await DB.put('templates',{...makeStdTemplate(),_u:1},true);fresh=true}
   if(!localGet('pd-added')){try{if(!(await DB.get('templates','tpl-predrywall')))await DB.put('templates',{...makePreDrywallTemplate(),_u:1},true)}catch(e){}localSet('pd-added','1')}
   if(!localGet('re-added')){try{if(!(await DB.get('templates',RE_TPL)))await DB.put('templates',{...makeReinspTemplate(),_u:1},true)}catch(e){}localSet('re-added','1')}
   if(!localGet('master-added')){try{if(!(await DB.get('templates','tpl-master')))await DB.put('templates',{...makeMasterTemplate(),_u:1},true)}catch(e){}localSet('master-added','1')}
@@ -89,7 +90,7 @@ function pinForm(per,note=''){return new Promise(res=>{const o=document.createEl
   if(fresh&&!localGet('seeded')){await seedExample(await DB.get('templates','tpl-standard'));localSet('seeded','1')}
   const shots=await SHOTS.back().catch(()=>0),kept=await PLACE.back().catch(e=>{console.warn('place',e);return false});PLACE.on=true;
   render().then(()=>{if(kept)PLACE.land();if(shots)toast(`${shots} photo${shots>1?'s':''} from the camera put back in the inspection`)});
-  OFFR.start();
+  OFFR.start();setTimeout(()=>BIN.purge().catch(()=>{}),6000);
   if(Sync.on())Sync.countWaiting().then(n=>{if(n&&S.view==='home')rerender()});
   addEventListener('online',()=>{Sync.show();Sync.soon(1500)});addEventListener('online',()=>setTimeout(()=>RPT.flush(),4000));addEventListener('online',()=>setTimeout(()=>ESIGN.flushWait(),5000));setTimeout(()=>ESIGN.flushWait(),9000);setInterval(()=>ESIGN.flushWait(),180000);setTimeout(()=>RPT.flush(),8000);setInterval(()=>RPT.flush(),180000);addEventListener('offline',()=>Sync.show());
   if(!EMBEDDED){setTimeout(bkTick,4000);setTimeout(()=>LIB.compact().then(()=>LIB.sweepSoon()),20000);setTimeout(()=>THUMB.fill().catch(e=>console.warn('thumbnails',e)),12000);setInterval(bkTick,60e3);addEventListener('visibilitychange',()=>{if(document.hidden)SNAP.auto(true)});if(Sync.on()){Sync.loadGIS().catch(()=>{});setTimeout(()=>Sync.run(),OG.on()?300:0)}setInterval(()=>Sync.run(),300000);

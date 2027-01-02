@@ -3,7 +3,7 @@
    Then Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the Web app URL into the app.
    Agreements are kept as files in the "Field Inspector Agreements" folder in this account's Google Drive. */
 /* Raise this, and SGVER in the app (src/app/10b-signature-proof.js), when this file changes: the app then says to copy the script again */
-var VERSION = 2;
+var VERSION = 3;
 var SECRET = '__SECRET__';
 var FOLDER = 'Field Inspector Agreements';
 
@@ -38,7 +38,10 @@ function mailState_(d) {
   return Date.now() - Date.parse(d.deliverAt) < 180000 ? 'pending' : 'failed';
 }
 /* A link the office closed (client signed in person on the inspector's device, or the job was cancelled). Emailing the link again opens it. */
+/* What the document is called. The app sends a title for anything that isn't the inspection agreement (a release before a refund). */
+function title_(d) { return d.title || 'Inspection agreement'; }
 function closedMsg_(d) {
+  if (d.closed && d.closed.why === 'withdrawn') return 'There is nothing to sign here any more. Please contact your inspector with any questions.';
   return d.closed && d.closed.why === 'cancelled' ? 'This inspection was cancelled, so there is nothing to sign. Please contact your inspector with any questions.'
     : 'This agreement was already signed in person with your inspector. There is nothing more to do.';
 }
@@ -140,7 +143,7 @@ function sendCode(t) {
     if (S.length >= 5) throw new Error('Too many codes were asked for. Please try again in an hour, or contact your inspector.');
     var c = ('00000' + parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16) % 1000000).slice(-6), who = d.company || 'your inspector';
     try {
-      mail_({ to: d.to, replyTo: replyTo_(d.email), subject: 'Your code to sign the inspection agreement', body: 'Your code is ' + c + '\n\nType it on the signing page for ' + (d.address || 'your inspection') + '. It works for 15 minutes.\n\nIf you did not ask for this code, you can ignore this email.\n\n' + who,
+      mail_({ to: d.to, replyTo: replyTo_(d.email), subject: 'Your code to sign the ' + (d.title || 'inspection agreement'), body: 'Your code is ' + c + '\n\nType it on the signing page for ' + (d.address || 'your inspection') + '. It works for 15 minutes.\n\nIf you did not ask for this code, you can ignore this email.\n\n' + who,
         htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2530"><p>Your code is</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px;margin:0 0 14px">' + c + '</p><p>Type it on the signing page for ' + esc_(d.address || 'your inspection') + '. It works for 15 minutes.</p><p>If you did not ask for this code, you can ignore this email.</p><p>' + esc_(who) + '</p></div>' }, d.company);
     } catch (x) { throw new Error('The code could not be emailed. Please try again, or contact your inspector.'); }
     S.push(now); d.codeSends = S; d.code = { h: sha_(t + ':' + c), till: now + 900000, n: 0 };
@@ -206,7 +209,7 @@ function doPost(e) {
     var v = read_(b.token);
     if (!v) return out_({ error: 'not found' });
     var vd = v.data;
-    return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', text: vd.text || '', needCode: !vd.signedAt && !!vd.needCode, toMask: vd.needCode ? mask_(vd.to) : '',
+    return out_({ ok: true, company: vd.company || '', address: vd.address || '', date: vd.date || '', client: vd.client || '', phone: vd.phone || '', title: vd.title || '', text: vd.text || '', needCode: !vd.signedAt && !!vd.needCode, toMask: vd.needCode ? mask_(vd.to) : '',
       signed: vd.signedAt ? { name: vd.name, at: when_(vd.signedAt) } : null, closed: !vd.signedAt && vd.closed ? closedMsg_(vd) : '' });
   }
   if (b.action === 'sign') {
@@ -220,6 +223,7 @@ function doPost(e) {
   if (b.action === 'send') {
     if (!/^[A-Za-z0-9]{20,64}$/.test(b.token || '')) return out_({ error: 'bad token' });
     var d = { job: b.job, to: b.to, client: b.client, address: b.address, date: b.date, company: b.company, phone: b.phone || '', email: b.email || '', text: b.text, sentAt: new Date().toISOString() };
+    if (b.title) d.title = clean_(b.title, 120);
     if (b.code) d.needCode = true;
     /* Emailed again: the earlier log stays, so the record shows every time it went out. One at a time, so a client signing right now isn't lost. */
     try {
@@ -266,7 +270,7 @@ function doPost(e) {
         var c = read_(b.token);
         if (!c) return { ok: true, missing: true };
         if (c.data.signedAt) return { ok: true, signed: true };
-        c.data.closed = { why: b.why === 'cancelled' ? 'cancelled' : 'onsite', at: new Date().toISOString() };
+        c.data.closed = { why: b.why === 'cancelled' || b.why === 'withdrawn' ? b.why : 'onsite', at: new Date().toISOString() };
         save_(b.token, c.data, c);
         return { ok: true };
       });
@@ -294,7 +298,7 @@ function done_(d) {
 /* The page the client opens from the email */
 function doGet(e) {
   var t = (e.parameter || {}).t, f = read_(t);
-  return HtmlService.createHtmlOutput(page_(f, t)).setTitle('Inspection agreement').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return HtmlService.createHtmlOutput(page_(f, t)).setTitle(f ? title_(f.data) : 'Inspection agreement').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 function page_(f, t) {
   var css = '<style>body{font:16px/1.5 Arial,sans-serif;color:#1b2530;background:#eef1f4;margin:0}main{max-width:680px;margin:0 auto;padding:16px}' +
@@ -304,9 +308,9 @@ function page_(f, t) {
     '.row{display:flex;gap:8px}.row button{flex:1}label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}.err{color:#b3261e;font-weight:bold}</style>';
   if (!f) return css + '<main><div class="card"><h1>Link not found</h1><p>This signing link is not valid any more. Please contact your inspector.</p></div></main>';
   var d = f.data;
-  if (!d.signedAt && d.closed) return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><p>' + esc_(closedMsg_(d)) + '</p></div></main>';
-  if (d.signedAt) return css + '<main><div class="card"><h1>Signed. Thank you!</h1><p>' + esc_(d.name) + ' signed the agreement for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.</p></div></main>';
-  return css + '<main><div class="card"><h1>' + esc_(d.company || 'Inspection agreement') + '</h1><div class="muted">' + esc_(d.address) + ' &middot; ' + esc_(d.date) + '</div></div>' +
+  if (!d.signedAt && d.closed) return css + '<main><div class="card"><h1>' + esc_(d.company || title_(d)) + '</h1><p>' + esc_(closedMsg_(d)) + '</p></div></main>';
+  if (d.signedAt) return css + '<main><div class="card"><h1>Signed. Thank you!</h1><p>' + esc_(d.name) + ' signed the ' + esc_(d.title || 'agreement') + ' for ' + esc_(d.address) + ' on ' + esc_(when_(d.signedAt)) + '. A copy was emailed to ' + esc_(d.to) + '.</p></div></main>';
+  return css + '<main><div class="card"><h1>' + esc_(d.company || title_(d)) + '</h1><div class="muted">' + (d.title ? '<b>' + esc_(d.title) + '</b><br>' : '') + esc_(d.address) + ' &middot; ' + esc_(d.date) + '</div></div>' +
     '<div class="card">' + paras_(d.text) + '</div>' +
     '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="fn">First name</label><input type="text" id="fn" value="' + esc_(split_(d.client)[0]) + '" autocomplete="given-name"></div><div><label for="ln">Last name</label><input type="text" id="ln" value="' + esc_(split_(d.client)[1]) + '" autocomplete="family-name"></div></div>' +
     '<label>Sign with your finger or mouse</label><canvas id="pad"></canvas>' +
@@ -339,12 +343,12 @@ function pdfHtml_(d) {
     'h1{font-size:15pt;margin:0 0 2px}.co{text-align:center;font-weight:bold;font-size:12pt;letter-spacing:1px;margin-bottom:10px}.meta{color:#55626f;font-size:9.5pt;margin-bottom:12px;border-bottom:1px solid #c9d1d9;padding-bottom:8px}' +
     'p{margin:0 0 7px}.sig{margin-top:18px;page-break-inside:avoid}.sig img{height:70px;display:block;border-bottom:1px solid #1b2530;margin-bottom:4px}' +
     '.rec{margin-top:16px;border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;font-size:8.5pt;color:#3d4a57;page-break-inside:avoid}.rec b{color:#1b2530}.rec td{vertical-align:top;padding:1px 8px 1px 0;overflow-wrap:anywhere;word-break:break-word}.rec td:first-child{white-space:nowrap}</style></head><body>' +
-    '<div class="co">' + esc_(String(d.company || '').toUpperCase()) + '</div><h1>Pre-Inspection Agreement</h1>' +
+    '<div class="co">' + esc_(String(d.company || '').toUpperCase()) + '</div><h1>' + esc_(d.title || 'Pre-Inspection Agreement') + '</h1>' +
     '<div class="meta">Property: <b>' + esc_(d.address) + '</b><br>Inspection: ' + esc_(d.date) + '<br>Client: ' + esc_(d.name) + '</div>' + paras_(d.text) +
     '<div class="sig"><img src="' + (sigOk_(d.sig) ? d.sig : '') + '" alt="Signature"><b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</div>' +
     '<div class="rec"><b>Electronic signature record</b><table>' + rec_(d).map(function (r) { return '<tr><td>' + esc_(r[0]) + '</td><td>' + esc_(r[1]) + '</td></tr>'; }).join('') + '</table></div></body></html>';
 }
-function pdfName_(d) { return ('Signed agreement ' + String(d.address || '') + ' ' + String(d.signedAt || '').slice(0, 10)).replace(/[^\w ,.#-]+/g, '').trim() + '.pdf'; }
+function pdfName_(d) { return ('Signed ' + (d.title || 'agreement') + ' ' + String(d.address || '') + ' ' + String(d.signedAt || '').slice(0, 10)).replace(/[^\w ,.#-]+/g, '').trim() + '.pdf'; }
 
 /* The name on the booking to first and last. A company or two people are left empty: whoever signs types their own name. */
 function split_(v){v=String(v||'').replace(/\s+/g,' ').trim();var c=v.match(/^(\S+ (?:&|and) \S+) (\S+)$/i);if(c)return[c[1],c[2]];
@@ -399,12 +403,12 @@ function deliver_(t, f) {
   } catch (err) { pdf = null; d.pdfErr = String(err && err.message || err).slice(0, 300); }
   save_(t, d, f);
   try {
-    var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the agreement.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
+    var html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1b2530"><p>Thank you. Here is your signed copy of the ' + esc_(d.title || 'agreement') + '.' + (pdf ? ' The signed PDF is attached.' : '') + '</p><hr>' + paras_(d.text) +
       '<p>' + (img ? '<img src="cid:sig" alt="Signature" style="height:80px"><br>' : '') + '<b>' + esc_(d.name) + '</b>, Client<br>Signed electronically ' + esc_(when_(d.signedAt)) + '</p>' + (d.seal ? '<p style="font-size:12px;color:#55626f;word-break:break-all">Record ID: ' + esc_(t) + '<br>Fingerprint of what you signed: ' + esc_(d.seal) + '</p>' : '') + '</div>';
-    var txt = 'Thank you. Here is your signed copy of the inspection agreement for ' + d.address + '.' + (pdf ? ' The signed PDF is attached.' : '') + '\n\n' + String(d.text || '') +
+    var txt = 'Thank you. Here is your signed copy of the ' + (d.title || 'inspection agreement') + ' for ' + d.address + '.' + (pdf ? ' The signed PDF is attached.' : '') + '\n\n' + String(d.text || '') +
       '\n\nSigned electronically by ' + d.name + ', ' + when_(d.signedAt) + (d.seal ? '\nRecord ID: ' + t + '\nFingerprint of what you signed: ' + d.seal : '') + '\n\n' + (d.company || '') + (d.phone ? '\n' + d.phone : '');
     html = html.replace('</div>', '<p>' + esc_(d.company || '') + (d.phone ? '<br>' + esc_(d.phone) : '') + '</p></div>');
-    mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), replyTo: replyTo_(d.email), subject: 'Your signed inspection agreement for ' + d.address, body: txt, htmlBody: html, inlineImages: img ? { sig: img } : undefined, attachments: pdf ? [pdf] : undefined }, d.company);
+    mail_({ to: d.to, bcc: Session.getEffectiveUser().getEmail(), replyTo: replyTo_(d.email), subject: 'Your signed ' + (d.title || 'inspection agreement') + ' for ' + d.address, body: txt, htmlBody: html, inlineImages: img ? { sig: img } : undefined, attachments: pdf ? [pdf] : undefined }, d.company);
     d.emailedAt = new Date().toISOString(); delete d.mailErr;
   } catch (err) { d.mailErr = String(err && err.message || err).slice(0, 300); }
   save_(t, d, f);

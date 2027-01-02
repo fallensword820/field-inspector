@@ -21,9 +21,9 @@ const DB={db:null,failed:'',mem:{templates:new Map(),inspections:new Map(),photo
     if(s==='settings')return new Promise((res,rej)=>{const t=this.db.transaction('settings','readonly'),o=t.objectStore('settings'),q=[];let lo=null;
       for(const p of ['_ih-','_lib-','_pm-','_tb-']){q.push(o.getAll(lo===null?IDBKeyRange.upperBound(p,true):IDBKeyRange.bound(lo,p,true,true)));lo=p+'\uffff'}q.push(o.getAll(IDBKeyRange.lowerBound(lo,true)));
       t.oncomplete=()=>res(Promise.all(q.flatMap(x=>x.result).map(v=>LIB.fillSet(v))));t.onerror=()=>rej(t.error)});
-    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)await LIB.fill(v);return a},
+    const a=await this.run(s,'readonly',o=>o.getAll());if(s==='inspections')for(const v of a)mendInsp(await LIB.fill(v));else if(s==='templates')a.forEach(mendTpl);return a},
   async get(s,id){if(!this.db)return this.mem[s].get(id);const v=await this.run(s,'readonly',o=>o.get(id));
-    return s==='inspections'?LIB.fill(v):s==='settings'?LIB.fillSet(v):v},
+    return s==='inspections'?mendInsp(await LIB.fill(v)):s==='settings'?LIB.fillSet(v):s==='templates'?mendTpl(v):v},
   /* ---------- Lists kept in memory for drawing screens (Jacob 2026-12-26: faster switching between screens) ----------
      view(store) = all(store), but read from the device only when something in that store was written since. Use it in code that draws a
      screen. The records are shared by every screen: NEVER change one (use all() or get() for a record you will change; tests/speed.mjs
@@ -311,13 +311,12 @@ const BIN={STORES:['inspections','templates','photos','jobs','clients','realtors
 /* An inspection is deleted: its photos go too, except ones another inspection uses */
 async function inspPhotosGone(i){const used=new Set();for(const x of await DB.all('inspections'))if(x.id!==i.id)for(const p of inspPhotoIds(x))used.add(p);for(const p of inspPhotoIds(i))if(!used.has(p))await DB.del('photos',p)}
 /* Incomplete records (from an old version, a crash or a bad file) are filled in so the app can open them */
-async function checkData(){let n=0;
-  for(const i of await DB.all('inspections')){let ch=false;if(!i.info||typeof i.info!=='object'){i.info={};ch=true}
-    if(!Array.isArray(i.sections)){i.sections=[];ch=true}for(const sec of i.sections)if(sec&&!Array.isArray(sec.items)){sec.items=[];ch=true}
-    if(!Array.isArray(i.library)){i.library=[];ch=true}if(!i.updatedAt){i.updatedAt=i.createdAt||Date.now();ch=true}
-    if(ch){await DB.put('inspections',i,true);n++}}
-  for(const t of await DB.all('templates')){if(!Array.isArray(t.sections)){t.sections=[];await DB.put('templates',t,true);n++}}
-  if(n)console.warn('checkData: filled in',n,'incomplete records');return n}
+/* A record with missing parts (an old backup, a damaged file) is filled in when it is read, so no screen trips over it. It is saved that way the next
+   time it changes. Until 2027-01-02 every inspection was read and checked at each start, which kept the screen white. */
+function mendInsp(i){if(!i)return i;if(!i.info||typeof i.info!=='object')i.info={};if(!Array.isArray(i.sections))i.sections=[];for(const s of i.sections)if(s&&!Array.isArray(s.items))s.items=[];
+  /* library can be a getter that parses the whole template copy: look only whether it is there */
+  const d=Object.getOwnPropertyDescriptor(i,'library');if(!d||(!d.get&&!Array.isArray(d.value)))i.library=[];if(!i.updatedAt)i.updatedAt=i.createdAt||1;return i}
+const mendTpl=t=>{if(t&&!Array.isArray(t.sections))t.sections=[];return t};
 /* Same house? Lower case, no punctuation, common street words shortened */
 const ADDR_AB={street:'st',road:'rd',avenue:'ave',drive:'dr',lane:'ln',court:'ct',circle:'cir',boulevard:'blvd',place:'pl',terrace:'ter',highway:'hwy',parkway:'pkwy',north:'n',south:'s',east:'e',west:'w',trail:'trl'};
 const normAddr=a=>String(Array.isArray(a)?a.join(' '):a||'').toLowerCase().replace(/[.,#]/g,' ').split(/\s+/).filter(Boolean).map(w=>ADDR_AB[w]||w).join(' ');
@@ -668,7 +667,8 @@ function merge3(base,mine,theirs,mineLater){const flags=[];
       const c=ctx.top?(k==='info'?{info:true}:k==='library'?{quiet:true}:{}):ctx;
       const v=val(b[k],m[k],t[k],c,k);if(v!==undefined)out[k]=v}
     return out}
-  function set(b,m,t){const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
+  function set(b,m,t){/* only the other side changed the order (photos, 04t): start from its order */const o=(x,y)=>meq(x.filter(v=>y.includes(v)),y.filter(v=>x.includes(v)));if(o(b,m)&&!o(b,t))[m,t]=[t,m];
+    const bs=new Set(b),ms=new Set(m),ts=new Set(t);const out=m.filter(x=>!(bs.has(x)&&!ts.has(x)));for(const x of t)if(!bs.has(x)&&!ms.has(x))out.push(x);return out}
   function list(b,m,t,ctx,key){const B=new Map(b.map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x]));
     const sub=x=>key==='sections'?{...ctx,sec:x,item:null}:key==='items'?{...ctx,item:x}:ctx;
     const one=id=>{const bb=B.get(id),mm=M.get(id),tt=T.get(id);

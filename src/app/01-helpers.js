@@ -15,7 +15,7 @@ const applyTheme=()=>{const r=document.documentElement,m=uiMode();r.setAttribute
   const {a,b}=themeCols(),da=mixC(a,'#ffffff',.38),db=mixC(a,'#000000',.78),dk=`--accent:${da};--accent-ink:#0b1622;--bar:${db}`;
   let el=document.getElementById('uitheme');if(!el){el=document.createElement('style');el.id='uitheme';document.head.appendChild(el)}
   el.textContent=`html:root{--accent:${a};--bar:${b}}@media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){${dk}}}html:root[data-theme="dark"]{${dk}}html:root[data-hc]{--accent:${uiTheme()==='blue'?'#0f4c92':mixC(a,'#000000',.2)}}`;/* Outdoor: the picked color, a little darker */
-  let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b};
+  let mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=b;try{localStorage.setItem('fi_'+'barc',b)}catch(e){}/* for the opening screen in 00-page.html */};
 applyTheme();
 const UIZ=[80,90,100,110,120,135,150];const uiZoom=()=>{let z=100;try{z=+localStorage.getItem('fi_'+'uizoom')||100}catch(e){}return z};const applyZoom=()=>{const e=document.documentElement,z=uiZoom()/100;e.style.zoom=z;e.style.setProperty('--uz',z);boxFit()};
 /* Pop-up boxes sit in the part of the screen that shows, above the on-screen keyboard (.overlay uses --kbt, --kbb, --kbl and --kbr) */

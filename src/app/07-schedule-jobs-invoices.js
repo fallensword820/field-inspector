@@ -403,7 +403,7 @@ async function pasteDlg(){const j=S.job;if(!j)return;const isQ=S.view==='quote';
     out.innerHTML=!ta.value.trim()?'':!rows.length&&!r.notes?'<div class="muted">Nothing found yet.</div>':`<div class="muted" style="margin-bottom:4px">Found these. Fix anything that's wrong, or untick it to leave it out.</div>
      ${cHit&&!j.clientId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="link" checked><span><b>Saved client: ${esc(cHit.name||'')}</b><br><span class="muted">${esc([cHit.phone,cHit.email].filter(Boolean).join(' · '))}${last?` · ${last.date>today()?'booked':'last job'} ${esc(fmtDate(last.date))}${last.address?' at '+esc(last.address):''}`:''}. Link this booking to them.</span></span></label>`:''}
      ${rows.map(([k,l,v,t,src,off],i)=>{const c=k[0]==='+'||S.jobNew&&(k==='date'||k==='start')?'':cur(k),same=c.trim()&&c.trim().toLowerCase()===String(v).trim().toLowerCase();return `<label class="pbrow"><input type="checkbox" data-pbi="${i}" ${same||off?'':'checked'}><span class="grow"><span class="muted">${esc(l)}${src?` <i>("${esc(src)}")</i>`:''}</span>
-       ${/^(client|\+c\d+)\.name$/.test(k)?FLN.html(v,`data-pbv="${i}"`,{bare:1}):`<input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">`}${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
+       ${/^(client|realtor|\+[ca]\d+)\.name$/.test(k)?FLN.html(v,`data-pbv="${i}"`,{bare:1,ag:/^(realtor|\+a)/.test(k)}):`<input type="${t||'text'}" data-pbv="${i}" value="${esc(v)}">`}${c.trim()&&!same?`<span class="muted pbold">Replaces: ${esc(t==='date'?fmtDate(c):c)}</span>`:''}</span></label>`}).join('')}
      ${aHit&&!j.realtorId?`<label class="pbrow pbhit"><input type="checkbox" data-pb="alink" checked><span><b>Saved agent: ${esc(aHit.name||'')}</b><br><span class="muted">${esc([aHit.company,aHit.phone,aHit.email].filter(Boolean).join(' · '))}. Link this booking to them.</span></span></label>`:''}
      ${svc.length?`<label class="pbrow"><input type="checkbox" data-pb="svc" checked><span class="grow"><span class="muted">Add services</span>${svc.map(s=>esc(s.name)).join(', ')}</span></label>`:''}
      ${r.notes?`<label class="pbrow"><input type="checkbox" data-pb="notes" checked><span class="grow"><span class="muted">Everything else goes in ${isQ?'the quote note':'Notes'}</span><textarea data-pb="ntext" rows="${Math.min(5,r.notes.split('\n').length+1)}">${esc(r.notes)}</textarea></span></label>`:''}`;
@@ -465,7 +465,7 @@ async function vJob(){if(S.jobReload){const x=await DB.get('jobs',S.jobReload);S
    <div class="grid2">${f('client.phone','Phone','tel')}${f('client.email','Email','email')}</div>
    ${j.clientId?`<div class="muted">Saved client. Changes here also update the client's card. <button class="linkbtn" data-a="o-cunlink">Make this a new client instead</button></div>`:''}
    ${xPeopleHTML(j,f,'clients2')}${LSRC.html(j)}</div>
-  <div class="card" data-ck="agent"><b>Real estate agent</b>${f('realtor.name','Name','text','Start typing a name to pick a saved agent')}<div id="rsugg"></div>
+  <div class="card" data-ck="agent"><b>Real estate agent</b>${FLN.html((j.realtor||{}).name,'data-j="realtor.name"',{ag:1,find:1})}<div id="rsugg"></div>
    <div class="grid2">${f('realtor.email','Email','email')}${f('realtor.phone','Phone','tel')}</div>${f('realtor.company','Brokerage','text','optional')}
    ${j.realtorId?`<div class="muted">Saved agent. <button class="linkbtn" data-a="o-runlink">Make this a new agent instead</button></div>`:''}
    ${xPeopleHTML(j,f,'realtors2',true)}
@@ -639,7 +639,7 @@ async function vCrm(){const tab=S.crmTab||'clients',q=(S.crmQ||'').toLowerCase()
 async function vContact(){const {k,r}=S.contact,isC=k==='clients',f=(key,l,t='text')=>`<label class="f">${l}<input type="${t}" data-ct="${key}" value="${esc(r[key]||'')}"></label>`;
   const js=S.contactNew?[]:(await DB.view('jobs')).filter(j=>j[isC?'clientId':'realtorId']===r.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const tel=(r.phone||'').replace(/[^\d+]/g,'');
-  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${isC?FLN.html(r.name,'data-ct="name"'):f('name','Name')}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
+  return topbar(isC?'Client':'Real estate agent',r.name||'')+`<main>${byLine(r)}<div class="card">${FLN.html(r.name,'data-ct="name"',{ag:!isC})}<div class="grid2">${f('phone','Phone','tel')}${f('email','Email','email')}</div>${isC?'':f('company','Brokerage')}
    <label class="f">Notes<textarea data-ct="notes" rows="3">${esc(r.notes||'')}</textarea></label>
    ${isC?'':`<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ct="noCopy" data-inv ${r.noCopy?'':'checked'}> Send this agent a copy of the report</label><div class="muted" style="margin-top:-4px">When you email a report, this agent is copied (CC) unless you untick it on that job.</div>`}
    ${tel||r.email?`<div class="row">${tel?`<a class="btn grow" href="tel:${esc(tel)}">Call</a><a class="btn grow" href="sms:${esc(tel)}">Text</a>`:''}${r.email?`<a class="btn grow" href="mailto:${esc(r.email)}">Email</a>`:''}</div>`:''}</div>
@@ -859,7 +859,7 @@ async function receiptHTML(j,bid='main',o={}){const R=o.who===undefined?rcOf(j):
      ${payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(-x.amt)}</td></tr>`).join('')}
      <tr class="rtot"><td>Balance due</td><td style="text-align:right">${money(due)}</td></tr>
      ${due&&j.date?`<tr><td colspan="2" class="pmuted">Due by ${esc(longDay(jDueDate(j)))}</td></tr>`:''}
-     ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(x.amt)}</td></tr>`).join('')}</tfoot></table></div>
+     ${payList(j,bid).filter(x=>x.kind==='refund').map(x=>`<tr><td>${esc(payLbl(x))}</td><td style="text-align:right">${money(refAll(x))}</td></tr>`).join('')}</tfoot></table></div>
    ${R.stamp&&tot?`<div class="rstamp ${due?'due':'ok'}">${due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL'}</div>`:''}
    ${due&&R.payTo?`<div style="margin-top:16px;${rcS(R,'cPay')}"><b>How to pay</b><br>${rcRich(R,'payTo')}</div>`:''}
    ${R.notes?`<div style="margin-top:12px;${rcS(R,'cNotes')}">${rcRich(R,'notes')}</div>`:''}
@@ -878,7 +878,7 @@ async function vReceipt(){const j=S.job,ids=rcptIds(j),bid=ids.includes(S.rcptBi
   <div class="muted">Email opens your mail app with the receipt written out. To attach the file instead, save the PDF or Word file first, then attach it.</div></main>`}
 function receiptText(j,bid='main'){const R=rcOf(j),p=billPay(j,bid),paid=billPaid(j,bid),rec=billIsReceipt(j,bid),to=billTo(j,bid);
   return `${rec?'Receipt':'Invoice'} ${billNo(j,bid)}\n${REP.company||''}\n\nBill to: ${to.name||''}\nProperty: ${addrOf(j)}\nInspection: ${longDay(j.date)}, ${t12(j.start)}\n\n${billLines(j,bid).map(l=>`  ${l.n}: ${money(l.v)}`).join('\n')}\n  Total: ${money(billTotal(j,bid))}\n`+
-    payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
+    payList(j,bid).filter(x=>x.kind!=='refund').map(x=>`  ${payLbl(x)}: ${money(x.amt)}\n`).join('')+`  Balance due: ${money(billDue(j,bid))}\n`+(billDue(j,bid)&&j.date?`  Due by ${longDay(jDueDate(j))}\n`:'')+payList(j,bid).filter(x=>x.kind==='refund').map(x=>`  ${payLbl(x)}: ${money(refAll(x))}\n`).join('')+`\n${rec?'PAID IN FULL. ':''}${!rec&&R.payTo?'How to pay: '+R.payTo+'\n\n':''}${R.thanks||''}\n${[REP.inspectorName,REP.phone,REP.email].filter(Boolean).join('\n')}`}
 /* The receipt as Word paragraphs and tables: on its own, or as a page in the Word report */
 async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ImageRun,BorderStyle,AlignmentType,ShadingType}=window.docx;
   const R=rcOf(j),A=String(R.accent||'#16324f').replace('#','').toUpperCase(),MUTED='5F6B77',b=billsOf(j).find(x=>x.id===bid),p=billPay(j,bid),c=j.client||{},r=j.realtor||{},ins=insOf(j);
@@ -912,7 +912,7 @@ async function rcptDocx(j,bid){const {Paragraph,TextRun,Table,TableRow,TableCell
   const rows=[row('Description','Amount',{bold:true},HS),...billLines(j,bid).map(l=>row(l.n,money(l.v))),row('Total',money(tot),{bold:true})];
   for(const x of payList(j,bid).filter(x=>x.kind!=='refund'))rows.push(row(payLbl(x),money(-x.amt)));
   rows.push(row('Balance due',money(due),{bold:true}));if(due&&j.date)rows.push(row('Due by '+longDay(jDueDate(j)),'',{color:MUTED}));
-  for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(x.amt)));
+  for(const x of payList(j,bid).filter(x=>x.kind==='refund'))rows.push(row(payLbl(x),money(refAll(x))));
   out.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},borders:{top:HAIR,bottom:HAIR,left:NB,right:NB,insideHorizontal:HAIR,insideVertical:NB},rows}));
   if(R.stamp&&tot){const col=due?'B3261E':'2E7D4F',bd={style:BorderStyle.SINGLE,size:18,color:col,space:4};
     out.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:320,after:200},children:[T0(' '+(due?(paid?'PARTLY PAID':'UNPAID'):'PAID IN FULL')+' ',{bold:true,size:32,color:col,border:bd})]}))}

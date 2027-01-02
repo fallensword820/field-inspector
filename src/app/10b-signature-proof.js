@@ -4,7 +4,7 @@
    in person: the "I agree" tick, who was there, device, location (setting, only if the device allows it), fingerprint. Made here, kept in insp.agreement.proof.
    Goes on the signed agreement PDF only, never in the inspection report: agents and sellers read that. */
 /* Same number as VERSION in signing.gs */
-const SGVER=2;
+const SGVER=3;
 const SIGP={id:null,shownAt:0,loc:null,locWhy:'',locP:null,n:0,
   locOn:()=>OFF.agLoc!==false,
   /* After every draw. When the signing screen opens: note the time and start looking for the location, so signing doesn't wait for it. */
@@ -38,7 +38,7 @@ const SIGP={id:null,shownAt:0,loc:null,locWhy:'',locP:null,n:0,
   async opened(j0,st){const o=st&&st.opened;if(!o||(j0.esign.opened||{}).last===o.last)return;const j=await DB.get('jobs',j0.id);if(!j||!j.esign||j.esign.token!==j0.esign.token||(j.agree&&j.agree.at))return;
     j.esign.opened=o;await putO('jobs',j,true);if(S.job&&S.job.id===j.id&&S.job.esign)S.job.esign.opened=o},
   openLine(e){const o=e.opened,w=t=>esc(new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}));return o?`<div class="muted"><b>Link opened</b> ${w(o.first)}${o.n>1?`, last ${w(o.last)}`:''}. Not signed yet.</div>`:''},
-  oldNote:()=>ESIGN.old()?'<div class="anwarn">Your signing script is an older copy. Clients can still sign, but it does not record when the link was opened, the device, the IP address or the fingerprint, and it cannot email codes. Tap <b>Copy setup script</b>, paste it over the old one at script.google.com, then click Deploy, Manage deployments, the pencil, New version, Deploy.</div>':'',
+  oldNote:()=>ESIGN.old()?'<div class="anwarn">Your signing script is an older copy. Clients can still sign agreements, but it can\'t email a release for a refund'+(+localGet('sgver')<2?', does not record when the link was opened, the device, the IP address or the fingerprint, and can\'t email codes':'')+'. Tap <b>Copy setup script</b>, paste it over the old one at script.google.com, then click Deploy, Manage deployments, the pencil, New version, Deploy.</div>':'',
   settings(){const t=(k,on,l,d)=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-weight:600;min-height:44px"><input type="checkbox" ${k}${on?' checked':''} style="width:24px;height:24px;flex:none;margin-top:1px"><span>${l}<br><span class="muted" style="font-weight:400">${d}</span></span></label>`;
     return `<div class="card" id="st-agproof"><b>Proof of signing</b><div class="muted">Always saved with a signature: name, date and time, the exact wording, the "I agree" tick, the device, and a fingerprint that shows if anything was changed later. Emailed agreements also save when the link was sent and opened, and the client's IP address.</div>
      ${this.oldNote()}

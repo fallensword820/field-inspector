@@ -37,7 +37,7 @@ await Promise.all([['phone',{width:412,height:900},true],['tablet',{width:800,he
   const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#it_pa .pk,#it_pa .cmthead,#it_pa .pkbar>*')].filter(x=>x.offsetWidth).every(x=>{const a=x.getBoundingClientRect(),c=x.closest('.card').getBoundingClientRect();return a.right<=c.right+1&&a.left>=c.left-1}));
   const docOrder=()=>T(`S.insp.sections[0].items[0].picked.map(p=>p.id).join()`),o0=await docOrder();
   ok(await T('pkPlace()')==='right'&&await p.locator('#it_pa .picked').count()===4,name+': comments start right of their row');
-  await mode('below');let a=await at();ok(a.every(x=>x.under),name+': below, each comment is under its own row '+JSON.stringify(a.map(x=>x.under)));ok(a.map(x=>x.num).join()==='1,2,3,4',name+': numbers count down the screen');ok(await fits(),name+': below, everything fits');await up();await shot('B-below');
+  await mode('below');let a=await at();ok(a.every(x=>x.under),name+': below, each comment is under its own row '+JSON.stringify(a.map(x=>x.under)));ok(a.every(x=>x.num==='1 of 1'),name+': a row with one comment says 1 of 1');ok(await fits(),name+': below, everything fits');await up();await shot('B-below');
   await mode('right');a=await at();const wide=name!=='phone';ok(a.every(x=>wide?x.beside:x.under),name+': right, each comment is '+(wide?'beside':'under (too narrow)')+' its row');ok(await fits(),name+': right, everything fits');ok(await p.evaluate(()=>{const b=document.querySelector('#it_pa .pkbar'),t=[...b.querySelectorAll('button')].filter(x=>x.offsetWidth).map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2});return Math.max(...t)-Math.min(...t)<4}),name+': the buttons under a comment stay on one line');await up();await shot('A-right');
   /* the first comment of a row starts level with the top of the row's Comments button, open or minimized */
   if(wide){const level=()=>p.evaluate(()=>['pa~m','pa~rl','pa~rf','pa'].map(d=>{const e=document.querySelector(`[data-det="${d}"]`);return Math.round((e.closest('.pkgrid').querySelector('.pk').getBoundingClientRect().top-e.querySelector('.cmtbtn').getBoundingClientRect().top)*10)/10}));
@@ -57,9 +57,12 @@ await Promise.all([['phone',{width:412,height:900},true],['tablet',{width:800,he
     await T(`(async()=>{const x=S.insp.sections[0].items[1];x.picked=x.picked.slice(0,1);await render()})()`)}
   /* a lead-in keeps its bullets, and nothing gets lost when a row is gone */
   await T(`(async()=>{const x=S.insp.sections[0].items[0];x.picked=[{id:'pp3',text:'They were:',lead:true,mg:'rl|*'},{id:'b1',text:'one',under:'pp3',mg:'m|*'},{id:'b2',text:'two',under:'pp3'},{id:'zz',text:'gone row',mg:'nope|*'},{id:'pp0',text:'typed under outlets',mg:'m|*'}];await render()})()`);
-  ok(await p.evaluate(()=>[...document.querySelectorAll('#it_pa .pk')].map(x=>x.querySelector('.pknum').textContent.replace(/[^\d.]/g,'')+x.querySelector('textarea').id).join())==='1pk_pp0,2pk_pp3,2.1pk_b1,2.2pk_b2,3pk_zz',name+': a lead-in keeps its bullets, a comment whose row is gone still shows');
+  ok(await p.evaluate(()=>[...document.querySelectorAll('#it_pa .pk')].map(x=>x.querySelector('.pknum').textContent.replace('•','').trim()+' '+x.querySelector('textarea').id).join())==='1 of 1 pk_pp0,1 of 1 pk_pp3,1.1 pk_b1,1.2 pk_b2,1 of 1 pk_zz',name+': a lead-in keeps its bullets, a comment whose row is gone still shows');
   /* minimizing */
   await T(`(async()=>{const x=S.insp.sections[0].items[0],P=k=>({...autoPk(cm(x.comments[k])),id:'pp'+k,auto:undefined});x.picked=[P(0),P(1),P(3),P(5),P(7)];await render()})()`);await mode('right');
+  const nums=()=>p.evaluate(()=>[...document.querySelectorAll('#it_pa .pk')].map(x=>x.querySelector('.pknum').textContent.trim()).join());
+  ok(await nums()==='1 of 2,2 of 2,1 of 1,1 of 1,1 of 1',name+': numbers start over at 1 in each row '+await nums());await up();await shot('H-numbers');
+  await mode('bottom');ok(await nums()==='1 of 5,2 of 5,3 of 5,4 of 5,5 of 5',name+': all at the bottom, they count as one list');await mode('right');
   const shut=()=>p.locator('#it_pa .pk.pkf').count(),line=k=>p.locator('.pk:has(#pk_pp'+k+') .pkline'),all=p.locator('[data-a="pkfoldall"]');
   ok(await shut()===0&&/Minimize comments/.test(await all.innerText()),name+': comments start open');
   await p.fill('#pk_pp0','Changed words that are long enough to run past the end of one line on any screen, even the widest one we have in the office');await p.locator('.pk:has(#pk_pp0) .pkfold').click();
