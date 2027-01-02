@@ -188,7 +188,7 @@ const secOwnPh=s=>{const O=ownHP(s);return new Set([...(s.photos||[]),O.l,O.c,O.
    own section (phOff 1 = not needed, 0 = needed after all) says otherwise. The template's own pictures (tp) never count.
    load() runs before each screen or check that uses it, so a template change also works in inspections already started. */
 const PHN={T:null,by:new Map(),tp:new Set(),skip:false,
-  async load(i){const A=await DB.view('templates');this.by=new Map([...A].reverse().map(t=>[t.name,t]));const T=this.T=i._tpl||this.by.get(i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
+  async load(i){const A=await DB.view('templates');TFL.by=this.by=new Map([...A].reverse().map(t=>[t.name,t]));const T=this.T=i._tpl||this.by.get(i.templateName)||null;this.skip=RN.is(i)||NP.isWdi(i);
     this.tp=new Set(((T&&T.sections)||[]).flatMap(s=>[s.hpL,s.hphoto,s.hpR,...(s.refs||[]).map(r=>r.pid)]).filter(Boolean))},
   /* the template's copy of a section, also for another inspection than the open one */
   sec(s,i){const at=L=>(L||[]).find(x=>x.name===baseName(s))||(L||[]).find(x=>x.name===s.name);i=i||S.insp||{};const T=this.T&&this.T.name===i.templateName?this.T:this.by.get(i.templateName),r=(T&&at(T.sections))||at(i.library)||{};this.par.set(r,[T&&T.sections,i.library]);return r},
@@ -322,9 +322,10 @@ async function vHome(){
 
 async function vNew(){
   const tpls=(await DB.all('templates')).filter(t=>t.id!==RE_TPL).sort((a,b)=>a.name.localeCompare(b.name));
+  S.ntpls=[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)];
   return topbar('New inspection')+`<main><div class="card">
-  <label class="f">Template<select id="n_tpl">${[...tpls.filter(t=>!t.locked),...tpls.filter(t=>t.locked)].map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
-  ${infoFields({date:today(),time:'',inspector:meName()})}
+  <label class="f">Template<select id="n_tpl">${S.ntpls.map(t=>`<option value="${t.id}">${esc(t.name)}${t.locked?' (locked master)':''}</option>`).join('')}</select></label>
+  <div id="n_fields">${infoFields(S.nv={date:today(),time:'',inspector:meName()},null,S.ntpls[0])}</div>
   </div>${CALI.box()}<button class="btn primary block" data-a="create">Start inspection</button></main>`;
 }
 /* Property & client fields. mode: 'one' = tap replaces the value, 'multi' = tap adds/removes from a list. */
@@ -365,8 +366,8 @@ function chipRow(k,val){const f=FMAP[k],edit=S.foptEdit===k;
   const on=o=>k==='city'?CSZ.same(o,val):f.mode==='multi'?multiList(val).includes(o):String(val||'')===o;
   return optsFor(k).map(o=>`<button type="button" class="qchip${!edit&&on(o)?' on':''}" data-a="${edit?'foptdel':'fopt'}" data-k="${k}" data-v="${esc(o)}"${edit?` data-x2="${esc(o)}" title="Tap twice to remove"`:''}>${esc(o)}${edit?' &times;':''}</button>`).join('')+
    (f.fixed?'':`<button type="button" class="qchip add" data-a="foptadd" data-k="${k}" aria-label="Add an option to ${esc(f.ol||f.l)}">+</button>${optsFor(k).length?`<button type="button" class="qchip add" data-a="foptedit" data-k="${k}">${edit?'Done':'Edit'}</button>`:''}`)}
-function infoFields(v,i){/* i: the open inspection, whose settings each get an X (INFX) */
-  return `<div class="grid2 infol${i?' ix':''}">${FIELDS.map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
+function infoFields(v,i,t){/* i: the open inspection, whose settings each get an X (INFX). t: the template on New inspection. Which settings, in which order: TFL */
+  return `<div class="grid2 infol${i?' ix':''}">${(i?TFL.list(i):TFL.fresh(t)).map(f=>INFX.wrap(i,f.k,f.k==='city'?`<div class="f fld full">${CSZ.html(v.city,'data-info="city"',S.view==='info')}</div>`:f.k==='client'?`<div class="f fld full">${FLN.html(v.client,'data-info="client"',{id:'i_client',pre:'Client ',add:1,mark:S.view==='info'})}<div id="clsugg"></div><div class="qchips" id="fo_client">${chipRow('client',v.client)}</div></div>`:`<div class="f fld${f.full?' full':''}"><label for="i_${f.k}">${esc(f.l)}</label>
    <input type="${f.t||'text'}" ${f.num?'inputmode="numeric"':''} class="${S.view==='info'&&!String(v[f.k]||'').trim()?'blank':''}" id="i_${f.k}" data-info="${f.k}" value="${esc(v[f.k]||'')}" placeholder="${esc(f.ph||'')}">
    <div class="qchips" id="fo_${f.k}">${chipRow(f.k,v[f.k])}</div></div>`,f.full||f.k==='city'||f.k==='client')).join('')}</div>`}
 /* Saved clients as you type a client name: the client list plus clients from past inspections on this device */
@@ -379,12 +380,14 @@ async function clientMatches(q){q=(q||'').trim().toLowerCase();if(q.length<2)ret
 async function clientSugg(q){const el=document.getElementById('clsugg');if(!el)return;const m=await clientMatches(q);S.clm=m;
   el.innerHTML=m.length?`<div class="sugglist" role="listbox" aria-label="Saved clients">${m.map((x,k)=>`<button type="button" class="li" role="option" data-a="iclsel" data-ix="${k}"><div class="grow"><div class="t">${esc(x.name)}</div><div class="muted">${[x.phone,x.email].filter(Boolean).map(esc).join(' · ')||'No phone or email saved'}</div></div><span class="pill ok">Use</span></button>`).join('')}</div>`:''}
 const infoKV=inf=>[['Address',[inf.address,inf.city].filter(Boolean).join(', ')],['Inspection date',fmtDate(inf.date)],
-  ...FIELDS.filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
+  ...(inf._f||FIELDS).filter(f=>!['address','city','date'].includes(f.k)).map(f=>[f.l.replace('Client name','Client'),inf[f.k]])].filter(x=>x[1]);
 /* Home details shown on the report's overview page (contact details stay on the cover) */
-const homeKV=inf=>FIELDS.filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
+const homeKV=inf=>(inf._f||FIELDS).filter(f=>!['address','city','client','phone','email','date','inspector'].includes(f.k)).map(f=>[f.l,inf[f.k]]).filter(x=>x[1]);
 /* The same details grouped for the report's own Property information page (Jacob 2026-12-27) */
 const PROP_DAY=['weather','recentRain','ground','temp','lowTemp','time','endTime','present'];
 const propGroups=(inf,addr,inspector)=>{const f=(k)=>[FMAP[k].l,inf[k]],home=FIELDS.filter(x=>!['address','city','client','phone','email','date','inspector',...PROP_DAY].includes(x.k)).map(x=>f(x.k));
+  if(inf._f){/* the template's own order; a setting of his own goes with the one above it */const P=[],Q=[];let day=false;for(const x of inf._f){if(['address','city','client','phone','email','date','inspector'].includes(x.k))continue;if(!TFL.own(x.k))day=PROP_DAY.includes(x.k);(day?Q:P).push([x.l,inf[x.k]])}
+    return [['The property',[['Address',addr],['Client',inf.client],...P]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...Q]]].map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)}
   return [['The property',[['Address',addr],['Client',inf.client],...home]],['Day of the inspection',[['Inspection date',fmtDate(inf.date)],['Inspector',inspector],...['time','endTime','present','weather','recentRain','ground','temp','lowTemp'].map(f)]]]
     .map(([t,r])=>[t,r.filter(x=>x[1])]).filter(g=>g[1].length)};
 async function saveFopts(){await DB.put('settings',{id:'fieldopts',map:FOPTS})}
@@ -665,7 +668,7 @@ function reInspFrom(old){const info={};for(const [k,v] of Object.entries(old.inf
   const sections=old.sections.map(s=>({id:uid(),name:s.name,base:s.base||s.name,links:(s.links||[]).map(l=>({...l})),refs:(s.refs||[]).map(r=>({...r,off:false})),
     items:s.items.map(it=>{const prev=(it.off?[]:it.picked||[]).map(p=>{const k=kindOf({picked:[p]})||it.rating;return (k==='D'||k==='M')?{text:p.text,r:k,st:{color:p.color||'',hl:p.hl||'',b:!!p.b,u:!!p.u,...(p.sz?{sz:p.sz}:{}),...(p.font?{font:p.font}:{}),...(p.label?{label:p.label}:{})}}:null}).filter(Boolean);
       return {id:uid(),name:it.name,...(it.from?{from:it.from,base:it.base}:{}),...(it.off?{off:1}:{}),rating:'',notes:'',picked:[],photos:[],mat:[...(it.mat||[])],mats:it.mats?[...it.mats]:undefined,mrows:cpRows(it.mrows),msel:JSON.parse(JSON.stringify(it.msel||{})),...(it.matName?{matName:it.matName}:{}),...(it.xrows?{xrows:[...it.xrows]}:{}),comments:[...(it.comments||[])],...(it.adhoc?{adhoc:true}:{}),...(prev.length?{prev,prevDate:old.info.date||''}:{})}})}));
-  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{})}}
+  return {id:uid(),dev:devId(),templateName:old.templateName,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(old.library||[])),sections,reOf:old.info.date||'',...(old.infoOff?{infoOff:{...old.infoOff}}:{}),...(old.fdef?{fdef:{...old.fdef}}:{})}}
 /* Re-inspection (repairs check): the client's original inspection, cut down to the items that had a Defect or Maintenance comment.
    Each item shows the original finding and has status comments to pick (green repaired, orange partly, red not repaired, gray not verified),
    so the report's summary lists what is still open. Client and property stay; the date is today. */
@@ -939,5 +942,5 @@ async function coverCard(){const c=S.insp.cover;
   return `<div class="card"><b>Cover photo (front of house)</b>${c?`<img alt="Cover photo" src="${await photoURL(c)}" style="border-radius:10px;max-height:260px;object-fit:cover">`:'<div class="muted">Shown full width on the first page of the Word report.</div>'}
   <div class="row"><label class="btn small grow" for="cov_cam">Take photo</label><label class="btn small grow" for="cov_gal">Choose photo</label>${c?'<button class="btn small danger" data-a="delcover">Remove</button>':''}</div>
   <input type="file" id="cov_cam" data-cover accept="image/*" capture="environment" hidden><input type="file" id="cov_gal" data-cover accept="image/*" hidden></div>`}
-async function vInfo(){return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div><button class="btn primary block" data-a="back">Done</button></main>`}
+async function vInfo(){await TFL.need();TFL.names(S.insp);const T=TFL.tpl(S.insp);return topbar('Property & client')+`<main>${await coverCard()}<div class="card">${infoFields(S.insp.info,S.insp)}</div>${T&&T.id&&!S.insp._tpl&&!S.insp.example&&can('templates')&&!hoOut(S.insp)?`<button class="linkbtn" style="align-self:center;min-height:44px" data-a="tplset" data-id="${esc(T.id)}" data-det="tfld">Change the order, add or delete settings (Edit template)</button>`:''}<button class="btn primary block" data-a="back">Done</button></main>`}
 

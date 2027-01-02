@@ -431,7 +431,7 @@ $app.addEventListener('click',async e=>{
     if(info.inspector)localSet('inspector',info.inspector);
     let cal=null;if(CALI.on()&&(document.getElementById('n_cal')||{}).checked){if(!info.date)info.date=today();cal=await CALI.place(info);if(cal===null)break}
     const pk=await askSecs(t,info);if(!pk)break;if(pk.foundation&&!info.foundation)info.foundation=pk.foundation;
-    S.insp={id:uid(),dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),
+    S.insp={id:uid(),dev:devId(),templateName:t.name,info,...TFL.start(t),notes:'',createdAt:Date.now(),updatedAt:Date.now(),
       library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
     await CALI.put(S.insp,cal);S.stack=[{view:'home',sec:0}];S.view='insp';render();break}
   case 'open':S.foldFor=null;S.insp=await DB.get('inspections',b.dataset.id);if(S.insp.jobId&&!(S.insp.agreement&&S.insp.agreement.signedAt)){const jj=await DB.get('jobs',S.insp.jobId);if(jj){await linkAgree(jj);S.insp=await DB.get('inspections',S.insp.id)}}go('insp');break;
@@ -743,6 +743,7 @@ $app.addEventListener('click',async e=>{
   case 'docdel':{const d=S.insp.docs[+b.dataset.ix];if(!(await ask(`Delete "${d.title||'this item'}" and its files?`,'Delete')))break;for(const f of d.files||[])for(const p of [f.pid,...(f.pages||[])])if(p)await DB.del('photos',p);S.insp.docs.splice(+b.dataset.ix,1);await saveInsp();await rerender();break}
   case 'docpages':{const d=S.insp.docs[+b.dataset.ix];let ok=0,bad=0;for(const f of d.files||[])if(/pdf/.test(f.type||'')&&!(f.pages&&f.pages.length)){if(await docMakePages(f))ok++;else bad++}await saveInsp();await rerender();toast(bad?'Could not read this PDF. It may be damaged or password protected.':'PDF pages added to the report');break}
   case 'sumlbl':TRS.setSum(b);break;
+  case 'tfx':case 'tfdel':case 'tfback':case 'tfadd':case 'tfedit':await TFL.tap(a,b);break;/* Property & client settings in Edit template (04v) */
   case 'ovtadd':case 'ovtsvc':case 'ovtdel':await TRS.tap(a,b);break;
   case 'tplset':await TRS.open(b.dataset.id,b.dataset.det);break;
   case 'agrset':go('agrset');break;
@@ -1087,7 +1088,7 @@ function tstTrack(id){try{const L=JSON.parse(localGet('tstph')||'[]');L.push(id)
 async function tstClean(){let L=[];try{L=JSON.parse(localGet('tstph')||'[]')}catch(e){}for(const id of L)await DB.del('photos',id,false,false).catch(()=>{});localSet('tstph','[]')}
 async function openTestInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   const pk=await askSecs(t,{test:true});if(!pk)return;await tstClean();const info={date:today(),time:'',inspector:meName()};if(pk.foundation)info.foundation=pk.foundation;
-  S.insp={id:'tst-'+uid(),test:true,_tpl:t,dev:devId(),templateName:t.name,info,notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
+  S.insp={id:'tst-'+uid(),test:true,_tpl:t,dev:devId(),templateName:t.name,info,...TFL.start(t),notes:'',createdAt:Date.now(),updatedAt:Date.now(),library:JSON.parse(JSON.stringify(t.sections)),sections:pk.sections,...(pk.units?{units:pk.units}:{})};
   S.sec=0;S.foldFor=null;go('insp')}
 async function exampleInsp(tpl){const t=JSON.parse(JSON.stringify(tpl));for(const s of t.sections)for(const i of s.items)i.comments=(i.comments||[]).map(cm);
   let blob=null;try{const im=new Image();im.src=SAMPLE_PH;await im.decode();const c=document.createElement('canvas');c.width=1200;c.height=900;c.getContext('2d').drawImage(im,0,0,1200,900);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){}

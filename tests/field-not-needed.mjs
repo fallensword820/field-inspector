@@ -32,6 +32,6 @@ await Promise.all(['phone','tablet','pc'].map(async z=>{const p=await open(z);aw
     await p.T(`S.insp.infoOff={...S.insp.infoOff,address:1,date:1}`);const [d2]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.T(`exportWord(S.insp)`)]);ok(/^2026-12-22 1450 County Road 12/.test(d2.suggestedFilename()),'pc: the file keeps its name',d2.suggestedFilename());await p.T(`(delete S.insp.infoOff.address,delete S.insp.infoOff.date)`)}
   await two('weather');ok(await A(`!i.infoOff.weather`)&&await p.locator('#i_weather').inputValue()==='Foggy and grim',z+': two taps bring it back as it was');await two('inspector');await two('entrance');ok(await pdf()===before,z+': the report is the same as at the start');
   await two('email');await p.locator('.undobar button').click();await p.waitForTimeout(500);ok(await A(`!(i.infoOff||{}).email`)&&await p.locator('#i_email').count()===1,z+': Undo brings it back too');
-  ok(await p.T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');return !Object.keys(i.infoOff||{}).length})()`),z+': saved');
+  ok(await p.T(`(async()=>{const i=await DB.get('inspections','demo-insp-2');return !Object.values(i.infoOff||{}).some(Boolean)})()`),z+': saved');
   await p.show('new');ok(!await p.locator('.fldx').count()&&await p.locator('.infol .fld').count()===22,z+': New inspection has no X')}));
 await done();

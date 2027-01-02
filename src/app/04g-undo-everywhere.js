@@ -139,7 +139,7 @@ const DHIST={__proto__:HIST,past:[],next:[],obj:null,cur:null,base:null,tk:null,
   pieces(o){const M=new Map();if(!o)return M;if(S.view==='new'){for(const e of this.form())M.set(e.id,JSON.stringify(e.type==='checkbox'?e.checked:e.value));return M}
     if(S.view==='design'){M.set('design',JSON.stringify(o.design||null));return M}
     for(const k of Object.keys(o))if(!this.skips(k)&&o[k]!==undefined)M.set(k,JSON.stringify(o[k]));return M},
-  set(P){const o=this.root();if(S.view==='new'){for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_client')FLN.paint(e);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
+  set(P){const o=this.root();if(S.view==='new'){const n=P.get('n_tpl'),s=document.getElementById('n_tpl');if(n&&s){s.value=JSON.parse(n);TFL.swap()}for(const [k,v] of P){const e=document.getElementById(k);if(!e||v===undefined)continue;const x=JSON.parse(v);if(e.type==='checkbox')e.checked=x;else e.value=x;const r=e.dataset.info&&document.getElementById('fo_'+e.dataset.info);if(e.id==='i_client')FLN.paint(e);if(e.id==='i_city')CSZ.paint();else if(r)r.innerHTML=chipRow(e.dataset.info,e.value)}return}
     for(const [k,v] of P){if(v===undefined||(k==='design'&&S.view==='design'&&v==='null'))delete o[k];else o[k]=JSON.parse(v)}},
   look(){if(!this.on()){if(this.obj&&S.view!=='menu'&&S.view!=='mgrp'){this.obj=null;this.past=[];this.next=[]}return}
     const o=this.root(),key=(S.view==='receipt'?'job':S.view)+'/'+o.id;

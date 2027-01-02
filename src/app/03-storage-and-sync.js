@@ -651,7 +651,7 @@ const listish=a=>a==null||(Array.isArray(a)&&(a.length===0||idList(a)));
 const primList=a=>Array.isArray(a)&&a.every(x=>x==null||typeof x!=='object');
 function merge3(base,mine,theirs,mineLater){const flags=[];
   const label=(ctx,key)=>{const f=MERGE_LBL[key]||key;if(ctx.sec&&ctx.item)return `${ctx.sec.name} › ${ctx.item.name}: ${f}`;if(ctx.sec)return `${ctx.sec.name}: ${f}`;
-    if(ctx.info)return `Property & client: ${(typeof FMAP!=='undefined'&&FMAP[key]&&FMAP[key].l)||key}`;return key==='notes'?'General notes':f};
+    if(ctx.info)return `Property & client: ${(typeof FMAP!=='undefined'&&FMAP[key]&&FMAP[key].l)||(/^c_/.test(key)?'your own setting':key)}`;return key==='notes'?'General notes':f};
   const flag=(ctx,key)=>{if(!MERGE_QUIET.has(key)&&!ctx.quiet)flags.push({id:'mf-'+Math.random().toString(36).slice(2,10),s:ctx.sec?ctx.sec.id:'',i:ctx.item?ctx.item.id:'',label:label(ctx,key)})};
   function val(b,m,t,ctx,key){
     if(meq(m,t))return m;if(meq(b,m))return t;if(meq(b,t))return m;
