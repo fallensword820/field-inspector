@@ -215,8 +215,9 @@ async function exportWord(insp){insp=prnInsp(insp);
       body.push(...await take('before:'+it.name),...await take('before:'+itemBase(it)));
       if(D.unrated||hasContent(it)){
       const r=RMAP[it.rating],BH=besideHead(it,D),RI=BH.on,DH={...D,itemHead:IH,...TSZ.secs(s,D)},SB=SBS.plan(BH.blocks,DH,SBS.on(s,D),{head:SBS.head(it,DH,BH)});
+      const LN=ITL.word(docx,D,IG(200));body.push(...LN);
       const B={
-        head:()=>[new Paragraph({spacing:{before:IG(200),after:RG(80)},keepNext:true,...(RI?{}:{border:{bottom:HAIR}}),...sbTab(SB.hd),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
+        head:()=>[new Paragraph({spacing:{before:LN.length&&D.order[0]==='head'?IG(60):IG(200),after:RG(80)},keepNext:true,...(RI||LN.length?{}:{border:{bottom:HAIR}}),...sbTab(SB.hd),children:[new TextRun(hsRun(it.name+locTxt(it),IH,INK,TSZ.of(D,'item')*2||Z(24))),
           ...(r?[new TextRun({text:'   '}),new TextRun({text:` ${r.label.toUpperCase()} `,bold:true,size:Z(16),color:'FFFFFF',shading:{type:ShadingType.CLEAR,fill:COL[r.k],color:'auto'}})]:[]),
           ...BH.bits.flatMap((x,i)=>[new TextRun({text:i?' ':'  '}),...(x.label?TSZ.rowW(DH,x.label,TextRun,Z,INK):[]),...(x.val?TSZ.optW(DH,x.val,x.sep.trimEnd()+(x.cm&&x.sep?' ':''),TextRun,Z,INK):[]),...(x.cm?[new TextRun(wordRun(x.cm.text,effStyle(x.cm,D)))]:[])]),...sbRuns(SB.hd,DH)]}),
           ...(D._re&&(it.prev||[]).length?[new Paragraph({spacing:{after:RG(60)},children:[new TextRun({text:`Original finding${it.prevDate?' ('+fmtDate(it.prevDate)+')':''}: `,bold:true,color:MUTED,size:Z(20)}),new TextRun({text:it.prev.map(p=>p.text).join(' '),size:Z(20),color:MUTED})]}),
