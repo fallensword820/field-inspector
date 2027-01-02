@@ -887,8 +887,8 @@ $app.addEventListener('click',async e=>{
   case 'tlocshow':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.locShow=1;else delete s.locShow;await rerender();break}
   case 'tmathide':{const s=S.tpl.sections[+b.dataset.si],v=+b.dataset.v;if(v)s.matHide=v;else delete s.matHide;await rerender();break}
   case 'tphoff':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.phOff=1;else delete s.phOff;await rerender();break}
-  case 'tsbs':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v==='1')s.sbs=1;else delete s.sbs;await rerender();break}
-  case 'tsbsall':{const on=S.tpl.sections[+b.dataset.si].sbs;for(const s of S.tpl.sections)if(on)s.sbs=1;else delete s.sbs;await rerender();toast(`Short rows side by side: ${on?'on':'off'} in every section`);break}
+  case 'tsbs':{const s=S.tpl.sections[+b.dataset.si];SBS.set(s,b.dataset.v);await rerender();break}
+  case 'tsbsall':{const v=S.tpl.sections[+b.dataset.si].sbs;for(const s of S.tpl.sections)SBS.set(s,v);await rerender();toast(`Short rows on one line: ${SBS.txt(v)} in every section`);break}
   case 'tphuse':{const s=S.tpl.sections[+b.dataset.si];if(b.dataset.v)s.phUse=b.dataset.v;else delete s.phUse;await rerender();break}
   case 'timat':{const [si,ii]=b.dataset.k.split(':').map(Number),it=S.tpl.sections[si].items[ii];if(b.dataset.v==='')delete it.matHide;else it.matHide=+b.dataset.v;await tiPatch(b.dataset.k);break}
   case 'tisna':await FADE.tap(b.dataset.k,b.dataset.r,b.dataset.kind);break;/* 11j */
