@@ -343,7 +343,7 @@ Bug check with big fake data on several simulated devices: `tests/chaos/` (see i
 
 Change stamps (`_u`) never go by the device's clock alone: `DB.nextU` stamps a change later than the copy it replaces, `DB.delU` a delete at least as late as the record, and `driveIdx` asks Drive for changes since Google's own time (`st.m`). Keep it that way: with a plain `Date.now()`, a device with a slow clock loses edits.
 
-On the inspection screen each row of an item (two or more rows) sits in its own frame (`.rwon` in `00-page.html`, Jacob 2027-01-02). With Row colors on, the colored box takes its place. Test: `node tests/row-frames.mjs`.
+On the inspection screen each row of an item (two or more rows) sits in its own frame (`.rwon` in `00-page.html`, Jacob 2027-01-02). With Row colors on, the colored box takes its place. A black line (`::before`) sits in the gap between rows either way. Test: `node tests/row-frames.mjs`.
 
 A row's Comments button shows the bubble, the row name and the ✓ count of picked comments, not the word "comments" or the total (Jacob 2026-12-28); a button with no row name says "Comments". Test: `node tests/item-rows.mjs`.
 
