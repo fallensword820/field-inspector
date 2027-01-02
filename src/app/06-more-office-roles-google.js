@@ -14,11 +14,11 @@ const MG=[
  {k:'features',i:'&#127899;&#65039;',c:'#a3195b',t:'Features on or off',d:'Needs attention list, agent follow-up, how they found you, client card, on my way text, receipt reading, goals, license reminders, online booking, bank statement matching',p:'office',x:['o.feat','o.ftattn','o.ftctf','o.ftsrc','o.ftomw','o.ftlic','o.ftbook']},
  {k:'equip',i:'&#129520;',c:'#8a4b08',t:'Equipment',d:'Radon monitors and annual report, mold equipment, calibration and expiration dates, supplies left',tabs:[['radon','&#9762; Radon'],['mold','&#129514; Mold']],x:['r.radon','r.mold']},
  {k:'google',i:'&#128279;',c:'#00796b',t:'Google and automations',d:'Google account, sync, report PDFs in Drive, email signing, automations, website requests',p:'office',x:['o.google','o.stay','o.isync','m.sync','m.rptpdf','o.sign','o.auto','o.wreq']},
- {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.net','m.pin','m.offr','m.keys']},
+ {k:'device',i:'&#128241;',c:'#546e7a',t:'This device',d:'Text size, colors, open on, keep screen on, comment order, photo size, save photos to the camera roll, mobile data, get ready for no signal, check for updates, log out',x:['m.upd','m.zoom','m.colors','m.edcol','m.open','m.wake','m.corder','m.photo','m.roll','m.net','m.pin','m.offr','m.keys']},
  {k:'data',i:'&#128735;',c:'#b3261e',t:'Data and safety',d:'Backups, recently deleted, space, open a file, sync check, night-before sync reminder, error log, start fresh',x:['m.howkept','m.safe','m.space','m.bk','m.openfile','m.devices','m.srem','m.errlog','m.fresh']}];
 /* which group holds a card id that other screens jump to (setup to-do list "Open", banners) */
 const MGID={'st-google':'google','st-sync':'google','st-sign':'google','st-wreq':'google','aucard':'google','st-pdf':'google',
-  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-feat':'features','st-lic':'features','st-book':'features'};
+  'pincard':'company','st-tz':'company','st-insp':'company','st-staff':'company','st-biz':'company','st-logo':'company','st-delpin':'company','st-maps':'booking','st-addr':'booking','st-svc':'booking','st-npma':'reports','st-radon':'equip','st-mold':'equip','st-supplies':'equip','st-srem':'data','st-offr':'device','st-upd':'device','st-roll':'device','st-feat':'features','st-lic':'features','st-book':'features'};
 const mgVis=()=>MG.filter(g=>!g.p||can(g.p));
 const mgWide=()=>{try{return matchMedia('(min-width:1000px)').matches}catch(e){return false}};
 async function mgBody(g){const src={},need=new Set(g.x.map(x=>x[0]));
@@ -112,6 +112,7 @@ async function menuRaw(want){const W=k=>!want||want.has(k);return `
    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><input type="checkbox" data-pinch ${PINCH.on()?'checked':''} style="margin-top:3px"><span><b>Pinch to change the size</b><span class="muted" style="display:block">On any screen, spread two fingers apart for bigger or pinch them together for smaller. On photos and report pages a pinch still zooms in. Turn this off to have a pinch zoom the screen everywhere.</span></span></label>${CHZ.html()}</div>
   <!--§photo--><div class="card"><b>Photo size for new photos</b><div class="row">${Object.entries(PQ).map(([k,v])=>`<button class="btn grow ${pq()===v?'primary':''}" data-a="photoq" data-v="${k}">${v.l}</button>`).join('')}</div>
    <div class="muted">${esc(pq().d)} Word reports shrink photos to fit the page either way.</div></div>
+  <!--§roll-->${W('roll')?await ROLL.card():''}
   <!--§rptpdf-->${W('rptpdf')?await rptSetCard():''}
   <!--§safe-->${W('safe')?await safeCard():''}
   <!--§space-->${Sync.on()&&W('space')?await spaceCard():''}

@@ -118,6 +118,7 @@ The parts are pieces of **one** page, not standalone files: the main script open
 | `04q-next-warning.js` | Next on an unfinished section (`NXW`; owner, 2027-01-02): the first tap stays and says what is missing, the second goes on. Done on the last section does the same; Prev, Sections and the side list never ask. Unfinished = `secTodo`, the same as yellow in the section list. Once per visit to a section. Test: `tests/next-warning.mjs` |
 | `04r-search-to-top.js` | On touch, tapping a comment search (report editor and Edit template) moves it right under the header, and its list fits above the on-screen keyboard (`SUP`; Jacob 2027-01-02). `.sup` adds scroll room under the page until it can go without a jump. Test: `tests/search-to-top.mjs` (the keyboard is simulated) |
 | `04r-report-check.js` | "Is anything missing?" (`RCHK`; owner, 2027-01-02): asked before Proofread & edit, Word and PDF. Missing: a box lists it by section, a tap on a line opens that item (`goItem`), "anyway" goes on. Nothing missing: says so and goes on by itself. Same rules as `secStats`; a cover photo counts only when the template prints one. Test: `tests/report-check.mjs` |
+| `04s-camera-roll.js` | Photos taken in the app also go to the camera roll (`ROLL`; owner, 2027-01-02). See "Photos in the camera roll". Test: `tests/camera-roll.mjs` |
 | `05k-rgb-color.js` | RGB button on every row of color buttons (`PRGB`; owner, 2027-01-01): three boxes, 0 to 255, that start with the color in use. The color is used and saved by `palUse` (`05`), the same as one from the color wheel. A new color row made with `palRow` gets it by itself. Test: `tests/rgb-color.mjs` |
 | `03f-packed-files.js` | Inspections packed small for Google Drive (`PACK`) |
 | `06-more-office-roles-google.js` | More (`MG` groups), office data and prices, roles and PINs, force log out (`FLOG`), Google sign-in, office sync, Start fresh, Calendar, Maps |
@@ -427,6 +428,15 @@ Photo grids use `thumbURL(id)` (`03c-thumbnails.js`): a JPEG of 300 px on the sh
 **Marked-up photos** (Jacob 2026-12-27): the photo's stamp (`PHM.rec`) carries `k: 1` when it has markup; `THUMB.marked(id)` reads it. Photo grids then add the class `mkd` (whole photo instead of a square cut-out) and `penTag(true)` (green "✓ Mark up"). The thumbnail is drawn from the original photo with thicker marks (`drawMark`); reports keep the normal lines. `THUMB.oldMarks` does photos marked up before this, once per device. Test: `node tests/markup-mark.mjs`.
 
 Photo grid buttons (`.ph` in `00-page.html`): 44 px high, under the photo, so nothing covers it: the open header spots as TL / TC / TR (`hpBtns`), then Mark up (`penTag`) and Move. Only the × is on the photo (38 px, double tap). Two photos in a row on a phone, whatever the text size. Test: `node tests/header-buttons.mjs`.
+
+### Photos in the camera roll
+
+`ROLL` in `04s-camera-roll.js`, card in More > This device (`m.roll`), per device (`fi_roll`: `dir`, `dl`, `off`, empty = not asked yet). Only photos **taken** in the app are copied: the in-app camera (the whole camera picture, not the smaller report size, with the date put inside) and inputs with `capture` (the phone camera's original file). Gallery picks are not, and the data plate button is not, because the app can't tell there whether the photo was just taken.
+
+- The folder (DCIM/Camera on Android, Pictures > Camera Roll on Windows) is picked once with `showDirectoryPicker`; its handle is settings `_rolldir`. Chrome on Android (checked in its source 2027-01-02) keeps the folder but has no lasting permission, so after the app restarts the first Camera tap asks again. Only a tap may ask.
+- Every photo is first stored as settings `_roll-<time>-<id>` and deleted once written, so a refused permission or a closed app loses nothing. Home shows an Allow banner while photos wait.
+- Downloads mode is the fallback for browsers that can't write to a folder. Android does not let any web app pick the Downloads folder itself.
+- Tests use a folder inside the browser; the real Android folder screen and the phone's Gallery can only be checked on a phone.
 
 ### WDI form as PDF, and View reports
 

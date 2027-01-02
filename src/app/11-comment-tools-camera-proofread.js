@@ -652,6 +652,7 @@ function plateTplHTML(it,si,ii){const c=it.pcfg||plateDef(it),f=c.f||{};
 
 /* ---------- In-app camera: take several photos in a row ---------- */
 async function openCamera(it){
+  await ROLL.ready().catch(()=>{});
   const fallback=()=>document.getElementById('cam_'+it.id).click();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fallback();return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}
@@ -670,7 +671,9 @@ async function openCamera(it){
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-shoot')){if(!v.videoWidth)return;const f=o.querySelector('[data-flash]');f.style.opacity=.7;setTimeout(()=>f.style.opacity=0,120);
       const sc=Math.min(1,pq().px/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      if(ROLL.on()){/* the camera roll gets the whole picture, not the smaller report size */const at=Date.now();let r=c;if(sc<1){r=document.createElement('canvas');r.width=v.videoWidth;r.height=v.videoHeight;r.getContext('2d').drawImage(v,0,0)}r.toBlob(x=>ROLL.add(x,at),'image/jpeg',.92)}
+      const sh={id:uid()};shots.push(sh);done.textContent=`Done (${shots.length})`;
       const p=new Promise(r=>c.toBlob(r,'image/jpeg',pq().q)).then(blob=>{if(sh.gone)return;if(!blob){const k=shots.indexOf(sh);if(k>=0)shots.splice(k,1);toast('Could not take that photo. Try again.')}else{sh.blob=blob;sh.url=URL.createObjectURL(blob);SHOTS.keep(sh,it,insp)}refresh()});busy.add(p);p.finally(()=>busy.delete(p))}
     else if(b.dataset.rm!==undefined){const [sh]=shots.splice(+b.dataset.rm,1);if(sh){sh.gone=true;SHOTS.drop([sh]);if(sh.url)URL.revokeObjectURL(sh.url)}refresh()}
     else if(b.hasAttribute('data-torch')){torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});b.textContent=torch?'Light on':'Light off'}catch(err){}}
