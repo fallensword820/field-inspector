@@ -15,6 +15,10 @@ await Promise.all(['phone','tablet','pc'].map(async size=>{const p=await open(si
   /* ---- Jacob's A/C, on the check screen ---- */
   await make(['{year}','{serial}',LESS,PICK]);
   const iid=await T('S.insp.sections[0].items[0].id');
+  /* the button sits at the top of the item: under its name, above everything to pick (Jacob 2027-01-02), and is gone while the item is minimized */
+  const top=()=>T(`(()=>{const c=document.getElementById('it_${iid}'),y=q=>{const e=c.querySelector(q);return e?e.getBoundingClientRect():{}},b=y('.plbtn');return {n:c.querySelectorAll('.plbtn').length,h:b.height,under:b.top>=y('.row').bottom-1,above:b.bottom<=y('.qchips:not([hidden])').top+1,wide:b.width<=c.clientWidth}})()`);
+  const tp=await top();is(tp.n===1&&tp.h>=(size==='pc'?30:40)&&tp.under&&tp.above&&tp.wide,'Read data plate is at the top of the item',JSON.stringify(tp));await p.shot('0-top');
+  const fold=()=>p.locator('#it_'+iid+' .ihead').click();await fold();is((await top()).h===0,'hidden while the item is minimized');await fold();is((await top()).h>=30,'back when opened');
   const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1200;c.height=600;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1200,600);x.fillStyle='#111';x.font='bold 64px Arial';['AMERICAN STANDARD','SERIAL 19024LY34F','208/230 VOLTS'].forEach((t,i)=>x.fillText(t,60,130+i*150));return c.toDataURL('image/png').split(',')[1]});
   await p.setInputFiles('#plate_'+iid,{name:'plate.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await p.waitForSelector('.plate');
   await p.waitForFunction(()=>/Check each|Could not|did not work/.test(document.querySelector('.plate [data-st]').textContent),null,{timeout:90000});
